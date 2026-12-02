@@ -49,7 +49,10 @@ class Settings(BaseSettings):
     llm_max_tokens: int = 1024
 
     # --- Neo4j 知识图谱（只读）---
-    neo4j_uri: str = "neo4j://localhost:7687"
+    # 默认值必须是 IPv4 回环字面量：Windows 上 localhost 优先解析到 ::1，驱动要等
+    # IPv6 连接失败才回落 127.0.0.1，实测首次建连 4.1s（IPv4 字面量仅 0.014s），
+    # 且每个 Neo4j 驱动各付一次（图谱适配器 + 实体解析器）。
+    neo4j_uri: str = "neo4j://127.0.0.1:7687"
     neo4j_username: str = "neo4j"
     neo4j_password: SecretStr = Field(default=SecretStr(""), repr=False)
     neo4j_database: str = "ai0923"

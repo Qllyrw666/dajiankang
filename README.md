@@ -46,7 +46,9 @@ py -3.12 -m pip install -r requirements.txt
 
 外部依赖：
 
-- **Neo4j**：`neo4j://localhost:7687`，库 `ai0923`（只读账号即可）
+- **Neo4j**：`neo4j://127.0.0.1:7687`，库 `ai0923`（只读账号即可）。
+  地址必须写 IPv4 字面量：Windows 上 `localhost` 优先解析 `::1`，驱动要等 IPv6
+  连接失败才回落，实测首次建连 **4.1s**（`127.0.0.1` 仅 0.014s）
 - **Milvus Lite**：本地目录 `milvus_medical.db`（无需独立服务）
 - **BGE-M3**：本地模型目录 `models/bge-m3`
 - **Redis**：可选；本机无服务时自动降级，不影响问答（12.4）
@@ -75,7 +77,7 @@ powershell -ExecutionPolicy Bypass -File scripts/setup_dev_env.ps1
 | `LLM_API_BASE` | OpenAI 兼容地址 | `https://api.deepseek.com` |
 | `LLM_API_KEY` | DeepSeek Key（`SecretStr`，日志脱敏） | 空 |
 | `LLM_MODEL` | 模型名 | `deepseek-chat` |
-| `NEO4J_URI` / `NEO4J_USERNAME` / `NEO4J_PASSWORD` | 图谱连接 | `neo4j://localhost:7687` |
+| `NEO4J_URI` / `NEO4J_USERNAME` / `NEO4J_PASSWORD` | 图谱连接（勿写 `localhost`，见上） | `neo4j://127.0.0.1:7687` |
 | `NEO4J_DATABASE` | 数据库名 | `ai0923` |
 | `MILVUS_DB_PATH` / `MILVUS_COLLECTION` | 本地向量库 | `milvus_medical.db` |
 | `EMBEDDING_MODEL_PATH` / `EMBEDDING_DEVICE` | BGE-M3 路径与设备 | `models/bge-m3` / `cpu` |
