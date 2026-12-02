@@ -39,6 +39,7 @@ from contexts.medical_qa.domain.enums import (
     ReliabilityLevel,
 )
 from contexts.medical_qa.domain.entities import Answer
+from contexts.medical_qa.domain.evidence_rules import evidence_targets_subject
 from contexts.medical_qa.domain.value_objects import (
     EvidenceBundle,
     HealthEntity,
@@ -321,6 +322,16 @@ def build_graph(
             return {"reliability": ReliabilityLevel.UNKNOWN}
         bundle: EvidenceBundle = state.get("evidence") or EvidenceBundle()
         reasons = list(state.get("degrade_reasons") or [])
+        # F1：可靠性检查只做「回答 ↔ 证据」覆盖度，无法识别「证据不指向本次主体」
+        # （如问量子纠缠综合征却召回代谢综合征文献）。仅在**无任何降级**时启用该判定：
+        # 已降级（如图谱故障改用文献）的回答已有明确提示，不能因文献没写病名再压状态。
+        degraded = any(r is not DegradeReason.NONE for r in reasons)
+        if (
+            not bundle.is_empty
+            and not degraded
+            and not evidence_targets_subject(bundle, state["intent"].subject)
+        ):
+            return {"reliability": ReliabilityLevel.UNSUPPORTED}
         try:
             level = deps.reliability.check(text, bundle)
         except Exception as exc:
