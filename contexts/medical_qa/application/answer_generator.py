@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from config.logging_config import get_logger
 
+from contexts.medical_qa.domain.evidence_labels import locator_label
 from contexts.medical_qa.domain.ports import LlmPort
 from contexts.medical_qa.domain.value_objects import EvidenceBundle, Intent
 
@@ -65,6 +66,9 @@ class GroundedAnswerGenerator:
             content = " ".join(str(item.content).split())
             if len(content) > _MAX_EVIDENCE_CHARS:
                 content = content[:_MAX_EVIDENCE_CHARS] + "…"
-            lines.append(f"{i}. {content}")
+            # F3：把关系语义（忌吃/症状/…）随证据一起给模型，避免「列了却不敢用」
+            label = locator_label(item.locator)
+            prefix = f"（{label}）" if label else ""
+            lines.append(f"{i}. {prefix}{content}")
         lines.extend(["", "请依据以上内容作答；依据不足时明确说明。"])
         return "\n".join(lines)

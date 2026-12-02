@@ -33,6 +33,7 @@ from contexts.medical_qa.domain.entities import (
     SERVICE_UNAVAILABLE_TEXT,
     Answer,
 )
+from contexts.medical_qa.domain.evidence_labels import locator_label
 from contexts.medical_qa.domain.value_objects import EvidenceBundle, Intent
 
 # 多个降级原因同时出现时，取对外最相关的一个（越靠前优先级越高）
@@ -70,7 +71,10 @@ def template_answer(intent: Intent, evidence: EvidenceBundle) -> str:
         content = " ".join(str(item.content).split())
         if len(content) > _MAX_ITEM_CHARS:
             content = content[:_MAX_ITEM_CHARS] + "…"
-        lines.append(f"{i}. {content}")
+        # F3：模板降级同样保留关系语义，避免「忌吃」类依据退化成裸词条
+        locator = locator_label(item.locator)
+        prefix = f"（{locator}）" if locator else ""
+        lines.append(f"{i}. {prefix}{content}")
     kg_count = len(evidence.by_source(SourceType.KNOWLEDGE_GRAPH))
     doc_count = len(evidence.by_source(SourceType.MEDICAL_DOCUMENT))
     sources = []
