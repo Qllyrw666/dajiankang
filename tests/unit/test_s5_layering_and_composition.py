@@ -132,3 +132,24 @@ def test_cache_key_prefix_comes_from_settings_by_default():
         "intent_fallback": MagicMock(), "entity_hints": MagicMock(),
     })
     assert deps.cache_key_prefix == get_settings().redis_key_prefix
+
+
+def test_graph_adapter_and_entity_resolver_share_one_neo4j_client():
+    """P0b：图谱适配器与实体解析器共用同一个只读客户端。
+
+    目的：一套驱动 / 一条连接池 / 一次路由表拉取，并让注入的 ``settings``
+    对实体解析真正生效（``GraphEntityResolver`` 自身不接受 settings）。
+
+    构造不发起连接（懒连接），因此这里可以只断言对象同一性与关闭语义：
+    共享客户端由组合根持有，``kg.close()`` 不得把它关掉（否则另一条链路会被打死）。
+    """
+    deps = build_dependencies(overrides={
+        "documents": MagicMock(), "llm": MagicMock(), "cache": MagicMock(),
+        "reliability": MagicMock(), "intent_fallback": MagicMock(),
+    })
+    shared = deps.kg.client
+    assert shared is deps.entity_hints.client, "图谱适配器与实体解析器必须共享同一客户端"
+
+    deps.kg.close()  # 注入 client 时 _owns_client=False，不得关闭共享客户端
+    assert deps.kg.client is shared
+    assert deps.entity_hints.client is shared

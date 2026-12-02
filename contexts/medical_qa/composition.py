@@ -32,6 +32,7 @@ from contexts.medical_qa.infrastructure.kb_manifest import DEFAULT_MANIFEST_PATH
 from contexts.medical_qa.infrastructure.knowledge_graph import Neo4jKnowledgeGraphAdapter
 from contexts.medical_qa.infrastructure.llm import OpenAILlmAdapter
 from contexts.medical_qa.infrastructure.llm_intent import LlmIntentRecognizer
+from contexts.medical_qa.infrastructure.neo4j_client import Neo4jReadOnlyClient
 from contexts.medical_qa.infrastructure.redis_cache import RedisCacheAdapter
 from contexts.medical_qa.infrastructure.reliability_checker import EvidenceCoverageReliabilityChecker
 
@@ -64,14 +65,31 @@ def build_dependencies(
 
     llm: LlmPort = pick("llm", lambda: OpenAILlmAdapter(settings=cfg))
 
+    # 图谱适配器与实体解析器**共用一个只读客户端**：一套驱动 / 一条连接池 /
+    # 一次路由表拉取；也让 ``settings``（URI / 口令）对实体解析真正生效
+    # （``GraphEntityResolver`` 自身不接受 settings，过去只能读全局配置）。
+    # 所有权：归组合根（此处局部变量）持有，两个使用方都不得 close——
+    # kg 因注入 ``client`` 而 ``_owns_client=False``，GraphEntityResolver 无 close 路径，
+    # 与"进程退出即释放"的既有行为一致。
+    shared_kg_client: Neo4jReadOnlyClient | None = None
+    if "kg" not in ov or "entity_hints" not in ov:
+        shared_kg_client = Neo4jReadOnlyClient(settings=cfg)
+
     return QADependencies(
-        kg=pick("kg", lambda: Neo4jKnowledgeGraphAdapter(settings=cfg)),
+        kg=pick("kg", lambda: Neo4jKnowledgeGraphAdapter(client=shared_kg_client, settings=cfg)),
         documents=pick("documents", lambda: DocumentStore(settings=cfg)),
         llm=llm,
         cache=pick("cache", lambda: RedisCacheAdapter(settings=cfg)),
         reliability=pick("reliability", EvidenceCoverageReliabilityChecker),
         intent_fallback=pick("intent_fallback", lambda: LlmIntentRecognizer(llm)),
-        entity_hints=pick("entity_hints", GraphEntityResolver),
+        entity_hints=pick(
+            "entity_hints",
+            lambda: (
+                GraphEntityResolver()
+                if shared_kg_client is None
+                else GraphEntityResolver(client=shared_kg_client)
+            ),
+        ),
         kb_version_provider=ov.get("kb_version_provider", kb_version_provider),
         cache_key_prefix=ov.get("cache_key_prefix", cfg.redis_key_prefix),
         health_disclaimer=cfg.health_disclaimer,

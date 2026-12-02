@@ -74,6 +74,11 @@ class GraphEntityResolver:
         self._max_hits = max(1, int(max_hits))
         self._names_cache: dict[str, tuple[str, ...]] | None = None
 
+    @property
+    def client(self) -> Neo4jReadOnlyClient:
+        """底层只读客户端（可能由组合根与图谱适配器共享）；本类**不负责关闭**。"""
+        return self._client
+
     def _all_names(self) -> dict[str, tuple[str, ...]]:
         """首次读回 5 类名称并缓存；任何失败都退化为空名称表。"""
         if self._names_cache is not None:
