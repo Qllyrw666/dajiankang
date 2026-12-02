@@ -305,12 +305,16 @@ def test_rules_are_extensible() -> None:
 @pytest.mark.unit
 def test_domain_layer_has_no_external_dependencies() -> None:
     """DDD 分层守护：domain 不得依赖框架或外部服务。"""
-    domain_dir = PROJECT_ROOT / "contexts" / "medical_qu" / "domain"
+    domain_dir = PROJECT_ROOT / "contexts" / "medical_qa" / "domain"
     forbidden = re.compile(
         r"^\s*(from|import)\s+(config|neo4j|pymilvus|milvus_lite|langchain|langgraph|"
         r"fastapi|uvicorn|openai|sentence_transformers|torch|requests)\b",
         re.M,
     )
+    checked = 0
     for path in sorted(domain_dir.glob("*.py")):
         source = path.read_text(encoding="utf-8")
         assert not forbidden.search(source), f"领域层出现外部依赖: {path.name}"
+        checked += 1
+    assert domain_dir.is_dir(), f"领域层目录不存在: {domain_dir}"
+    assert checked >= 1, "未匹配到任何 domain 模块，分层守护形同空转"
