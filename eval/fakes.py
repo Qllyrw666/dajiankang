@@ -54,7 +54,7 @@ OFFLINE_KG_CONTENTS: dict[QueryType, str] = {
     QueryType.DISEASE_SUSCEPTIBLE: "易感人群包括老年人、儿童与慢性病患者，需加强随访。",
     QueryType.DISEASE_DESC: "该疾病是一类常见的临床综合征，需结合症状与检查明确。",
     QueryType.DISEASE_COMPLICATION: "可能并发症包括感染扩散与器官功能损害，需尽早识别。",
-    QueryType.DISEASE_AVOID_FOOD: "建议避免高盐、油炸与辛辣刺激性食物，减少胃肠负担。",
+    QueryType.DISEASE_AVOID_FOOD: "建议避免腐竹、白扁豆等不易消化食物，减少胃肠负担。",
     QueryType.DISEASE_RECOMMENDED_FOOD: "建议适量摄入优质蛋白、新鲜蔬菜与全谷物，注意烹调方式。",
     QueryType.FOOD_DISEASES_RESTRICTED: "与该食品存在限制关系的疾病包括高脂血症、胰腺炎等。",
     QueryType.FOOD_DISEASES_RECOMMENDED: "与该食品存在推荐关系的疾病包括营养不良、术后恢复期等。",

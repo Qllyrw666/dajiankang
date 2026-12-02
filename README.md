@@ -181,14 +181,14 @@ py -3.12 scripts/ingest.py --all --dry-run
 ## 六、测试与评估
 
 ```bash
-py -3.12 -m pytest -q                  # 全量（636 项）
+py -3.12 -m pytest -q                  # 全量（655 项）
 py -3.12 -m pytest -q -m unit          # 单元（不依赖外部服务）
 py -3.12 -m pytest -q -m integration   # 集成（真实 Neo4j / Milvus / BGE-M3）
 py -3.12 -m pytest -q -m e2e           # 接口端到端（TestClient）
 ```
 
 分层：`unit`（纯内存 / 本地文件）、`integration`（真实依赖）、`e2e`（ASGI 接口）、
-`slow`（模型加载）。全量回归 **636 passed / 0 SKIP**（unit 502 / e2e 25 / integration 109）。
+`slow`（模型加载）。全量回归 **655 passed / 0 SKIP**（unit 521 / e2e 25 / integration 109）。
 
 验收与评估：
 

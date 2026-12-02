@@ -37,6 +37,12 @@ __all__ = ["GOLDEN_CASES", "CountingLlm", "main"]
 GOLDEN_CASES: tuple[dict[str, str], ...] = (
     {"id": "G1", "question": "难产有哪些症状？", "purpose": "固定问答：图谱 → 证据 → 中文回答"},
     {"id": "G2", "question": "高血压患者日常饮食和生活方式需要注意什么？", "purpose": "开放式：多来源与降级链"},
+    {
+        "id": "G3",
+        "question": "难产不能吃什么？",
+        "purpose": "忌吃语义：真实图谱数据应出现「腐竹」（防评估期望值漂移）",
+        "must_contain": "腐竹",
+    },
 )
 
 _FORBIDDEN_TOKENS = (
@@ -115,6 +121,9 @@ def _run_case(case: dict[str, str], max_calls: int) -> OnlineResult:
         failures.append("无任何来源依据")
     if "不构成诊断" not in rendered:
         failures.append("缺少健康咨询边界提示")
+    must = str(case.get("must_contain") or "")
+    if must and must not in rendered:
+        failures.append(f"缺少真实数据关键词: {must}")
     hits = [token for token in _FORBIDDEN_TOKENS if token in rendered]
     if hits:
         failures.append(f"对外内容命中内部信息: {hits}")
@@ -176,7 +185,7 @@ def _render(results: list[OnlineResult], max_calls: int, model: str, kb_version:
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="S7 在线黄金路径冒烟（真实依赖 + 真实 LLM）")
-    parser.add_argument("--cases", type=int, default=1, choices=(1, 2), help="黄金问题条数（1~2）")
+    parser.add_argument("--cases", type=int, default=1, choices=(1, 2, 3), help="黄金问题条数（1~3）")
     parser.add_argument("--max-calls", type=int, default=2, help="每条用例的 LLM 调用上限")
     parser.add_argument("--out", type=Path, default=PROJECT_ROOT / "eval" / "reports")
     parser.add_argument("--no-write", action="store_true")
