@@ -1,0 +1,28 @@
+{
+  "venvPath": ".",
+  "venv": ".venv",
+  "pythonVersion": "3.12",
+  "pythonPlatform": "Windows",
+  "typeCheckingMode": "basic",
+  "extraPaths": [
+    ".python-deps"
+  ],
+  "include": [
+    "main.py",
+    "config",
+    "contexts",
+    "scripts",
+    "tests",
+    "eval"
+  ],
+  "exclude": [
+    "**/__pycache__",
+    ".venv",
+    ".python-deps",
+    "venv",
+    "data",
+    "models",
+    "**/*.db",
+    "**/*.log"
+  ]
+}

@@ -1,0 +1,50 @@
+# 杏林大健康 AI 问答系统 — 直接依赖（Python 3.12）
+# 运行解释器：py -3.12 / C:\Users\Windows\AppData\Local\Programs\Python\Python312\python.exe
+# 安装：py -3.12 -m pip install -r requirements.txt
+
+# --- 核心框架 / API ---
+fastapi==0.165.0
+uvicorn==0.55.0
+httpx==0.29.0
+pydantic==2.14.4
+pydantic-settings==2.16.3
+python-dotenv==1.2.4
+PyYAML==6.0.4
+
+# --- LangChain 全家桶 / Agent ---
+langchain==1.5.2
+langchain-core==1.8.5
+langchain-openai==1.8.5
+langchain-huggingface==1.3.0
+langchain-milvus==0.4.0
+langchain-text-splitters==1.2.0
+langgraph==1.2.24
+openai==3.60.0
+
+# --- 知识图谱 / 向量库 ---
+neo4j==6.4.1
+pymilvus==3.0.3
+milvus-lite==3.2.2
+
+# --- 向量化模型 / 检索 ---
+sentence-transformers==6.3.0
+transformers==5.24.1
+torch==2.15.0
+numpy==2.5.5
+scipy==1.18.1
+modelscope==1.40.3
+rank-bm25==0.2.2
+jieba==0.42.1
+
+# --- 文档解析 ---
+pymupdf==2.2
+pypdf==7.2.0
+
+# --- 缓存（S5：Redis 实现 CachePort）---
+# redis 客户端为生产实现；fakeredis 仅作本机测试替身，不是生产实现
+redis==8.2.0
+fakeredis==2.41.0
+
+# --- 测试 ---
+pytest==9.2.0
+pytest-asyncio==1.5.0

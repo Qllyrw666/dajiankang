@@ -1,0 +1,26 @@
+# 密钥与本地配置
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# 类型检查器用的依赖目录联接（本机生成，不入库；见 README「IDE 类型检查」）
+.python-deps/
+
+# 本地数据与模型（体积大，不入库）
+models/
+milvus_*.db
+milvus_agent.db/
+_test_hybrid_tmp.db/
+*.log
+
+# IDE
+.vscode/
+.idea/

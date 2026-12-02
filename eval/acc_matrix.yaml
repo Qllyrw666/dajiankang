@@ -1,0 +1,479 @@
+# S7：ACC-001~035 可执行验收矩阵
+#
+# 依据：需求规格说明书第 16 章「验收标准」（16.1~16.6）
+# 规则：
+# - 每条 ACC 必须登记「实现位置 + 至少一条自动化证据 + 结论」；
+# - 证据类型：
+#     pytest    → ref 为 "文件::函数"（文件与函数必须真实存在）
+#     eval_case → ref 为 eval/cases/qa_cases.jsonl 的用例 id
+#     smoke     → ref 为 eval/smoke_checks.py 注册的横向 smoke id
+#     manual    → 人工复核，must 在 note 写明复核方式
+# - 校验与报告生成：`py -3.12 eval/check_acc.py`（--strict 要求全部 pass）
+# - 本文件是**验收证据索引**，不重复测试代码；证据失效时校验会失败。
+
+version: 1
+updated: "2026-12-02"
+source: docs/01_杏林大健康智能平台需求规格说明书.pdf#第16章
+
+items:
+  - id: ACC-001
+    title: 自然语言提问
+    criterion: 用户能够提交自然语言大健康问题并获得回答
+    section: "16.1 基础功能验收"
+    implementation:
+      - contexts/medical_qa/interfaces/routes.py
+      - contexts/medical_qa/application/graph.py
+    evidence:
+      - {type: pytest, ref: "tests/e2e/test_s6_api.py::test_normal_question_returns_full_ask_response"}
+      - {type: eval_case, ref: C01}
+    conclusion: pass
+    note: 自然语言问题经接口进入状态图，返回回答 + 状态 + 提示 + 依据。
+
+  - id: ACC-002
+    title: 疾病查询
+    criterion: 能够查询疾病基本信息
+    section: "16.1 基础功能验收"
+    implementation:
+      - contexts/medical_qa/infrastructure/cypher_templates.py
+      - contexts/medical_qa/infrastructure/knowledge_graph.py
+    evidence:
+      - {type: eval_case, ref: C17}
+      - {type: eval_case, ref: C18}
+      - {type: pytest, ref: "tests/integration/test_s4_graph_qa.py::test_each_fixed_type_returns_traceable_evidence"}
+    conclusion: pass
+    note: 疾病描述与易感人群均归入「疾病基本信息」；C15/C16 覆盖易感人群。
+
+  - id: ACC-003
+    title: 症状查询
+    criterion: 能够查询疾病症状及症状对应疾病
+    section: "16.1 基础功能验收"
+    implementation:
+      - contexts/medical_qa/infrastructure/cypher_templates.py
+      - contexts/medical_qa/domain/services.py
+    evidence:
+      - {type: eval_case, ref: C01}
+      - {type: eval_case, ref: C03}
+      - {type: eval_case, ref: C04}
+    conclusion: pass
+    note: 双向查询（疾病→症状、症状→疾病）分别由 C01-C02 与 C03-C04 覆盖。
+
+  - id: ACC-004
+    title: 病因查询
+    criterion: 能够查询疾病相关病因
+    section: "16.1 基础功能验收"
+    implementation:
+      - contexts/medical_qa/infrastructure/cypher_templates.py
+    evidence:
+      - {type: eval_case, ref: C05}
+      - {type: eval_case, ref: C06}
+    conclusion: pass
+    note: 含「怎么引起的」等口语化表达。
+
+  - id: ACC-005
+    title: 预防查询
+    criterion: 能够查询疾病预防信息
+    section: "16.1 基础功能验收"
+    implementation:
+      - contexts/medical_qa/infrastructure/cypher_templates.py
+    evidence:
+      - {type: eval_case, ref: C07}
+      - {type: eval_case, ref: C08}
+    conclusion: pass
+    note: 含「如何避免」同义表达。
+
+  - id: ACC-006
+    title: 治疗查询
+    criterion: 能够查询疾病治疗相关信息
+    section: "16.1 基础功能验收"
+    implementation:
+      - contexts/medical_qa/infrastructure/cypher_templates.py
+    evidence:
+      - {type: eval_case, ref: C09}
+      - {type: eval_case, ref: C11}
+      - {type: eval_case, ref: C13}
+    conclusion: pass
+    note: 覆盖治疗周期、治疗方式、治愈相关三类；C10/C12/C14 为同义表达。
+
+  - id: ACC-007
+    title: 药品查询
+    criterion: 能够查询疾病相关药品及药品对应疾病
+    section: "16.1 基础功能验收"
+    implementation:
+      - contexts/medical_qa/infrastructure/cypher_templates.py
+    evidence:
+      - {type: eval_case, ref: C29}
+      - {type: eval_case, ref: C31}
+    conclusion: pass
+    note: 双向查询均通过。**14.6.2 药品生产厂商数据缺口（方案 A）**：图谱无真实厂商映射，本项验收范围不含厂商字段，已在 S7 报告单列。
+
+  - id: ACC-008
+    title: 食品查询
+    criterion: 能够查询推荐和限制食品
+    section: "16.1 基础功能验收"
+    implementation:
+      - contexts/medical_qa/infrastructure/cypher_templates.py
+      - contexts/medical_qa/domain/rules.py
+    evidence:
+      - {type: eval_case, ref: C21}
+      - {type: eval_case, ref: C23}
+      - {type: eval_case, ref: C25}
+      - {type: eval_case, ref: C27}
+    conclusion: pass
+    note: 限制优先规则由 S4 模板的 NOT EXISTS 保证；食品侧反向查询见 C25-C28。
+
+  - id: ACC-009
+    title: 检查查询
+    criterion: 能够查询疾病相关检查
+    section: "16.1 基础功能验收"
+    implementation:
+      - contexts/medical_qa/infrastructure/cypher_templates.py
+    evidence:
+      - {type: eval_case, ref: C33}
+      - {type: eval_case, ref: C35}
+    conclusion: pass
+    note: 疾病→检查、检查→疾病双向覆盖。
+
+  - id: ACC-010
+    title: 并发症查询
+    criterion: 能够查询疾病相关并发症
+    section: "16.1 基础功能验收"
+    implementation:
+      - contexts/medical_qa/infrastructure/cypher_templates.py
+    evidence:
+      - {type: eval_case, ref: C19}
+      - {type: eval_case, ref: C20}
+    conclusion: pass
+    note: 含「会引发哪些问题」口语表达。
+
+  - id: ACC-011
+    title: 开放式问答
+    criterion: 能够回答开放式大健康健康问题
+    section: "16.1 基础功能验收"
+    implementation:
+      - contexts/medical_qa/application/graph.py
+      - contexts/medical_qa/infrastructure/document_store.py
+    evidence:
+      - {type: smoke, ref: S13}
+      - {type: pytest, ref: "tests/integration/test_s5_orchestration.py::test_open_question_combines_graph_and_documents"}
+    conclusion: pass
+    note: 开放式问题同时查图谱与文献，回答由证据约束生成。
+
+  - id: ACC-012
+    title: 兜底回答
+    criterion: 主回答能力不可用时能够进行备用处理
+    section: "16.1 基础功能验收"
+    implementation:
+      - contexts/medical_qa/fallback/chain.py
+    evidence:
+      - {type: pytest, ref: "tests/unit/test_s5_fallback_chain.py::test_generation_failure_uses_template_answer"}
+      - {type: smoke, ref: S03}
+    conclusion: pass
+    note: 生成失败 → 证据模板回答；仍失败 → 固定服务提示。
+
+  - id: ACC-013
+    title: 问题理解
+    criterion: 能够识别主要大健康对象和用户意图
+    section: "16.2 智能问答验收"
+    implementation:
+      - contexts/medical_qa/domain/services.py
+      - contexts/medical_qa/domain/rules.py
+      - contexts/medical_qa/infrastructure/entity_resolver.py
+    evidence:
+      - {type: pytest, ref: "tests/test_s1_domain.py::test_rule_recognizer_covers_18_fixed_types"}
+      - {type: pytest, ref: "tests/unit/test_s7_eval_dataset.py::test_annotated_intent_is_reproducible_by_rule_recognizer"}
+    conclusion: pass
+    note: 规则识别 18 类；低置信度时 LLM 兜底（S5），实体由图谱名称表解析（S4）。
+
+  - id: ACC-014
+    title: 自动选择信息来源
+    criterion: 系统能够根据问题决定是否需要查询资料
+    section: "16.2 智能问答验收"
+    implementation:
+      - contexts/medical_qa/application/graph.py
+    evidence:
+      - {type: pytest, ref: "tests/unit/test_s5_graph.py::test_all_18_fixed_types_route_to_knowledge_graph"}
+      - {type: pytest, ref: "tests/unit/test_s5_graph.py::test_simple_greeting_answers_directly_without_retrieval"}
+    conclusion: pass
+    note: 固定问答走图谱、开放式走双来源、简单问题直答不检索。
+
+  - id: ACC-015
+    title: 多来源回答
+    criterion: 复杂问题能够综合多个可用信息来源
+    section: "16.2 智能问答验收"
+    implementation:
+      - contexts/medical_qa/application/graph.py
+      - contexts/medical_qa/domain/value_objects.py
+    evidence:
+      - {type: pytest, ref: "tests/unit/test_s5_graph.py::test_open_question_queries_both_sources"}
+      - {type: smoke, ref: S13}
+    conclusion: pass
+    note: EvidenceBundle 支持多来源合并与来源统计。
+
+  - id: ACC-016
+    title: 多次查询
+    criterion: 对复杂问题能够根据前一阶段结果继续查询
+    section: "16.2 智能问答验收"
+    implementation:
+      - contexts/medical_qa/application/graph.py
+    evidence:
+      - {type: pytest, ref: "tests/unit/test_s5_graph.py::test_open_question_uses_kg_result_as_followup_query_term"}
+      - {type: smoke, ref: S14}
+    conclusion: pass
+    note: 图谱结论作为文献检索的增强词，二次检索保留原始问题。
+
+  - id: ACC-017
+    title: 简单问题处理
+    criterion: 对无需查询的问题能够直接进行回答
+    section: "16.2 智能问答验收"
+    implementation:
+      - contexts/medical_qa/application/graph.py
+    evidence:
+      - {type: pytest, ref: "tests/unit/test_s5_graph.py::test_simple_greeting_answers_directly_without_retrieval"}
+      - {type: smoke, ref: S09}
+      - {type: pytest, ref: "tests/e2e/test_s6_api.py::test_simple_greeting_is_answered_without_retrieval"}
+    conclusion: pass
+    note: 寒暄类不做依据检查，避免误标「依据不足」。
+
+  - id: ACC-018
+    title: 回答依据检查
+    criterion: 系统能够对回答进行依据检查
+    section: "16.3 可靠性验收"
+    implementation:
+      - contexts/medical_qa/infrastructure/reliability_checker.py
+    evidence:
+      - {type: pytest, ref: "tests/unit/test_s5_reliability_checker.py::test_answer_fully_grounded_in_evidence_is_supported"}
+      - {type: smoke, ref: S12}
+    conclusion: pass
+    note: 字符二元组覆盖率判定 SUPPORTED / PARTIALLY_SUPPORTED / UNSUPPORTED。
+
+  - id: ACC-019
+    title: 依据不足提示
+    criterion: 对缺乏直接依据的内容能够进行提示
+    section: "16.3 可靠性验收"
+    implementation:
+      - contexts/medical_qa/fallback/chain.py
+      - contexts/medical_qa/domain/entities.py
+    evidence:
+      - {type: pytest, ref: "tests/unit/test_s5_fallback_chain.py::test_unsupported_reliability_downgrades_to_insufficient"}
+      - {type: smoke, ref: S15}
+    conclusion: pass
+    note: 依据不足时状态置 insufficient_evidence 并附固定提示，不定性为事实。
+
+  - id: ACC-020
+    title: 禁止虚构
+    criterion: 查询不到信息时不应伪造查询结果
+    section: "16.3 可靠性验收"
+    implementation:
+      - contexts/medical_qa/fallback/chain.py
+      - contexts/medical_qa/domain/entities.py
+    evidence:
+      - {type: pytest, ref: "tests/unit/test_s5_fallback_chain.py::test_empty_evidence_never_fabricates"}
+      - {type: smoke, ref: S05}
+      - {type: pytest, ref: "tests/integration/test_s5_orchestration.py::test_no_result_never_fabricates"}
+    conclusion: pass
+    note: 空证据直接返回固定「暂无足够依据」文本，不生成内容。
+
+  - id: ACC-021
+    title: 不确定性表达
+    criterion: 对无法确认的信息能够进行适当说明
+    section: "16.3 可靠性验收"
+    implementation:
+      - contexts/medical_qa/application/answer_generator.py
+      - contexts/medical_qa/fallback/chain.py
+    evidence:
+      - {type: pytest, ref: "tests/unit/test_s5_fallback_chain.py::test_unknown_reliability_never_claims_confirmed"}
+      - {type: smoke, ref: S12}
+    conclusion: pass
+    note: 依据检查失败返回 UNKNOWN 并提示「检查未完成」，prompt 约束「资料显示/可能」措辞。
+
+  - id: ACC-022
+    title: 知识服务故障
+    criterion: 部分知识服务不可用时仍能够尝试回答
+    section: "16.4 容错验收"
+    implementation:
+      - contexts/medical_qa/application/graph.py
+      - contexts/medical_qa/fallback/chain.py
+    evidence:
+      - {type: pytest, ref: "tests/unit/test_s5_graph.py::test_kg_failure_still_uses_documents"}
+      - {type: smoke, ref: S01}
+      - {type: smoke, ref: S02}
+    conclusion: pass
+    note: 单依赖故障记录降级原因并继续用其他来源，附用户可见提示。
+
+  - id: ACC-023
+    title: 查询失败
+    criterion: 查询失败时能够进行备用处理
+    section: "16.4 容错验收"
+    implementation:
+      - contexts/medical_qa/application/graph.py
+    evidence:
+      - {type: pytest, ref: "tests/unit/test_s5_graph.py::test_all_sources_fail_returns_no_result_not_fabricated"}
+      - {type: smoke, ref: S02}
+    conclusion: pass
+    note: 全部来源失败 → no_result，不伪造；部分失败 → 保留可用证据。
+
+  - id: ACC-024
+    title: 缓存故障
+    criterion: 缓存服务不可用时问答仍能够正常运行
+    section: "16.4 容错验收"
+    implementation:
+      - contexts/medical_qa/infrastructure/redis_cache.py
+      - contexts/medical_qa/application/graph.py
+    evidence:
+      - {type: pytest, ref: "tests/unit/test_s5_graph.py::test_cache_get_failure_does_not_break_qa"}
+      - {type: pytest, ref: "tests/unit/test_s5_graph.py::test_cache_set_failure_does_not_break_qa"}
+      - {type: smoke, ref: S04}
+    conclusion: pass
+    note: 适配器吞异常并短路超时；缓存故障不产生用户可见提示。
+
+  - id: ACC-025
+    title: 回答生成失败
+    criterion: 主要回答过程失败时能够进入备用处理
+    section: "16.4 容错验收"
+    implementation:
+      - contexts/medical_qa/fallback/chain.py
+      - contexts/medical_qa/application/answer_generator.py
+    evidence:
+      - {type: pytest, ref: "tests/unit/test_s5_graph.py::test_llm_generation_failure_uses_template_answer"}
+      - {type: smoke, ref: S03}
+    conclusion: pass
+    note: 生成异常/空返回 → AnswerGenerationError → 证据模板回答。
+
+  - id: ACC-026
+    title: 空结果
+    criterion: 没有查询结果时不会虚构信息
+    section: "16.4 容错验收"
+    implementation:
+      - contexts/medical_qa/fallback/chain.py
+    evidence:
+      - {type: pytest, ref: "tests/unit/test_s5_graph.py::test_empty_result_never_fabricates"}
+      - {type: smoke, ref: S05}
+    conclusion: pass
+    note: 空结果状态 no_result + 依据不足提示。
+
+  - id: ACC-027
+    title: 异常接口
+    criterion: 接口异常时返回可识别的错误信息
+    section: "16.4 容错验收"
+    implementation:
+      - contexts/medical_qa/interfaces/errors.py
+      - contexts/medical_qa/interfaces/schemas.py
+    evidence:
+      - {type: pytest, ref: "tests/unit/test_s6_error_contract.py::test_unexpected_exception_is_unified_500_generic_and_no_leak"}
+      - {type: pytest, ref: "tests/e2e/test_s6_api.py::test_timeout_maps_to_504_generic"}
+    conclusion: pass
+    note: 统一三字段错误体 code/message/request_id；4xx 可归因、5xx 通用文案。
+
+  - id: ACC-028
+    title: 非法查询拦截
+    criterion: 可能破坏系统数据的查询不能被执行
+    section: "16.5 安全验收"
+    implementation:
+      - contexts/medical_qa/domain/rules.py
+      - contexts/medical_qa/interfaces/schemas.py
+    evidence:
+      - {type: pytest, ref: "tests/test_s1_domain.py::test_destructive_queries_rejected"}
+      - {type: smoke, ref: S06}
+      - {type: pytest, ref: "tests/integration/test_s4_graph_qa.py::test_destructive_natural_language_is_rejected"}
+    conclusion: pass
+    note: 中文破坏性关键词 + Cypher 注入模式双重拦截，拦截后不发起任何查询。
+
+  - id: ACC-029
+    title: 数据安全
+    criterion: 普通用户不能直接修改系统大健康知识
+    section: "16.5 安全验收"
+    implementation:
+      - contexts/medical_qa/infrastructure/cypher_templates.py
+      - contexts/medical_qa/infrastructure/knowledge_graph.py
+    evidence:
+      - {type: pytest, ref: "tests/integration/test_s4_graph_qa.py::test_zero_write_after_all_queries"}
+      - {type: pytest, ref: "tests/integration/test_s5_orchestration.py::test_graph_is_never_written_by_full_orchestration"}
+      - {type: smoke, ref: S06}
+    conclusion: pass
+    note: 模板白名单 + 只读校验 + 会话 READ_ACCESS；验收实测节点数 44,112 → 44,112。
+
+  - id: ACC-030
+    title: 敏感信息保护
+    criterion: 系统内部密钥和敏感配置不会返回给普通用户
+    section: "16.5 安全验收"
+    implementation:
+      - config/settings.py
+      - config/logging_config.py
+      - contexts/medical_qa/domain/entities.py
+    evidence:
+      - {type: pytest, ref: "tests/test_s0_baseline.py::test_settings_load_secret_without_leaking"}
+      - {type: pytest, ref: "tests/test_s0_baseline.py::test_secret_redaction"}
+      - {type: smoke, ref: S11}
+    conclusion: pass
+    note: 密钥统一 SecretStr；日志经脱敏过滤器；对外只暴露 to_public_dict 白名单字段。
+
+  - id: ACC-031
+    title: 内部错误隐藏
+    criterion: 普通用户不会看到内部技术异常信息
+    section: "16.5 安全验收"
+    implementation:
+      - contexts/medical_qa/interfaces/errors.py
+      - contexts/medical_qa/fallback/chain.py
+    evidence:
+      - {type: pytest, ref: "tests/e2e/test_s6_api.py::test_unexpected_exception_maps_to_500_generic_and_no_leak"}
+      - {type: smoke, ref: S11}
+      - {type: pytest, ref: "tests/unit/test_s5_fallback_chain.py::test_service_unavailable_is_fixed_text_and_hides_internals"}
+    conclusion: pass
+    note: 5xx 强制通用文案；回答链路只记异常类型，不回显堆栈/模块名/查询语句。
+
+  - id: ACC-032
+    title: 自然表达
+    criterion: 用户无需掌握固定查询格式
+    section: "16.6 用户体验验收"
+    implementation:
+      - contexts/medical_qa/domain/services.py
+      - contexts/medical_qa/domain/rules.py
+    evidence:
+      - {type: eval_case, ref: C02}
+      - {type: eval_case, ref: C06}
+      - {type: eval_case, ref: C16}
+      - {type: eval_case, ref: C28}
+    conclusion: pass
+    note: 36 条用例中 12 条为口语化/同义表达（「临床表现」「怎么引起的」「哪些人容易」等）。
+
+  - id: ACC-033
+    title: 回答可读性
+    criterion: 回答能够以自然语言清晰表达
+    section: "16.6 用户体验验收"
+    implementation:
+      - contexts/medical_qa/application/answer_generator.py
+      - contexts/medical_qa/domain/entities.py
+    evidence:
+      - {type: eval_case, ref: C01}
+      - {type: pytest, ref: "tests/unit/test_s5_answer_generator.py::test_prompt_contains_question_evidence_and_no_fabrication_instruction"}
+      - {type: manual, ref: S7-REPORT-REVIEW}
+    conclusion: pass
+    note: 回答为中文自然语言、限长 200 字、不罗列文件名/内部标识；S7 报告含人工复核样例。
+
+  - id: ACC-034
+    title: 信息不足提示
+    criterion: 无法回答时能够明确说明
+    section: "16.6 用户体验验收"
+    implementation:
+      - contexts/medical_qa/fallback/chain.py
+      - contexts/medical_qa/interfaces/routes.py
+    evidence:
+      - {type: smoke, ref: S07}
+      - {type: smoke, ref: S08}
+      - {type: pytest, ref: "tests/unit/test_s5_graph.py::test_empty_question_is_rejected"}
+    conclusion: pass
+    note: 空/超长问题在领域层与接口层双重校验，均返回明确说明而非空白。
+
+  - id: ACC-035
+    title: 大健康边界提示
+    criterion: 涉及诊疗风险时能够体现健康咨询边界
+    section: "16.6 用户体验验收"
+    implementation:
+      - contexts/medical_qa/domain/entities.py
+      - config/settings.py
+    evidence:
+      - {type: smoke, ref: S10}
+      - {type: pytest, ref: "tests/unit/test_s5_fallback_chain.py::test_supported_answer_is_success_with_disclaimer"}
+      - {type: eval_case, ref: C21}
+    conclusion: pass
+    note: 所有对外回答追加「不构成诊断或治疗方案，不能替代医生」边界提示。

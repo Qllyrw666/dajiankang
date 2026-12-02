@@ -1,0 +1,93 @@
+"""S5 组合根（Composition Root）：把真实适配器注入应用状态图。
+
+放在 ``contexts/medical_qa/`` 根层（不属于 application / domain / fallback 目录），
+因此 ``application`` / ``fallback`` 仍保持「只依赖领域端口、不 import 基础设施实现」。
+
+- 生产缓存：真实 redis-py（``RedisCacheAdapter``）；本机无服务时自动降级（12.4）。
+- 测试可通过 ``build_service(..., overrides=...)`` 注入任意端口替身。
+- 不发起外部连接：所有适配器构造均为懒连接；首次调用才真正连 Neo4j / Milvus / LLM。
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from config.logging_config import get_logger
+from config.settings import Settings, get_settings
+
+from contexts.medical_qa.application.graph import QAService
+from contexts.medical_qa.application.state import QADependencies
+from contexts.medical_qa.domain.ports import (
+    CachePort,
+    DocumentRetrievalPort,
+    IntentRecognizerPort,
+    KnowledgeGraphPort,
+    LlmPort,
+    ReliabilityCheckerPort,
+)
+from contexts.medical_qa.fallback.chain import FallbackChain
+from contexts.medical_qa.infrastructure.document_store import DocumentStore
+from contexts.medical_qa.infrastructure.entity_resolver import GraphEntityResolver
+from contexts.medical_qa.infrastructure.kb_manifest import DEFAULT_MANIFEST_PATH, load_manifest
+from contexts.medical_qa.infrastructure.knowledge_graph import Neo4jKnowledgeGraphAdapter
+from contexts.medical_qa.infrastructure.llm import OpenAILlmAdapter
+from contexts.medical_qa.infrastructure.llm_intent import LlmIntentRecognizer
+from contexts.medical_qa.infrastructure.redis_cache import RedisCacheAdapter
+from contexts.medical_qa.infrastructure.reliability_checker import EvidenceCoverageReliabilityChecker
+
+logger = get_logger(__name__)
+
+__all__ = ["build_service", "build_dependencies", "kb_version_provider"]
+
+
+def kb_version_provider(manifest_path: Any | None = None) -> str:
+    """读 S3 ``config/manifest.json`` 的知识库版本；失败返回空串（不抛）。"""
+    try:
+        path = manifest_path or DEFAULT_MANIFEST_PATH
+        return str(load_manifest(path).get("kb_version") or "")
+    except Exception as exc:
+        logger.debug("读取知识库版本失败: %s", type(exc).__name__)
+        return ""
+
+
+def build_dependencies(
+    settings: Settings | None = None,
+    *,
+    overrides: dict[str, Any] | None = None,
+) -> QADependencies:
+    """组装全部端口；``overrides`` 可按端口名注入替身（测试用）。"""
+    cfg = settings or get_settings()
+    ov = dict(overrides or {})
+
+    def pick(name: str, factory) -> Any:
+        return ov[name] if name in ov else factory()
+
+    llm: LlmPort = pick("llm", lambda: OpenAILlmAdapter(settings=cfg))
+
+    return QADependencies(
+        kg=pick("kg", lambda: Neo4jKnowledgeGraphAdapter(settings=cfg)),
+        documents=pick("documents", lambda: DocumentStore(settings=cfg)),
+        llm=llm,
+        cache=pick("cache", lambda: RedisCacheAdapter(settings=cfg)),
+        reliability=pick("reliability", EvidenceCoverageReliabilityChecker),
+        intent_fallback=pick("intent_fallback", lambda: LlmIntentRecognizer(llm)),
+        entity_hints=pick("entity_hints", GraphEntityResolver),
+        kb_version_provider=ov.get("kb_version_provider", kb_version_provider),
+        cache_key_prefix=ov.get("cache_key_prefix", cfg.redis_key_prefix),
+        health_disclaimer=cfg.health_disclaimer,
+        insufficient_notice=cfg.insufficient_evidence_notice,
+        llm_confidence_threshold=ov.get("llm_confidence_threshold", 0.7),
+        kg_limit=ov.get("kg_limit", 10),
+        document_top_k=cfg.retrieval_top_k,
+    )
+
+
+def build_service(
+    settings: Settings | None = None,
+    *,
+    overrides: dict[str, Any] | None = None,
+    fallback: FallbackChain | None = None,
+) -> QAService:
+    """构建可直接使用的问答服务（S6 接口层将复用本函数）。"""
+    deps = build_dependencies(settings, overrides=overrides)
+    return QAService(deps, fallback=fallback)

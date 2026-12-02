@@ -1,0 +1,230 @@
+# 杏林大健康 AI 问答系统
+
+面向大健康领域的智能问答服务：自然语言提问 → 意图识别 → 知识图谱 / 医学文献检索 →
+有依据的中文回答，并在依赖故障、空结果、非法输入等情况下给出可识别的状态与提示。
+
+- 需求依据：`docs/01_杏林大健康智能平台需求规格说明书.pdf`
+- 开发计划：`docs/开发计划.md`（S0 → S7，每步测试通过后才进入下一步）
+- 架构：DDD 限界上下文 + 分层架构（`contexts/medical_qa/`）
+- 验收：`eval/ACC验收对照表.md`（ACC-001~035，35/35 通过）
+
+## 一、架构与目录
+
+```text
+contexts/medical_qa/
+├── domain/          # 实体 / 值对象 / 枚举 / 端口 / 业务规则（零外部依赖）
+├── application/     # LangGraph 状态图、回答生成、QAService（用例入口）
+├── fallback/        # 12.1~12.7 降级链与模板回答
+├── infrastructure/  # Neo4j / Milvus / BGE-M3 / DeepSeek / Redis 适配器
+├── interfaces/      # FastAPI 路由、Schema、错误映射、限流、依赖注入、应用工厂
+└── composition.py   # 组合根：唯一装配点，测试可注入端口替身
+```
+
+依赖方向：`interfaces → application → domain`，`infrastructure → domain`（实现端口），
+`domain` 不依赖任何框架或外部库。分层方向由测试守护
+（`tests/unit/test_s5_layering_and_composition.py`、`test_s6_layering_and_factory.py`）。
+
+核心端口（S1 冻结，后续步骤未改签名）：
+
+| 端口 | 职责 | 实现 |
+|---|---|---|
+| `KnowledgeGraphPort` | 18 类固定问答（只读 Cypher） | `infrastructure/knowledge_graph.py` |
+| `DocumentRetrievalPort` | 文献混合检索（稠密 + BM25 → RRF） | `infrastructure/document_store.py` |
+| `LlmPort` | OpenAI 兼容对话 | `infrastructure/llm.py` |
+| `CachePort` | 重复问题缓存（key 含 `kb_version`） | `infrastructure/redis_cache.py` |
+| `ReliabilityCheckerPort` | 回答依据检查 | `infrastructure/reliability_checker.py` |
+| `IntentRecognizerPort` | 低置信度时的 LLM 意图兜底 | `infrastructure/llm_intent.py` |
+
+## 二、运行环境
+
+本机 PATH 上的 `python` 是 WorkBuddy 自带的 3.13，**项目依赖安装在 Python 3.12**，
+所有命令必须显式使用 3.12 解释器：
+
+```bash
+py -3.12 -m pip install -r requirements.txt
+```
+
+外部依赖：
+
+- **Neo4j**：`neo4j://localhost:7687`，库 `ai0923`（只读账号即可）
+- **Milvus Lite**：本地目录 `milvus_medical.db`（无需独立服务）
+- **BGE-M3**：本地模型目录 `models/bge-m3`
+- **Redis**：可选；本机无服务时自动降级，不影响问答（12.4）
+- **DeepSeek**：`LLM_API_KEY` 必填，否则回答生成与意图兜底不可用（会走模板降级）
+
+### IDE 类型检查（可选，不影响运行）
+
+依赖装在全局 Python 3.12，而 pyright/basedpyright 不读取 `--system-site-packages`
+继承的全局包，会导致 IDE 把 `pytest` / `redis` / `neo4j` 等全部报成「无法解析导入」。
+项目根目录的 `pyrightconfig.json` 已按 `basic` 模式配置，配合一次性的本地环境：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/setup_dev_env.ps1
+```
+
+脚本会创建 `.venv`（继承全局依赖，不重复下载）和 `.python-deps` 目录联接，
+两者均被 `.gitignore` 排除。配好后 IDE 诊断应为 **0 error / 0 warning**；
+日常运行仍使用 `py -3.12`，不依赖 `.venv`。
+
+## 三、配置
+
+复制 `.env.example` → `.env`（已在 `.gitignore` 中排除），按需填写：
+
+| 变量 | 说明 | 默认 |
+|---|---|---|
+| `LLM_API_BASE` | OpenAI 兼容地址 | `https://api.deepseek.com` |
+| `LLM_API_KEY` | DeepSeek Key（`SecretStr`，日志脱敏） | 空 |
+| `LLM_MODEL` | 模型名 | `deepseek-chat` |
+| `NEO4J_URI` / `NEO4J_USERNAME` / `NEO4J_PASSWORD` | 图谱连接 | `neo4j://localhost:7687` |
+| `NEO4J_DATABASE` | 数据库名 | `ai0923` |
+| `MILVUS_DB_PATH` / `MILVUS_COLLECTION` | 本地向量库 | `milvus_medical.db` |
+| `EMBEDDING_MODEL_PATH` / `EMBEDDING_DEVICE` | BGE-M3 路径与设备 | `models/bge-m3` / `cpu` |
+| `REDIS_HOST/PORT/DB/PASSWORD` | 缓存（可选） | `127.0.0.1:6379` |
+| `MAX_QUESTION_LENGTH` | 问题长度上限 | `200` |
+| `HEALTH_DISCLAIMER` | 健康咨询边界提示 | 内置文案 |
+| `config/manifest.json` | 知识库版本标识（`kb_version`） | 入库时生成 |
+
+密钥一律以 `SecretStr` 保存，日志经 `SecretRedactingFilter` 脱敏，接口不返回内部错误与配置。
+
+## 四、启动与接口
+
+```bash
+py -3.12 main.py                                        # 127.0.0.1:8000
+py -3.12 -m uvicorn main:app --host 127.0.0.1 --port 8000
+```
+
+> **必须用 Python 3.12**。本机 `py` 默认指向 3.14（未安装项目依赖），直接 `py main.py`
+> 会报 `ModuleNotFoundError: pydantic_settings`。`main.py` 已内置版本守卫，用错解释器时
+> 会直接给出正确启动方式；也可改用 `.venv\Scripts\python.exe main.py`。
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| `POST` | `/api/v1/ask` | 问题 → 回答 + 状态 + 提示 + 依据摘要 |
+| `GET` | `/api/v1/health` | 依赖健康检查（`ok` / `degraded` / `unavailable`） |
+| `GET` | `/health` | 轻量存活探针（不查依赖、不加载模型） |
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/api/v1/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question":"难产有哪些症状？"}'
+```
+
+响应字段固定（内容随知识库变化）：
+
+```json
+{
+  "answer": "资料显示：难产常见症状包括……\n\n提示：……\n\n本回答仅为大健康信息参考，不构成诊断或治疗方案……",
+  "status": "ok",
+  "reliability": "supported",
+  "notices": [],
+  "query_type": "disease_symptoms",
+  "evidence_count": 3,
+  "sources": ["knowledge_graph"],
+  "degraded": false,
+  "request_id": "3f1c9a2b7d4e4c8f"
+}
+```
+
+`status` 取值：`ok` / `insufficient_evidence` / `no_result` / `fallback` /
+`service_unavailable` / `rejected`。上述业务结果中，**有回答内容的（前四种）统一返回 200**，
+以完整保留「回答内容 / 状态 / 提示」；只有拒绝与整体不可用走语义化错误码：
+
+| 场景 | HTTP | 响应体 |
+|---|---|---|
+| `rejected`（非法查询） | 400 | `ErrorResponse(QUERY_REJECTED)` |
+| 请求校验失败（空 / 超长 / 类型错） | 400 | `ErrorResponse(INVALID_REQUEST)` |
+| 限流 | 429 | `ErrorResponse(RATE_LIMITED)`（带 `Retry-After`） |
+| 路径 / 方法错误 | 404 / 405 | `ErrorResponse` |
+| 服务整体不可用 | 503 | `ErrorResponse(SERVICE_UNAVAILABLE)`，通用文案 |
+| 处理超时 | 504 | `ErrorResponse(GATEWAY_TIMEOUT)`，通用文案 |
+| 未捕获异常 | 500 | `ErrorResponse(INTERNAL_ERROR)`，通用文案 |
+
+所有错误体严格三字段 `code` / `message` / `request_id`；5xx 只给固定通用文案，
+不回显堆栈、异常文本、查询语句、模块名或连接串。
+
+```bash
+curl -s http://127.0.0.1:8000/api/v1/health
+# {"status":"degraded","service":"杏林大健康 AI 问答系统","env":"dev",
+#  "dependencies":{"knowledge_graph":true,"documents":true,"llm":true,"cache":false},
+#  "request_id":"..."}
+```
+
+## 五、知识库入库
+
+```bash
+py -3.12 scripts/ingest.py            # 默认 5 篇样本
+py -3.12 scripts/ingest.py --all      # 全量（按内容去重）
+py -3.12 scripts/ingest.py --all --dry-run
+```
+
+入库完成后写 `config/manifest.json`：`kb_version`、文档数、chunk 数、库当前状态
+（`store_document_count` / `store_chunk_count`）。`kb_version` 同时是缓存 key 的失效依据，
+版本变更即自然失效。当前正式库：**25 篇 / 1230 chunk**，`kb_version=05a3b0726ef2866c`。
+
+## 六、测试与评估
+
+```bash
+py -3.12 -m pytest -q                  # 全量（609 项）
+py -3.12 -m pytest -q -m unit          # 单元（不依赖外部服务）
+py -3.12 -m pytest -q -m integration   # 集成（真实 Neo4j / Milvus / BGE-M3）
+py -3.12 -m pytest -q -m e2e           # 接口端到端（TestClient）
+```
+
+分层：`unit`（纯内存 / 本地文件）、`integration`（真实依赖）、`e2e`（ASGI 接口）、
+`slow`（模型加载）。全量回归 **609 passed / 0 SKIP**。
+
+验收与评估：
+
+```bash
+py -3.12 eval/run_eval.py              # 离线门禁：36 条用例 + 15 条横向 smoke
+py -3.12 eval/check_acc.py --strict    # ACC-001~035 矩阵校验 + 生成对照表
+py -3.12 eval/run_online_smoke.py      # 真实黄金路径冒烟（1 条，LLM 调用 ≤2 次）
+```
+
+- 离线评估全部使用确定性替身（FakeLLM / 桩图谱 / 桩文献 / 内存缓存），不访问外部服务，
+  验证的是路由、来源选择、状态机、降级链、安全拦截与信息不泄露；
+- 在线冒烟需要 `LLM_API_KEY`，未配置时 **SKIP（退出码 2）且不计为通过**，
+  不进 pytest 全量回归，适合发布前 / nightly 手动执行；
+- 其他脚本：`scripts/s5_llm_smoke.py`（S5 两次真实调用冒烟）、
+  `scripts/s6_uvicorn_smoke.py`（真实端口 10 项检查）。
+
+## 七、验收状态
+
+- [x] **S0** 基线：依赖、配置脱敏、日志、pytest、最小 `/health`
+- [x] **S1** 领域层：18 类意图、值对象、端口、规则与安全拦截
+- [x] **S2** 基础设施：Neo4j schema 探查、Milvus、BGE-M3、DeepSeek 连通
+- [x] **S3** 文献入库：PDF → 切分 → 向量化 → 混合检索（RRF）、`kb_version`
+- [x] **S4** 图谱问答：18 类只读参数化 Cypher、实体解析，18/18 真实通过、零写入
+- [x] **S5** 应用编排：LangGraph 状态图、降级链、Redis 缓存、依据检查
+- [x] **S6** 接口层：`/api/v1/ask`、`/api/v1/health`、统一错误映射、轻量限流
+- [x] **S7** 验收与评估：36 条用例 + 15 条 smoke、ACC 35/35、README 与跨步骤回归
+
+**已知缺口与限制**（详见 `contexts/medical_qa/docs/S7_验收与评估报告.md`）：
+
+1. **14.6.2 药品生产厂商**：图谱无真实厂商映射，按方案 A 登记为数据缺口，未改图谱；
+2. **FR-029 并发同问去重**：按裁决仅保留接口占位，未实现 SETNX / 锁；
+3. **限流为单机进程内**固定窗口（默认 60 次 / 60 秒），多 worker 不共享；
+4. **未实现鉴权**：13.4 明确当前版本不要求完整访问控制；接口按内网 / 网关前置部署；
+5. **S3 遗留 4 个 P2** 与口语化检索调优未做；
+6. **本机无 Redis 服务**：缓存自动降级（已关闭 redis-py 默认重试，单次缓存操作 1s 内失败，
+   不再拖慢问答），生产需在 `.env` 填 `REDIS_*`。
+7. **运行期修复记录**：见 `contexts/medical_qa/docs/运行问题修复报告.md`
+   （Redis 重试致 504、中文破坏性查询漏拦截、寒暄直答被 LLM 改写）。
+8. **Milvus Lite 单进程独占 DB 文件**：服务运行时会锁住 `milvus_medical.db`，
+   跑集成/端到端测试前需先停服务，否则相关用例报 `DataDirLockedError`。
+
+## 八、文档索引
+
+| 文档 | 内容 |
+|---|---|
+| `docs/开发计划.md` | 分步计划、每步边界与进度 |
+| `contexts/medical_qa/docs/图谱Schema.md` | Neo4j 标签 / 关系 / 属性实测 |
+| `contexts/medical_qa/docs/图谱关系映射表.md` | 18 类问答 → 关系的确认版映射 |
+| `contexts/medical_qa/docs/Cypher模板.md` | 18 条只读参数化模板与三条规则 |
+| `contexts/medical_qa/docs/S3_文献入库与混合检索验证报告.md` | 入库与检索验证 |
+| `contexts/medical_qa/docs/S4_图谱问答验证报告.md` | 18/18 类实证与零写入 |
+| `contexts/medical_qa/docs/S5_应用编排设计.md` | 状态图、降级链、缓存设计 |
+| `contexts/medical_qa/docs/S6_接口层验证报告.md` | 状态码策略、错误契约、E2E |
+| `contexts/medical_qa/docs/S7_验收与评估报告.md` | ACC 对照、评估结果、缺口 |
+| `contexts/medical_qa/docs/运行问题修复报告.md` | 真实环境跑通记录：3 个运行缺陷 + 弃用用法整改 |
+| `eval/ACC验收对照表.md` | 35 条验收项与证据索引（脚本生成） |
