@@ -18,6 +18,8 @@
 from __future__ import annotations
 
 import json
+import threading
+import time
 from typing import Any
 
 import redis
@@ -136,6 +138,7 @@ class RedisCacheAdapter:
         client: Any | None = None,
         ttl_seconds: int | None = None,
         key_prefix: str | None = None,
+        breaker_cooldown_seconds: float | None = None,
     ) -> None:
         self._settings = settings or get_settings()
         self._client = client
@@ -143,6 +146,16 @@ class RedisCacheAdapter:
         self._key_prefix = (
             self._settings.redis_key_prefix if key_prefix is None else str(key_prefix)
         )
+        # 熔断状态：一次失败即在冷却期内短路，避免「每次问答白等 connect_timeout」
+        cooldown = (
+            self._settings.redis_breaker_cooldown_seconds
+            if breaker_cooldown_seconds is None
+            else breaker_cooldown_seconds
+        )
+        self._breaker_cooldown = max(0.0, float(cooldown))
+        self._breaker_lock = threading.Lock()
+        self._breaker_until = 0.0
+        self.trip_count = 0
 
     def __repr__(self) -> str:
         # 不含口令 / 连接串 / 内部客户端对象
@@ -176,11 +189,14 @@ class RedisCacheAdapter:
 
     def get(self, key: str) -> Answer | None:
         """读缓存；任何故障（含无 Redis 服务）返回 ``None``，绝不阻断问答（12.4）。"""
+        if self._breaker_open():
+            return None
         try:
             raw = self._get_client().get(key)
         except Exception as exc:
-            logger.warning("缓存读取失败，按未命中处理: %s", type(exc).__name__)
+            self._trip_breaker(exc)
             return None
+        self._reset_breaker()
         if raw is None:
             return None
         if isinstance(raw, bytes):
@@ -192,6 +208,8 @@ class RedisCacheAdapter:
 
     def set(self, key: str, value: Answer) -> None:
         """写缓存；故障一律静默（缓存是性能优化能力，不影响问答）。"""
+        if self._breaker_open():
+            return
         try:
             payload = encode_answer(value)
         except Exception as exc:
@@ -200,12 +218,51 @@ class RedisCacheAdapter:
         try:
             self._get_client().set(key, payload, ex=self._ttl)
         except Exception as exc:
-            logger.warning("缓存写入失败，忽略: %s", type(exc).__name__)
+            self._trip_breaker(exc)
 
     def ping(self) -> bool:
-        """健康检查（FR-030）；任何异常返回 ``False``，不抛。"""
-        try:
-            return bool(self._get_client().ping())
-        except Exception as exc:
-            logger.warning("缓存 ping 失败: %s", type(exc).__name__)
+        """健康检查（FR-030）；任何异常返回 ``False``，不抛。
+
+        熔断打开时直接返回 ``False``（已知不可用），不再消耗一次连接超时。
+        """
+        if self._breaker_open():
             return False
+        try:
+            ok = bool(self._get_client().ping())
+        except Exception as exc:
+            self._trip_breaker(exc)
+            return False
+        if ok:
+            self._reset_breaker()
+        return ok
+
+    # ---------------- 熔断（12.4：故障快速失败，不拖慢问答） ----------------
+
+    def _breaker_open(self) -> bool:
+        """冷却期内视为「已知不可用」，远端调用直接跳过。"""
+        if self._breaker_cooldown <= 0:
+            return False
+        with self._breaker_lock:
+            return time.monotonic() < self._breaker_until
+
+    def _trip_breaker(self, exc: BaseException) -> None:
+        """一次失败即打开熔断；冷却期结束后放行一次探测。"""
+        with self._breaker_lock:
+            self._breaker_until = time.monotonic() + self._breaker_cooldown
+            self.trip_count += 1
+            trips = self.trip_count
+        logger.warning(
+            "缓存不可用（%s），%.0fs 内跳过缓存调用（第 %s 次）",
+            type(exc).__name__,
+            self._breaker_cooldown,
+            trips,
+        )
+
+    def _reset_breaker(self) -> None:
+        with self._breaker_lock:
+            self._breaker_until = 0.0
+
+    @property
+    def breaker_is_open(self) -> bool:
+        """供健康检查 / 运维观测：当前是否处于熔断冷却期。"""
+        return self._breaker_open()

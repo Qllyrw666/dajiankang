@@ -32,6 +32,7 @@ from contexts.medical_qa.infrastructure.kb_manifest import DEFAULT_MANIFEST_PATH
 from contexts.medical_qa.infrastructure.knowledge_graph import Neo4jKnowledgeGraphAdapter
 from contexts.medical_qa.infrastructure.llm import OpenAILlmAdapter
 from contexts.medical_qa.infrastructure.llm_intent import LlmIntentRecognizer
+from contexts.medical_qa.infrastructure.local_cache import LayeredCacheAdapter
 from contexts.medical_qa.infrastructure.neo4j_client import Neo4jReadOnlyClient
 from contexts.medical_qa.infrastructure.redis_cache import RedisCacheAdapter
 from contexts.medical_qa.infrastructure.reliability_checker import EvidenceCoverageReliabilityChecker
@@ -79,7 +80,17 @@ def build_dependencies(
         kg=pick("kg", lambda: Neo4jKnowledgeGraphAdapter(client=shared_kg_client, settings=cfg)),
         documents=pick("documents", lambda: DocumentStore(settings=cfg)),
         llm=llm,
-        cache=pick("cache", lambda: RedisCacheAdapter(settings=cfg)),
+        # 分层缓存：L1 进程内（零网络往返，Redis 不可用时重复问题仍能命中）
+        # + L2 Redis（多 worker / 跨进程共享）。故障均由适配器自身吞掉（12.4）。
+        cache=pick(
+            "cache",
+            lambda: LayeredCacheAdapter(
+                RedisCacheAdapter(settings=cfg),
+                max_entries=cfg.local_cache_max_entries,
+                ttl_seconds=cfg.cache_ttl_seconds,
+                enabled=cfg.local_cache_enabled,
+            ),
+        ),
         reliability=pick("reliability", EvidenceCoverageReliabilityChecker),
         intent_fallback=pick("intent_fallback", lambda: LlmIntentRecognizer(llm)),
         entity_hints=pick(

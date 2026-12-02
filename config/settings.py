@@ -88,6 +88,14 @@ class Settings(BaseSettings):
     # redis-py 8 默认 retries=10 + 指数退避（无服务时单次操作阻塞约 15s，两次即触发 504）。
     # 缓存故障必须秒级失败，因此默认关闭重试；确需重试时再调大。
     redis_max_retries: int = 0
+    # 熔断：Redis 一次失败后在冷却期内直接跳过远端调用，不再每次白等
+    # socket_connect_timeout（本机实测每次 get/set 各 0.2s，合计约占单次问答 25%）。
+    # 冷却结束自动放行一次探测，成功即恢复。
+    redis_breaker_cooldown_seconds: float = 30.0
+
+    # 进程内一级缓存（L1）：命中零网络往返；Redis 不可用时重复问题仍能复用结果（FR-028）
+    local_cache_enabled: bool = True
+    local_cache_max_entries: int = 256
 
     # --- 接口 ---
     api_prefix: str = "/api/v1"
