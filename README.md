@@ -82,6 +82,7 @@ powershell -ExecutionPolicy Bypass -File scripts/setup_dev_env.ps1
 | `MILVUS_DB_PATH` / `MILVUS_COLLECTION` | 本地向量库 | `milvus_medical.db` |
 | `EMBEDDING_MODEL_PATH` / `EMBEDDING_DEVICE` | BGE-M3 路径与设备 | `models/bge-m3` / `cpu` |
 | `REDIS_HOST/PORT/DB/PASSWORD` | 缓存（可选） | `127.0.0.1:6379` |
+| `WARMUP_ON_STARTUP` | 启动后台预热（BGE-M3 + Milvus + BM25）；首个开放式问题 20s → 3.4s | `false` |
 | `MAX_QUESTION_LENGTH` | 问题长度上限 | `200` |
 | `HEALTH_DISCLAIMER` | 健康咨询边界提示 | 内置文案 |
 | `config/manifest.json` | 知识库版本标识（`kb_version`） | 入库时生成 |
@@ -104,6 +105,20 @@ py -3.12 -m uvicorn main:app --host 127.0.0.1 --port 8000
 | `POST` | `/api/v1/ask` | 问题 → 回答 + 状态 + 提示 + 依据摘要 |
 | `GET` | `/api/v1/health` | 依赖健康检查（`ok` / `degraded` / `unavailable`） |
 | `GET` | `/health` | 轻量存活探针（不查依赖、不加载模型） |
+
+### 响应耗时（本机实测，`deepseek-chat`）
+
+| 场景 | 优化前 | 优化后 |
+|---|---|---|
+| 冷进程首个图谱类问答 | 11.5s | **2.4s** |
+| 热进程新问题 | 1.4s | **0.9s**（`WARMUP_ON_STARTUP=false` 时同前） |
+| 重复问题（同问同版本） | 1.4s | **~0.001s**（进程内一级缓存） |
+| 首个开放式问题（走文献） | 20.4s | **3.4s**（开启 `WARMUP_ON_STARTUP=true`） |
+| `GET /api/v1/health`（冷） | 4.9s | **~0.8s** |
+
+来源：① Neo4j 地址改 IPv4 字面量（`localhost` 在 Windows 下优先解析 `::1`，首连 4.1s）；
+② 缓存分层（L1 进程内 + Redis 熔断，去掉每次 0.42s 空等）；③ 可选启动预热。
+复盘见 `contexts/medical_qa/docs/性能优化报告.md`。
 
 ```bash
 curl -s -X POST http://127.0.0.1:8000/api/v1/ask \

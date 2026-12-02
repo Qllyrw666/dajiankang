@@ -14,11 +14,12 @@ fallback 不 import 本层（有守护测试锁定方向）。
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI
 
-from config.logging_config import setup_logging
+from config.logging_config import get_logger, setup_logging
 from config.settings import Settings, get_settings
 
 from contexts.medical_qa.interfaces.dependencies import (
@@ -30,7 +31,25 @@ from contexts.medical_qa.interfaces.errors import RequestIdMiddleware, register_
 from contexts.medical_qa.interfaces.rate_limit import FixedWindowLimiter, RateLimitMiddleware
 from contexts.medical_qa.interfaces.routes import router
 
+logger = get_logger(__name__)
+
 __all__ = ["create_app"]
+
+
+@asynccontextmanager
+async def _lifespan(app: FastAPI):
+    """启动/关闭钩子：可选的**后台**预热（默认关闭，见 ``WARMUP_ON_STARTUP``）。
+
+    预热在守护线程里做（加载 BGE-M3 需要十几秒），不阻塞端口监听；
+    关闭时不做清理，与既有"进程退出即释放"的行为一致。
+    """
+    if bool(getattr(app.state, "warmup_on_startup", False)):
+        from contexts.medical_qa.interfaces.dependencies import ensure_service
+        from contexts.medical_qa.warmup import warm_in_background
+
+        logger.info("启动预热已开启：后台加载向量模型 / Milvus / BM25 索引")
+        warm_in_background(lambda: ensure_service(app))
+    yield
 
 
 def create_app(
@@ -42,6 +61,7 @@ def create_app(
     rate_limit_max_requests: int | None = None,
     rate_limit_window_seconds: float | None = None,
     enable_rate_limit: bool = True,
+    warmup_on_startup: bool | None = None,
 ) -> FastAPI:
     """构建 FastAPI 应用；测试可通过 ``service`` / ``overrides`` 注入替身。"""
     cfg = settings or get_settings()
@@ -52,6 +72,7 @@ def create_app(
         version="0.2.0",
         docs_url="/docs" if cfg.app_debug else None,
         redoc_url=None,
+        lifespan=_lifespan,
     )
     app.state.settings = cfg
     install_service(
@@ -60,6 +81,9 @@ def create_app(
         overrides=overrides,
         ask_timeout_seconds=ask_timeout_seconds,
     )
+    warmup = cfg.warmup_on_startup if warmup_on_startup is None else bool(warmup_on_startup)
+    # 测试环境绝不预热：否则会真的加载模型 / 连外部服务，破坏"零外部依赖"契约
+    app.state.warmup_on_startup = bool(warmup) and cfg.app_env != "test"
 
     # 后 add 的在外层：RequestId 必须在限流之外，保证 429 错误体也有 request_id
     if enable_rate_limit:

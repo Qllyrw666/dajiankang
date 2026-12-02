@@ -88,6 +88,11 @@ class QAService:
         self._generator = generator or GroundedAnswerGenerator(deps.llm)
         self._graph = build_graph(deps, fallback=self._fallback, generator=self._generator)
 
+    @property
+    def dependencies(self) -> QADependencies:
+        """已装配的端口集合（只读用途：启动预热 / 运维观测）。"""
+        return self._deps
+
     def ask(self, raw_question: str) -> Answer:
         """执行状态图；任何未预期异常都收敛为固定服务提示（FR-027）。"""
         try:

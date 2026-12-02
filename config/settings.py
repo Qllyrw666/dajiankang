@@ -101,6 +101,12 @@ class Settings(BaseSettings):
     api_prefix: str = "/api/v1"
     max_question_length: int = 200
 
+    # --- 启动预热 ---
+    # 默认关闭：存活探针与单元测试保持"零外部依赖"契约。开启后由 lifespan 在
+    # 后台线程加载 BGE-M3 + 打开 Milvus + 构建 BM25（约 16s / +2.5GB），
+    # 把"首个开放式问题 16s"变成"服务启动后 1.5s"。演示 / 频繁重启时值得开。
+    warmup_on_startup: bool = False
+
     # --- 安全与业务边界 ---
     health_disclaimer: str = (
         "本回答仅为大健康信息参考，不构成诊断或治疗方案，不能替代医生。"

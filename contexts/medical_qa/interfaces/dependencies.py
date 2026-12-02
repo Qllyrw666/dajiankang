@@ -21,6 +21,7 @@ from fastapi import Request
 
 __all__ = [
     "install_service",
+    "ensure_service",
     "get_qa_service",
     "get_ask_timeout",
     "ASK_TIMEOUT_SECONDS",
@@ -51,20 +52,25 @@ def install_service(
     )
 
 
-def get_qa_service(request: Request) -> Any:
-    """取问答服务；未注入时首次调用才延迟构造真实服务（组合根）。"""
-    service = request.app.state.qa_service
+def ensure_service(app: Any) -> Any:
+    """取（或首次构造）问答服务单例；供路由与启动预热共用。"""
+    service = app.state.qa_service
     if service is None:
         with _BUILD_LOCK:
-            service = request.app.state.qa_service
+            service = app.state.qa_service
             if service is None:
                 # 延迟导入：避免 import main / create_app 时连带加载模型与驱动
                 from contexts.medical_qa.composition import build_service
 
-                overrides = request.app.state.qa_overrides or None
+                overrides = app.state.qa_overrides or None
                 service = build_service(overrides=overrides)
-                request.app.state.qa_service = service
+                app.state.qa_service = service
     return service
+
+
+def get_qa_service(request: Request) -> Any:
+    """取问答服务；未注入时首次调用才延迟构造真实服务（组合根）。"""
+    return ensure_service(request.app)
 
 
 def get_ask_timeout(request: Request) -> float:

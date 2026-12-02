@@ -12,6 +12,7 @@ S2 只验证模型加载与编码能力；入库与混合检索属于 S3。
 from __future__ import annotations
 
 import os
+import threading
 import time
 from pathlib import Path
 from typing import Any, Sequence
@@ -51,6 +52,9 @@ class BgeM3Embeddings:
         self._batch_size = int(batch_size or self._settings.embedding_batch_size)
         self._model: Any | None = None
         self._load_seconds: float | None = None
+        # 加载约 14s / 2.1GB：启动预热线程与首个真实请求可能并发触发，
+        # 没有这把锁会加载两份模型（内存翻倍），因此采用双检锁只加载一次。
+        self._load_lock = threading.Lock()
 
     @property
     def model_path(self) -> Path:
@@ -78,6 +82,13 @@ class BgeM3Embeddings:
     def _load(self) -> Any:
         if self._model is not None:
             return self._model
+        with self._load_lock:
+            if self._model is not None:  # 双检：并发线程只加载一次
+                return self._model
+            return self._load_locked()
+
+    def _load_locked(self) -> Any:
+        """真正的加载逻辑；调用方必须已持有 ``_load_lock``。"""
         if not self.ping():
             raise ConfigurationError("本地向量模型不可用，服务暂时不可用。")
         # 本地模型不联网校验；避免离线环境因 HF Hub 探测而卡顿或报错。
