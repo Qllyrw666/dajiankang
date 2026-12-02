@@ -210,6 +210,11 @@ def build_graph(
                 llm_intent = deps.intent_fallback.recognize(question)
                 if llm_intent is not None:
                     intent = llm_intent
+                    # F2：规则没认出、靠 LLM 兜底才落到固定类（如「日常饮食应该注意什么」
+                    # 被判成疾病—忌吃）。这类问题本质是开放式，补一次文献检索，避免
+                    # 只拿图谱几条裸词条作答。
+                    if intent.query_type.is_fixed:
+                        flags = flags + ["llm_intent"]
             except Exception as exc:
                 logger.warning("LLM 意图兜底异常，保留规则结果: %s", type(exc).__name__)
 
@@ -245,8 +250,10 @@ def build_graph(
         if qt is QueryType.DIRECT_ANSWER:
             return {"retrieval_plan": [], "internal_flags": flags + ["direct"]}
         if qt.is_fixed:
-            # 18 类固定问答：结构化知识优先；空结果时由 retrieve 尝试文献（12.6）
-            return {"retrieval_plan": ["kg"], "internal_flags": flags}
+            # 18 类固定问答：结构化知识优先；空结果时由 retrieve 尝试文献（12.6）。
+            # F2：意图来自 LLM 兜底时补文献，避免「规则没认出 → 固定类 → 只查图谱」。
+            plan = ["kg", "document"] if "llm_intent" in flags else ["kg"]
+            return {"retrieval_plan": plan, "internal_flags": flags}
         # 开放式问答：多来源综合 + 多次连续查询（FR-021/022/025）
         return {"retrieval_plan": ["kg", "document"], "internal_flags": flags}
 
