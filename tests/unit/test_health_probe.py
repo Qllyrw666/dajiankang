@@ -48,6 +48,21 @@ def test_slow_dependency_times_out_others_unaffected() -> None:
     assert elapsed < 0.8, f"单项超时未生效，耗时 {elapsed:.2f}s"
 
 
+def test_total_budget_is_shared_across_dependencies() -> None:
+    """多个慢依赖共享同一截止时间：总耗时不应被放大成 N×timeout。"""
+
+    def slow() -> bool:
+        time.sleep(1.5)
+        return True
+
+    started = time.perf_counter()
+    result = probe_all({"shared-a": slow, "shared-b": slow, "shared-c": slow}, 0.2)
+    elapsed = time.perf_counter() - started
+
+    assert result == {"shared-a": False, "shared-b": False, "shared-c": False}
+    assert elapsed < 0.7, f"总预算未共享，耗时 {elapsed:.2f}s"
+
+
 def test_exception_is_reported_as_false() -> None:
     def boom() -> bool:
         raise RuntimeError("ping failed")

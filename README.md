@@ -167,6 +167,19 @@ curl -s http://127.0.0.1:8000/api/v1/health
 #  "request_id":"..."}
 ```
 
+### 部署与探针口径（重要）
+
+- **存活（liveness）探针用 `GET /health`**：不查依赖、不加载模型，毫秒级返回；
+  `GET /api/v1/health` 只作**就绪 / 观测**，会真实探测四个依赖（每项预算 2s、
+  LLM ping 专用 3s、整体兜底 5s）。
+- **本机无 Redis 时 `cache=false` + 整体 `degraded` 是常态**，探针不得把 `degraded`
+  当失败；只有依赖明细里关键项持续为 `false` 才应摘除。
+- **预热是后台线程**：`WARMUP_ON_STARTUP=true` 时端口先监听、随后加载 BGE-M3
+  （约 20~25s、+2.5GB 内存）。就绪判定应等预热完成，或让首个文献请求容忍一次重试
+  ——预热完成前的首批开放式请求仍可能较慢。
+- **health 偶发单项 `false` 属并发探测竞态**（同一依赖上一轮探测未结束时本轮直接判
+  不可用），连续多次失败才应触发摘除。
+
 ## 五、知识库入库
 
 ```bash
@@ -182,14 +195,14 @@ py -3.12 scripts/ingest.py --all --dry-run
 ## 六、测试与评估
 
 ```bash
-py -3.12 -m pytest -q                  # 全量（664 项）
+py -3.12 -m pytest -q                  # 全量（665 项）
 py -3.12 -m pytest -q -m unit          # 单元（不依赖外部服务）
 py -3.12 -m pytest -q -m integration   # 集成（真实 Neo4j / Milvus / BGE-M3）
 py -3.12 -m pytest -q -m e2e           # 接口端到端（TestClient）
 ```
 
 分层：`unit`（纯内存 / 本地文件）、`integration`（真实依赖）、`e2e`（ASGI 接口）、
-`slow`（模型加载）。全量回归 **664 passed / 0 SKIP**（unit 529 / e2e 26 / integration 109）。
+`slow`（模型加载）。全量回归 **665 passed / 0 SKIP**（unit 530 / e2e 26 / integration 109）。
 
 验收与评估：
 

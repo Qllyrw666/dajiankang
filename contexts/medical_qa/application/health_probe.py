@@ -17,6 +17,7 @@ HTTP 调用（吃满 ``llm_timeout_seconds``，本机曾配 60s）、Neo4j 建�
 from __future__ import annotations
 
 import threading
+import time
 from collections.abc import Callable, Mapping
 
 __all__ = ["probe_all", "active_slots", "run_with_timeout"]
@@ -47,8 +48,13 @@ def _start(name: str, ping: Callable[[], bool]) -> threading.Thread | None:
 
 
 def probe_all(checks: Mapping[str, Callable[[], bool]], timeout: float) -> dict[str, bool]:
-    """并行探测全部依赖，返回 ``{name: bool}``；单项超时/异常/槽位忙一律判 ``False``。"""
+    """并行探测全部依赖，返回 ``{name: bool}``；单项超时/异常/槽位忙一律判 ``False``。
+
+    所有依赖共享同一个截止时间（不是每个 join 各等 ``timeout``，否则总耗时会被
+    依赖个数放大成 N×timeout）。
+    """
     budget = max(0.0, float(timeout))
+    deadline = time.monotonic() + budget
     started = {name: _start(name, ping) for name, ping in checks.items()}
 
     results: dict[str, bool] = {}
@@ -56,7 +62,8 @@ def probe_all(checks: Mapping[str, Callable[[], bool]], timeout: float) -> dict[
         if thread is None:
             results[name] = False
             continue
-        thread.join(budget)
+        remaining = max(0.0, deadline - time.monotonic())
+        thread.join(remaining)
         with _LOCK:
             results[name] = False if thread.is_alive() else bool(_RESULTS.get(name, False))
     return results
