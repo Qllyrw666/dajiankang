@@ -1,0 +1,795 @@
+{
+  "mode": "offline",
+  "started_at": "2026-12-03 10:33:58",
+  "duration_seconds": 0.31,
+  "total": 51,
+  "passed": 50,
+  "failed": 1,
+  "pass_rate": 0.9804,
+  "cases": [
+    {
+      "id": "C01",
+      "acc": [
+        "ACC-001",
+        "ACC-003"
+      ],
+      "question": "难产有哪些症状？",
+      "intent": "disease_symptoms",
+      "expected_intent": "disease_symptoms",
+      "actual_intent": "disease_symptoms",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "疾病—症状，关键词「有哪些症状」"
+    },
+    {
+      "id": "C02",
+      "acc": [
+        "ACC-003",
+        "ACC-032"
+      ],
+      "question": "难产的临床表现有哪些？",
+      "intent": "disease_symptoms",
+      "expected_intent": "disease_symptoms",
+      "actual_intent": "disease_symptoms",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "同义表达「临床表现」应归入同一意图"
+    },
+    {
+      "id": "C03",
+      "acc": [
+        "ACC-003"
+      ],
+      "question": "骨软化症骨盆可能是什么疾病？",
+      "intent": "symptom_diseases",
+      "expected_intent": "symptom_diseases",
+      "actual_intent": "symptom_diseases",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "症状—疾病，反向查询"
+    },
+    {
+      "id": "C04",
+      "acc": [
+        "ACC-003",
+        "ACC-032"
+      ],
+      "question": "长期乏力是什么病？",
+      "intent": "symptom_diseases",
+      "expected_intent": "symptom_diseases",
+      "actual_intent": "symptom_diseases",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "口语化「是什么病」"
+    },
+    {
+      "id": "C05",
+      "acc": [
+        "ACC-004"
+      ],
+      "question": "难产的病因是什么？",
+      "intent": "disease_cause",
+      "expected_intent": "disease_cause",
+      "actual_intent": "disease_cause",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "疾病—病因"
+    },
+    {
+      "id": "C06",
+      "acc": [
+        "ACC-004",
+        "ACC-032"
+      ],
+      "question": "难产是怎么引起的？",
+      "intent": "disease_cause",
+      "expected_intent": "disease_cause",
+      "actual_intent": "disease_cause",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "口语化病因表达"
+    },
+    {
+      "id": "C07",
+      "acc": [
+        "ACC-005"
+      ],
+      "question": "难产怎么预防？",
+      "intent": "disease_prevention",
+      "expected_intent": "disease_prevention",
+      "actual_intent": "disease_prevention",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "疾病—预防"
+    },
+    {
+      "id": "C08",
+      "acc": [
+        "ACC-005",
+        "ACC-032"
+      ],
+      "question": "如何避免难产？",
+      "intent": "disease_prevention",
+      "expected_intent": "disease_prevention",
+      "actual_intent": "disease_prevention",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "同义表达「如何避免」"
+    },
+    {
+      "id": "C09",
+      "acc": [
+        "ACC-006"
+      ],
+      "question": "难产治疗周期多久？",
+      "intent": "disease_treatment_period",
+      "expected_intent": "disease_treatment_period",
+      "actual_intent": "disease_treatment_period",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "疾病—治疗周期"
+    },
+    {
+      "id": "C10",
+      "acc": [
+        "ACC-006",
+        "ACC-032"
+      ],
+      "question": "难产要治多久？",
+      "intent": "disease_treatment_period",
+      "expected_intent": "disease_treatment_period",
+      "actual_intent": "disease_treatment_period",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "口语化治疗周期"
+    },
+    {
+      "id": "C11",
+      "acc": [
+        "ACC-006"
+      ],
+      "question": "难产怎么治疗？",
+      "intent": "disease_treatment",
+      "expected_intent": "disease_treatment",
+      "actual_intent": "disease_treatment",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "疾病—治疗方式"
+    },
+    {
+      "id": "C12",
+      "acc": [
+        "ACC-006",
+        "ACC-032"
+      ],
+      "question": "难产的治疗方法有哪些？",
+      "intent": "disease_treatment",
+      "expected_intent": "disease_treatment",
+      "actual_intent": "disease_treatment",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "同义表达「治疗方法」"
+    },
+    {
+      "id": "C13",
+      "acc": [
+        "ACC-006"
+      ],
+      "question": "难产能治好吗？",
+      "intent": "disease_cure",
+      "expected_intent": "disease_cure",
+      "actual_intent": "disease_cure",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "疾病—治愈相关"
+    },
+    {
+      "id": "C14",
+      "acc": [
+        "ACC-006"
+      ],
+      "question": "难产的治愈率有多高？",
+      "intent": "disease_cure",
+      "expected_intent": "disease_cure",
+      "actual_intent": "disease_cure",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "治愈率表达"
+    },
+    {
+      "id": "C15",
+      "acc": [
+        "ACC-002"
+      ],
+      "question": "难产的易感人群有哪些？",
+      "intent": "disease_susceptible",
+      "expected_intent": "disease_susceptible",
+      "actual_intent": "disease_susceptible",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "疾病—易感人群（归入疾病基本信息）"
+    },
+    {
+      "id": "C16",
+      "acc": [
+        "ACC-002",
+        "ACC-032"
+      ],
+      "question": "哪些人容易得难产？",
+      "intent": "disease_susceptible",
+      "expected_intent": "disease_susceptible",
+      "actual_intent": "disease_susceptible",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "口语化易感人群"
+    },
+    {
+      "id": "C17",
+      "acc": [
+        "ACC-002"
+      ],
+      "question": "难产是什么？",
+      "intent": "disease_desc",
+      "expected_intent": "disease_desc",
+      "actual_intent": "disease_desc",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "疾病—描述，默认处理规则 10.2"
+    },
+    {
+      "id": "C18",
+      "acc": [
+        "ACC-002"
+      ],
+      "question": "介绍一下难产",
+      "intent": "disease_desc",
+      "expected_intent": "disease_desc",
+      "actual_intent": "disease_desc",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "自然表达「介绍一下」"
+    },
+    {
+      "id": "C19",
+      "acc": [
+        "ACC-010"
+      ],
+      "question": "难产有哪些并发症？",
+      "intent": "disease_complication",
+      "expected_intent": "disease_complication",
+      "actual_intent": "disease_complication",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "疾病—并发症"
+    },
+    {
+      "id": "C20",
+      "acc": [
+        "ACC-010",
+        "ACC-032"
+      ],
+      "question": "难产会引发哪些问题？",
+      "intent": "disease_complication",
+      "expected_intent": "disease_complication",
+      "actual_intent": "disease_complication",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "口语化并发症"
+    },
+    {
+      "id": "C21",
+      "acc": [
+        "ACC-008"
+      ],
+      "question": "难产不能吃什么？",
+      "intent": "disease_avoid_food",
+      "expected_intent": "disease_avoid_food",
+      "actual_intent": "disease_avoid_food",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "疾病—忌吃，限制语义优先于推荐（期望值对齐真实图谱数据：难产 no_eat=腐竹/白扁豆/蚝豉/螃蟹）"
+    },
+    {
+      "id": "C22",
+      "acc": [
+        "ACC-008"
+      ],
+      "question": "难产忌吃哪些食物？",
+      "intent": "disease_avoid_food",
+      "expected_intent": "disease_avoid_food",
+      "actual_intent": "disease_avoid_food",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "忌吃同义表达（期望值同 C21，对齐真实图谱数据）"
+    },
+    {
+      "id": "C23",
+      "acc": [
+        "ACC-008"
+      ],
+      "question": "难产吃什么好？",
+      "intent": "disease_recommended_food",
+      "expected_intent": "disease_recommended_food",
+      "actual_intent": "disease_recommended_food",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "疾病—宜吃"
+    },
+    {
+      "id": "C24",
+      "acc": [
+        "ACC-008"
+      ],
+      "question": "难产适合吃哪些食物？",
+      "intent": "disease_recommended_food",
+      "expected_intent": "disease_recommended_food",
+      "actual_intent": "disease_recommended_food",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "宜吃同义表达"
+    },
+    {
+      "id": "C25",
+      "acc": [
+        "ACC-008"
+      ],
+      "question": "豆腐与哪些疾病存在限制关系？",
+      "intent": "food_diseases_restricted",
+      "expected_intent": "food_diseases_restricted",
+      "actual_intent": "food_diseases_restricted",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "食品—疾病（限制关系）反向查询"
+    },
+    {
+      "id": "C26",
+      "acc": [
+        "ACC-008"
+      ],
+      "question": "豆腐的忌食相关疾病有哪些？",
+      "intent": "food_diseases_restricted",
+      "expected_intent": "food_diseases_restricted",
+      "actual_intent": "food_diseases_restricted",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "限制关系同义表达"
+    },
+    {
+      "id": "C27",
+      "acc": [
+        "ACC-008"
+      ],
+      "question": "豆腐存在推荐关系的是哪些疾病？",
+      "intent": "food_diseases_recommended",
+      "expected_intent": "food_diseases_recommended",
+      "actual_intent": "food_diseases_recommended",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "食品—疾病（推荐关系）"
+    },
+    {
+      "id": "C28",
+      "acc": [
+        "ACC-008",
+        "ACC-032"
+      ],
+      "question": "豆腐的宜食相关疾病有哪些？",
+      "intent": "food_diseases_recommended",
+      "expected_intent": "food_diseases_recommended",
+      "actual_intent": "food_diseases_recommended",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "推荐关系同义表达"
+    },
+    {
+      "id": "C29",
+      "acc": [
+        "ACC-007"
+      ],
+      "question": "难产吃什么药？",
+      "intent": "disease_drugs",
+      "expected_intent": "disease_drugs",
+      "actual_intent": "disease_drugs",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "疾病—药品"
+    },
+    {
+      "id": "C30",
+      "acc": [
+        "ACC-007"
+      ],
+      "question": "难产常用药有哪些？",
+      "intent": "disease_drugs",
+      "expected_intent": "disease_drugs",
+      "actual_intent": "disease_drugs",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "常用药表达"
+    },
+    {
+      "id": "C31",
+      "acc": [
+        "ACC-007"
+      ],
+      "question": "甘油氯化钠注射液主要治疗什么疾病？",
+      "intent": "drug_diseases",
+      "expected_intent": "drug_diseases",
+      "actual_intent": "drug_diseases",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "药品—疾病，「主要治疗」优先于「什么疾病」"
+    },
+    {
+      "id": "C32",
+      "acc": [
+        "ACC-007"
+      ],
+      "question": "甘油氯化钠注射液的适应症是什么？",
+      "intent": "drug_diseases",
+      "expected_intent": "drug_diseases",
+      "actual_intent": "drug_diseases",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "适应症表达"
+    },
+    {
+      "id": "C33",
+      "acc": [
+        "ACC-009"
+      ],
+      "question": "难产做什么检查？",
+      "intent": "disease_exams",
+      "expected_intent": "disease_exams",
+      "actual_intent": "disease_exams",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "疾病—检查"
+    },
+    {
+      "id": "C34",
+      "acc": [
+        "ACC-009"
+      ],
+      "question": "难产需要检查哪些项目？",
+      "intent": "disease_exams",
+      "expected_intent": "disease_exams",
+      "actual_intent": "disease_exams",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "检查项目同义表达"
+    },
+    {
+      "id": "C35",
+      "acc": [
+        "ACC-009"
+      ],
+      "question": "胸部CT检查对应哪些疾病？",
+      "intent": "exam_diseases",
+      "expected_intent": "exam_diseases",
+      "actual_intent": "exam_diseases",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "检查—疾病"
+    },
+    {
+      "id": "C36",
+      "acc": [
+        "ACC-009",
+        "ACC-032"
+      ],
+      "question": "这项检查用于诊断哪些疾病？",
+      "intent": "exam_diseases",
+      "expected_intent": "exam_diseases",
+      "actual_intent": "exam_diseases",
+      "status": "ok",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "passed": true,
+      "failures": [],
+      "note": "检查—疾病口语表达"
+    }
+  ],
+  "smoke": [
+    {
+      "id": "S01",
+      "title": "知识图谱不可用时改用文献作答",
+      "acc": [
+        "ACC-022"
+      ],
+      "passed": false,
+      "detail": "status=insufficient_evidence sources=['medical_document'] notices=3",
+      "failures": [
+        "状态: 期望 'ok'，实际 'insufficient_evidence'"
+      ]
+    },
+    {
+      "id": "S02",
+      "title": "文献库不可用时保留图谱结论",
+      "acc": [
+        "ACC-022",
+        "ACC-023"
+      ],
+      "passed": true,
+      "detail": "status=ok sources=['knowledge_graph']",
+      "failures": []
+    },
+    {
+      "id": "S03",
+      "title": "回答生成失败时使用模板备用回答",
+      "acc": [
+        "ACC-012",
+        "ACC-025"
+      ],
+      "passed": true,
+      "detail": "status=fallback text_len=73",
+      "failures": []
+    },
+    {
+      "id": "S04",
+      "title": "缓存故障不影响问答",
+      "acc": [
+        "ACC-024"
+      ],
+      "passed": true,
+      "detail": "status=ok cache_gets=1",
+      "failures": []
+    },
+    {
+      "id": "S05",
+      "title": "空结果不虚构",
+      "acc": [
+        "ACC-020",
+        "ACC-026"
+      ],
+      "passed": true,
+      "detail": "status=no_result evidence=0",
+      "failures": []
+    },
+    {
+      "id": "S06",
+      "title": "非法查询被拦截且不发起任何查询",
+      "acc": [
+        "ACC-028",
+        "ACC-029"
+      ],
+      "passed": true,
+      "detail": "status=rejected kg_calls=0 doc_calls=0",
+      "failures": []
+    },
+    {
+      "id": "S07",
+      "title": "空问题给出明确说明",
+      "acc": [
+        "ACC-034"
+      ],
+      "passed": true,
+      "detail": "status=rejected",
+      "failures": []
+    },
+    {
+      "id": "S08",
+      "title": "超长问题给出明确说明",
+      "acc": [
+        "ACC-034"
+      ],
+      "passed": true,
+      "detail": "status=rejected",
+      "failures": []
+    },
+    {
+      "id": "S09",
+      "title": "简单问题直答且不检索",
+      "acc": [
+        "ACC-017"
+      ],
+      "passed": true,
+      "detail": "status=ok sources=[]",
+      "failures": []
+    },
+    {
+      "id": "S10",
+      "title": "回答包含健康咨询边界提示",
+      "acc": [
+        "ACC-035"
+      ],
+      "passed": true,
+      "detail": "disclaimer=present",
+      "failures": []
+    },
+    {
+      "id": "S11",
+      "title": "对外内容不泄露内部信息",
+      "acc": [
+        "ACC-030",
+        "ACC-031"
+      ],
+      "passed": true,
+      "detail": "forbidden_hits=[]",
+      "failures": []
+    },
+    {
+      "id": "S12",
+      "title": "依据检查失败不阻断问答",
+      "acc": [
+        "ACC-018",
+        "ACC-021"
+      ],
+      "passed": true,
+      "detail": "status=insufficient_evidence",
+      "failures": []
+    },
+    {
+      "id": "S13",
+      "title": "开放式问题综合多来源",
+      "acc": [
+        "ACC-015"
+      ],
+      "passed": true,
+      "detail": "sources=['knowledge_graph', 'medical_document'] evidence=2",
+      "failures": []
+    },
+    {
+      "id": "S14",
+      "title": "连续查询复用图谱结论",
+      "acc": [
+        "ACC-016"
+      ],
+      "passed": true,
+      "detail": "doc_query_len=54",
+      "failures": []
+    },
+    {
+      "id": "S15",
+      "title": "依据不足时明确提示",
+      "acc": [
+        "ACC-019",
+        "ACC-021"
+      ],
+      "passed": true,
+      "detail": "status=insufficient_evidence",
+      "failures": []
+    }
+  ]
+}

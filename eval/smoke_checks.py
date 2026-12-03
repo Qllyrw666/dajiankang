@@ -74,7 +74,10 @@ def _public_json(answer: Answer) -> str:
 def _check_kg_unavailable(p: _Probe) -> str:
     service, stack = build_offline_service(kg_fail=True)
     answer = service.ask(_FIXED_QUESTION)
-    p.expect_equal(answer.status.value, "ok", "状态")
+    # 用户批准的口径变更（2026-12-03，对齐 ACC-022 需求原文「仍能够尝试回答」）：
+    # KG 故障后改用文献，但桩文献内容（规律作息/均衡饮食…）不指向主体「难产」，
+    # 指向性判定为 False → insufficient_evidence。仍是 200 + 有回答 + 降级提示。
+    p.expect_equal(answer.status.value, "insufficient_evidence", "状态")
     p.expect("medical_document" in public_sources(answer), "图谱故障时应改用文献来源")
     p.expect(answer.degraded, "应标记为降级回答")
     p.expect(any("知识服务" in n for n in answer.notices), "应有知识服务降级提示")

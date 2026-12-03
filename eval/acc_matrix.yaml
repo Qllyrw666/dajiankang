@@ -288,7 +288,7 @@ items:
 
   - id: ACC-022
     title: 知识服务故障
-    criterion: 部分知识服务不可用时仍能够尝试回答
+    criterion: 部分知识服务不可用时仍能够尝试回答（有指向依据 → ok；无指向依据 → insufficient_evidence）
     section: "16.4 容错验收"
     implementation:
       - contexts/medical_qa/application/graph.py

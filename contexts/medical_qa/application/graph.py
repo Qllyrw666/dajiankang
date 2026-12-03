@@ -330,14 +330,10 @@ def build_graph(
         bundle: EvidenceBundle = state.get("evidence") or EvidenceBundle()
         reasons = list(state.get("degrade_reasons") or [])
         # F1：可靠性检查只做「回答 ↔ 证据」覆盖度，无法识别「证据不指向本次主体」
-        # （如问量子纠缠综合征却召回代谢综合征文献）。仅在**无任何降级**时启用该判定：
-        # 已降级（如图谱故障改用文献）的回答已有明确提示，不能因文献没写病名再压状态。
-        degraded = any(r is not DegradeReason.NONE for r in reasons)
-        if (
-            not bundle.is_empty
-            and not degraded
-            and not evidence_targets_subject(bundle, state["intent"].subject)
-        ):
+        # （如问量子纠缠综合征却召回代谢综合征文献）。降级场景同样适用：图谱故障改用
+        # 文献时，若文献并不指向主体，仍应如实标为 insufficient_evidence——HTTP 200、
+        # 回答内容与降级提示都不变，只是状态不再误报 ok（ACC-022「仍能够尝试回答」）。
+        if not bundle.is_empty and not evidence_targets_subject(bundle, state["intent"].subject):
             return {"reliability": ReliabilityLevel.UNSUPPORTED}
         try:
             level = deps.reliability.check(text, bundle)

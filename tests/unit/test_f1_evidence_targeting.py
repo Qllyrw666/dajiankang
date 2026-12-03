@@ -198,3 +198,57 @@ def test_service_keeps_ok_when_kg_evidence_targets_subject() -> None:
     )
     answer = svc.ask("难产有哪些症状？")
     assert answer.status.value == "ok"
+
+
+def _service_with_failing_kg(doc_texts: list[str], llm_text: str):
+    docs = MagicMock()
+    docs.search.return_value = [_doc(t) for t in doc_texts]
+    kg = MagicMock()
+    kg.query.side_effect = RuntimeError("kg down")
+    kg.ping.return_value = False
+    llm = MagicMock()
+    llm.chat.return_value = llm_text
+    llm.ping.return_value = True
+    cache = MagicMock()
+    cache.get.return_value = None
+    rel = MagicMock()
+    rel.check.return_value = ReliabilityLevel.SUPPORTED
+    fb = MagicMock()
+    fb.recognize.return_value = None
+    entity_hints = MagicMock()
+    entity_hints.resolve.return_value = (HealthEntity("难产", DISEASE),)
+    return build_service(
+        overrides={
+            "kg": kg,
+            "documents": docs,
+            "llm": llm,
+            "cache": cache,
+            "reliability": rel,
+            "intent_fallback": fb,
+            "entity_hints": entity_hints,
+            "kb_version_provider": lambda: "testkb",
+        }
+    )
+
+
+def test_degraded_undirected_evidence_is_insufficient() -> None:
+    """降级（图谱故障）转文献，但文献不指向主体时，状态必须是 insufficient_evidence。"""
+    svc = _service_with_failing_kg(
+        ["文献资料显示：规律作息、均衡饮食与适度运动有助于改善整体健康状态。"],
+        "文献资料显示：规律作息、均衡饮食与适度运动有助于改善整体健康状态。",
+    )
+    answer = svc.ask("难产有哪些症状？")
+    assert answer.status.value == "insufficient_evidence"
+    assert answer.degraded is True
+    assert answer.notices, "降级 + 依据不足必须给出用户可见提示"
+
+
+def test_degraded_directed_evidence_stays_ok() -> None:
+    """降级转文献但文献确实指向主体时，仍应为 ok（不得把降级场景一律压死）。"""
+    svc = _service_with_failing_kg(
+        ["难产常见症状包括宫缩乏力、产程延长。"],
+        "资料显示难产常见症状包括宫缩乏力、产程延长。",
+    )
+    answer = svc.ask("难产有哪些症状？")
+    assert answer.status.value == "ok"
+    assert answer.degraded is True

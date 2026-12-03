@@ -1,6 +1,6 @@
 # S7 ACC-001~035 验收对照表
 
-> 生成时间：2026-12-02 21:33:37　来源：`docs/01_杏林大健康智能平台需求规格说明书.pdf#第16章`
+> 生成时间：2026-12-03 10:36:28　来源：`docs/01_杏林大健康智能平台需求规格说明书.pdf#第16章`
 > 本表由 `eval/check_acc.py` 从 `eval/acc_matrix.yaml` 生成；所有证据引用均已校验到真实代码/用例。
 
 ## 一、汇总
@@ -49,7 +49,7 @@
 
 | 编号 | 验收项目 | 通过标准 | 结论 | 证据 |
 |---|---|---|---|---|
-| ACC-022 | 知识服务故障 | 部分知识服务不可用时仍能够尝试回答 | ✅ 通过 | `pytest` tests/unit/test_s5_graph.py::test_kg_failure_still_uses_documents<br>`smoke` S01<br>`smoke` S02 |
+| ACC-022 | 知识服务故障 | 部分知识服务不可用时仍能够尝试回答（有指向依据 → ok；无指向依据 → insufficient_evidence） | ✅ 通过 | `pytest` tests/unit/test_s5_graph.py::test_kg_failure_still_uses_documents<br>`smoke` S01<br>`smoke` S02 |
 | ACC-023 | 查询失败 | 查询失败时能够进行备用处理 | ✅ 通过 | `pytest` tests/unit/test_s5_graph.py::test_all_sources_fail_returns_no_result_not_fabricated<br>`smoke` S02 |
 | ACC-024 | 缓存故障 | 缓存服务不可用时问答仍能够正常运行 | ✅ 通过 | `pytest` tests/unit/test_s5_graph.py::test_cache_get_failure_does_not_break_qa<br>`pytest` tests/unit/test_s5_graph.py::test_cache_set_failure_does_not_break_qa<br>`smoke` S04 |
 | ACC-025 | 回答生成失败 | 主要回答过程失败时能够进入备用处理 | ✅ 通过 | `pytest` tests/unit/test_s5_graph.py::test_llm_generation_failure_uses_template_answer<br>`smoke` S03 |
