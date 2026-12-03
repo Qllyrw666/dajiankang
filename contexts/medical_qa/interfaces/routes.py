@@ -29,6 +29,8 @@ import asyncio
 from fastapi import APIRouter, Request
 
 from config.logging_config import get_logger
+
+from contexts.medical_qa.application.health_probe import run_with_timeout
 from contexts.medical_qa.domain.enums import AnswerStatus
 from contexts.medical_qa.infrastructure.errors import InfrastructureError
 from contexts.medical_qa.interfaces.dependencies import get_ask_timeout, get_qa_service
@@ -83,7 +85,15 @@ async def health(request: Request) -> HealthResponse:
     """
     cfg = request.app.state.settings
     service = get_qa_service(request)
-    raw = await asyncio.to_thread(service.health)
+    # D-R1 外层兜底：wait_for 取消不了正在运行的线程（to_thread 的 future 无法真正
+    # 取消），因此用 daemon 线程 + 超时等待实现「到点就返回」；内层 probe_all 本身
+    # 已有每依赖 2s 预算，这里是实现异常时的最后一道保险。
+    raw = await asyncio.to_thread(
+        run_with_timeout, service.health, cfg.health_total_timeout_seconds
+    )
+    if raw is None:
+        logger.warning("健康检查超时，按依赖不可用返回")
+        raw = {"knowledge_graph": False, "documents": False, "llm": False, "cache": False}
     flags = {str(k): bool(v) for k, v in dict(raw).items()}
 
     if flags and all(flags.values()):

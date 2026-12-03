@@ -108,6 +108,7 @@ def build_dependencies(
         llm_confidence_threshold=ov.get("llm_confidence_threshold", 0.7),
         kg_limit=ov.get("kg_limit", 10),
         document_top_k=cfg.retrieval_top_k,
+        health_ping_timeout_seconds=cfg.health_ping_timeout_seconds,
     )
 
 

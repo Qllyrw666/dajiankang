@@ -84,6 +84,7 @@ powershell -ExecutionPolicy Bypass -File scripts/setup_dev_env.ps1
 | `REDIS_HOST/PORT/DB/PASSWORD` | 缓存（可选） | `127.0.0.1:6379` |
 | `WARMUP_ON_STARTUP` | 启动后台预热（BGE-M3 + Milvus + BM25）；首个开放式问题 20s → 3.4s | `false` |
 | `MAX_QUESTION_LENGTH` | 问题长度上限 | `200` |
+| `HEALTH_PING_TIMEOUT_SECONDS` / `HEALTH_LLM_PING_TIMEOUT_SECONDS` / `HEALTH_TOTAL_TIMEOUT_SECONDS` | `/api/v1/health` 每依赖预算、LLM ping 专用超时、整体兜底 | `2.0` / `3.0` / `5.0` |
 | `HEALTH_DISCLAIMER` | 健康咨询边界提示 | 内置文案 |
 | `config/manifest.json` | 知识库版本标识（`kb_version`） | 入库时生成 |
 
@@ -181,14 +182,14 @@ py -3.12 scripts/ingest.py --all --dry-run
 ## 六、测试与评估
 
 ```bash
-py -3.12 -m pytest -q                  # 全量（655 项）
+py -3.12 -m pytest -q                  # 全量（664 项）
 py -3.12 -m pytest -q -m unit          # 单元（不依赖外部服务）
 py -3.12 -m pytest -q -m integration   # 集成（真实 Neo4j / Milvus / BGE-M3）
 py -3.12 -m pytest -q -m e2e           # 接口端到端（TestClient）
 ```
 
 分层：`unit`（纯内存 / 本地文件）、`integration`（真实依赖）、`e2e`（ASGI 接口）、
-`slow`（模型加载）。全量回归 **655 passed / 0 SKIP**（unit 521 / e2e 25 / integration 109）。
+`slow`（模型加载）。全量回归 **664 passed / 0 SKIP**（unit 529 / e2e 26 / integration 109）。
 
 验收与评估：
 

@@ -97,6 +97,13 @@ class Settings(BaseSettings):
     local_cache_enabled: bool = True
     local_cache_max_entries: int = 256
 
+    # --- 健康检查（D-R1）：/api/v1/health 的探测上限 ---
+    # 依赖黑洞时单个 ping 可能吃到自身客户端超时（LLM 30/60s、Neo4j 30s），
+    # 这里给每个依赖独立预算 + 整体兜底，避免探针挂起拖垮就绪检查。
+    health_ping_timeout_seconds: float = 2.0
+    health_llm_ping_timeout_seconds: float = 3.0
+    health_total_timeout_seconds: float = 5.0
+
     # --- 接口 ---
     api_prefix: str = "/api/v1"
     max_question_length: int = 200

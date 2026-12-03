@@ -88,6 +88,7 @@ class QADependencies:
         llm_confidence_threshold: float = 0.7,
         kg_limit: int = 10,
         document_top_k: int = 5,
+        health_ping_timeout_seconds: float = 2.0,
     ) -> None:
         self.kg = kg
         self.documents = documents
@@ -104,6 +105,7 @@ class QADependencies:
         self.llm_confidence_threshold = float(llm_confidence_threshold)
         self.kg_limit = int(kg_limit)
         self.document_top_k = int(document_top_k)
+        self.health_ping_timeout_seconds = float(health_ping_timeout_seconds)
 
 
 __all__ = ["QAState", "QADependencies", "EntityHintsPort"]

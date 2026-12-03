@@ -31,6 +31,7 @@ from contexts.medical_qa.application.answer_generator import (
     AnswerGenerationError,
     GroundedAnswerGenerator,
 )
+from contexts.medical_qa.application.health_probe import probe_all
 from contexts.medical_qa.application.state import QAState, QADependencies
 from contexts.medical_qa.domain.enums import (
     DegradeReason,
@@ -129,20 +130,18 @@ class QAService:
             return self._fallback.service_unavailable()
 
     def health(self) -> dict[str, bool]:
-        """FR-030：各依赖健康状态；单项失败不影响其他项。"""
+        """FR-030：各依赖健康状态；单项失败不影响其他项。
 
-        def _safe_ping(obj: Any) -> bool:
-            try:
-                return bool(obj.ping())
-            except Exception:
-                return False
-
-        return {
-            "knowledge_graph": _safe_ping(self._deps.kg),
-            "documents": _safe_ping(self._deps.documents),
-            "llm": _safe_ping(self._deps.llm),
-            "cache": _safe_ping(self._deps.cache),
+        D-R1：四路并发探测 + 每依赖独立超时（daemon 单槽），避免单个依赖黑洞把
+        就绪检查拖到分钟级，同时不产生可累积的僵尸线程（线程数恒定 ≤ 4）。
+        """
+        checks = {
+            "knowledge_graph": self._deps.kg.ping,
+            "documents": self._deps.documents.ping,
+            "llm": self._deps.llm.ping,
+            "cache": self._deps.cache.ping,
         }
+        return probe_all(checks, self._deps.health_ping_timeout_seconds)
 
 
 def build_graph(

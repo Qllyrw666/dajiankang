@@ -33,6 +33,8 @@ class OpenAILlmAdapter:
     def __init__(self, settings: Settings | None = None) -> None:
         self._settings = settings or get_settings()
         self._client: Any | None = None
+        # 健康检查专用客户端：独立短超时，不污染主生成链路的 timeout
+        self._ping_client: Any | None = None
 
     def __repr__(self) -> str:
         # 只暴露非敏感信息；不含 api_key / SecretStr / 内部对象
@@ -67,6 +69,28 @@ class OpenAILlmAdapter:
             raise ServiceUnavailableError() from None
         return self._client
 
+    def _build_ping_client(self) -> Any:
+        """健康检查专用客户端：短超时（默认 3s），让探测线程快速结束。"""
+        if self._ping_client is not None:
+            return self._ping_client
+        api_key = self._settings.llm_api_key.get_secret_value()
+        if not api_key:
+            raise ConfigurationError("大模型服务未配置，服务暂时不可用。")
+        try:
+            self._ping_client = ChatOpenAI(
+                model=self._settings.llm_model,
+                base_url=self._settings.llm_api_base,
+                api_key=self._settings.llm_api_key,
+                temperature=0.0,
+                max_completion_tokens=self._settings.llm_max_tokens,
+                timeout=self._settings.health_llm_ping_timeout_seconds,
+                max_retries=0,
+            )
+        except Exception as exc:
+            logger.warning("ChatOpenAI(ping) 构造失败: %s", type(exc).__name__)
+            raise ServiceUnavailableError() from None
+        return self._ping_client
+
     def chat(self, system: str, user: str) -> str:
         """发送 system + user 消息，返回非空文本；失败统一包装。"""
         try:
@@ -92,9 +116,18 @@ class OpenAILlmAdapter:
             raise ServiceUnavailableError() from None
 
     def ping(self) -> bool:
-        """连通性检查；一条极短消息，任何异常返回 False。"""
+        """连通性检查；一条极短消息 + 专用短超时，任何异常返回 False。"""
         try:
-            return bool(self.chat(_PING_SYSTEM, _PING_USER))
+            response = self._build_ping_client().invoke(
+                [
+                    SystemMessage(content=str(_PING_SYSTEM)),
+                    HumanMessage(content=str(_PING_USER)),
+                ]
+            )
+            content = getattr(response, "content", response)
+            if isinstance(content, list):
+                content = "".join(str(part) for part in content)
+            return bool(str(content).strip())
         except Exception as exc:
             logger.warning("LLM ping 失败: %s", type(exc).__name__)
             return False
