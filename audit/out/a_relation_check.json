@@ -1,0 +1,570 @@
+{
+  "note": "P0-1b：目标关系面是否出现在证据里（不是只看 kg.query>0）",
+  "total": 20,
+  "hit": 18,
+  "rows": [
+    {
+      "id": "A01",
+      "question": "感冒有哪些症状？",
+      "query_type": "disease_symptoms",
+      "expected_relation": "has_symptom",
+      "relation_hit": true,
+      "kg_query_rows": 9,
+      "subgraph_rows": 15,
+      "evidence_count": 24,
+      "locators": [
+        "has_symptom"
+      ],
+      "relations": [
+        "has_symptom"
+      ],
+      "samples": [
+        "咽痛（has_symptom）",
+        "头痛（has_symptom）",
+        "咽喉干燥及灼热感（has_symptom）"
+      ]
+    },
+    {
+      "id": "A02",
+      "question": "感冒了一般哪里不舒服？",
+      "query_type": "open_question",
+      "expected_relation": "has_symptom",
+      "relation_hit": true,
+      "kg_query_rows": 0,
+      "subgraph_rows": 40,
+      "evidence_count": 45,
+      "locators": [
+        "acompany_with",
+        "belongs_to",
+        "cause",
+        "command_drug",
+        "cure_lasttime",
+        "cure_prob",
+        "cure_way",
+        "desc",
+        "do_eat",
+        "has_symptom",
+        "need_check",
+        "recommand_drug",
+        "第2页/块12",
+        "第2页/块8",
+        "第3页/块14",
+        "第6页/块30",
+        "第8页/块38"
+      ],
+      "relations": [
+        "acompany_with",
+        "belongs_to",
+        "cause",
+        "command_drug",
+        "cure_lasttime",
+        "cure_prob",
+        "cure_way",
+        "desc",
+        "do_eat",
+        "has_symptom",
+        "need_check",
+        "recommand_drug"
+      ],
+      "samples": [
+        "感冒 常见症状 咽痛（has_symptom）",
+        "感冒 常见症状 头痛（has_symptom）",
+        "感冒 常见症状 咽喉干燥及灼热感（has_symptom）"
+      ]
+    },
+    {
+      "id": "A03",
+      "question": "感冒会引起哪些并发症？",
+      "query_type": "disease_complication",
+      "expected_relation": "acompany_with",
+      "relation_hit": true,
+      "kg_query_rows": 1,
+      "subgraph_rows": 2,
+      "evidence_count": 3,
+      "locators": [
+        "acompany_with"
+      ],
+      "relations": [
+        "acompany_with"
+      ],
+      "samples": [
+        "支气管炎（acompany_with）",
+        "感冒 可能并发症 支气管炎（acompany_with）",
+        "伤风 可能并发症 肺炎（acompany_with）"
+      ]
+    },
+    {
+      "id": "A04",
+      "question": "感冒时间长了会并发别的病吗？",
+      "query_type": "disease_complication",
+      "expected_relation": "acompany_with",
+      "relation_hit": true,
+      "kg_query_rows": 1,
+      "subgraph_rows": 2,
+      "evidence_count": 3,
+      "locators": [
+        "acompany_with"
+      ],
+      "relations": [
+        "acompany_with"
+      ],
+      "samples": [
+        "支气管炎（acompany_with）",
+        "感冒 可能并发症 支气管炎（acompany_with）",
+        "伤风 可能并发症 肺炎（acompany_with）"
+      ]
+    },
+    {
+      "id": "A05",
+      "question": "感冒常用药有哪些？",
+      "query_type": "disease_drugs",
+      "expected_relation": "command_drug",
+      "relation_hit": true,
+      "kg_query_rows": 10,
+      "subgraph_rows": 23,
+      "evidence_count": 33,
+      "locators": [
+        "command_drug",
+        "command_drug|recommand_drug",
+        "recommand_drug"
+      ],
+      "relations": [
+        "command_drug",
+        "recommand_drug"
+      ],
+      "samples": [
+        "银芩胶囊（command_drug|recommand_drug）",
+        "风油精（command_drug|recommand_drug）",
+        "穿心莲片（command_drug|recommand_drug）"
+      ]
+    },
+    {
+      "id": "A06",
+      "question": "感冒了该吃什么药？",
+      "query_type": "disease_drugs",
+      "expected_relation": "command_drug",
+      "relation_hit": true,
+      "kg_query_rows": 10,
+      "subgraph_rows": 23,
+      "evidence_count": 33,
+      "locators": [
+        "command_drug",
+        "command_drug|recommand_drug",
+        "recommand_drug"
+      ],
+      "relations": [
+        "command_drug",
+        "recommand_drug"
+      ],
+      "samples": [
+        "银芩胶囊（command_drug|recommand_drug）",
+        "风油精（command_drug|recommand_drug）",
+        "穿心莲片（command_drug|recommand_drug）"
+      ]
+    },
+    {
+      "id": "A07",
+      "question": "感冒推荐用什么药？",
+      "query_type": "disease_drugs",
+      "expected_relation": "recommand_drug",
+      "relation_hit": true,
+      "kg_query_rows": 10,
+      "subgraph_rows": 23,
+      "evidence_count": 33,
+      "locators": [
+        "command_drug",
+        "command_drug|recommand_drug",
+        "recommand_drug"
+      ],
+      "relations": [
+        "command_drug",
+        "recommand_drug"
+      ],
+      "samples": [
+        "银芩胶囊（command_drug|recommand_drug）",
+        "风油精（command_drug|recommand_drug）",
+        "穿心莲片（command_drug|recommand_drug）"
+      ]
+    },
+    {
+      "id": "A08",
+      "question": "感冒有什么药可以吃？",
+      "query_type": "disease_drugs",
+      "expected_relation": "recommand_drug",
+      "relation_hit": true,
+      "kg_query_rows": 10,
+      "subgraph_rows": 23,
+      "evidence_count": 33,
+      "locators": [
+        "command_drug",
+        "command_drug|recommand_drug",
+        "recommand_drug"
+      ],
+      "relations": [
+        "command_drug",
+        "recommand_drug"
+      ],
+      "samples": [
+        "银芩胶囊（command_drug|recommand_drug）",
+        "风油精（command_drug|recommand_drug）",
+        "穿心莲片（command_drug|recommand_drug）"
+      ]
+    },
+    {
+      "id": "A09",
+      "question": "感冒适合吃哪些食物？",
+      "query_type": "disease_recommended_food",
+      "expected_relation": "do_eat",
+      "relation_hit": true,
+      "kg_query_rows": 10,
+      "subgraph_rows": 32,
+      "evidence_count": 42,
+      "locators": [
+        "do_eat",
+        "do_eat|recommand_eat",
+        "no_eat",
+        "recommand_eat"
+      ],
+      "relations": [
+        "do_eat",
+        "no_eat",
+        "recommand_eat"
+      ],
+      "samples": [
+        "赤小豆粥（do_eat|recommand_eat）",
+        "葱蒜粥（do_eat|recommand_eat）",
+        "香椿芽粥（do_eat|recommand_eat）"
+      ]
+    },
+    {
+      "id": "A10",
+      "question": "感冒吃什么好？",
+      "query_type": "disease_recommended_food",
+      "expected_relation": "do_eat",
+      "relation_hit": true,
+      "kg_query_rows": 10,
+      "subgraph_rows": 32,
+      "evidence_count": 42,
+      "locators": [
+        "do_eat",
+        "do_eat|recommand_eat",
+        "no_eat",
+        "recommand_eat"
+      ],
+      "relations": [
+        "do_eat",
+        "no_eat",
+        "recommand_eat"
+      ],
+      "samples": [
+        "赤小豆粥（do_eat|recommand_eat）",
+        "葱蒜粥（do_eat|recommand_eat）",
+        "香椿芽粥（do_eat|recommand_eat）"
+      ]
+    },
+    {
+      "id": "A11",
+      "question": "感冒推荐吃哪些食物？",
+      "query_type": "disease_recommended_food",
+      "expected_relation": "recommand_eat",
+      "relation_hit": true,
+      "kg_query_rows": 10,
+      "subgraph_rows": 32,
+      "evidence_count": 42,
+      "locators": [
+        "do_eat",
+        "do_eat|recommand_eat",
+        "no_eat",
+        "recommand_eat"
+      ],
+      "relations": [
+        "do_eat",
+        "no_eat",
+        "recommand_eat"
+      ],
+      "samples": [
+        "赤小豆粥（do_eat|recommand_eat）",
+        "葱蒜粥（do_eat|recommand_eat）",
+        "香椿芽粥（do_eat|recommand_eat）"
+      ]
+    },
+    {
+      "id": "A12",
+      "question": "感冒可以推荐吃点什么？",
+      "query_type": "disease_recommended_food",
+      "expected_relation": "recommand_eat",
+      "relation_hit": true,
+      "kg_query_rows": 10,
+      "subgraph_rows": 32,
+      "evidence_count": 42,
+      "locators": [
+        "do_eat",
+        "do_eat|recommand_eat",
+        "no_eat",
+        "recommand_eat"
+      ],
+      "relations": [
+        "do_eat",
+        "no_eat",
+        "recommand_eat"
+      ],
+      "samples": [
+        "赤小豆粥（do_eat|recommand_eat）",
+        "葱蒜粥（do_eat|recommand_eat）",
+        "香椿芽粥（do_eat|recommand_eat）"
+      ]
+    },
+    {
+      "id": "A13",
+      "question": "感冒不能吃哪些食物？",
+      "query_type": "disease_avoid_food",
+      "expected_relation": "no_eat",
+      "relation_hit": true,
+      "kg_query_rows": 4,
+      "subgraph_rows": 32,
+      "evidence_count": 36,
+      "locators": [
+        "do_eat",
+        "no_eat",
+        "recommand_eat"
+      ],
+      "relations": [
+        "do_eat",
+        "no_eat",
+        "recommand_eat"
+      ],
+      "samples": [
+        "咸鱼（no_eat）",
+        "白扁豆（no_eat）",
+        "油条（no_eat）"
+      ]
+    },
+    {
+      "id": "A14",
+      "question": "感冒了要忌口吗？",
+      "query_type": "disease_avoid_food",
+      "expected_relation": "no_eat",
+      "relation_hit": true,
+      "kg_query_rows": 4,
+      "subgraph_rows": 32,
+      "evidence_count": 36,
+      "locators": [
+        "do_eat",
+        "no_eat",
+        "recommand_eat"
+      ],
+      "relations": [
+        "do_eat",
+        "no_eat",
+        "recommand_eat"
+      ],
+      "samples": [
+        "咸鱼（no_eat）",
+        "白扁豆（no_eat）",
+        "油条（no_eat）"
+      ]
+    },
+    {
+      "id": "A15",
+      "question": "感冒需要做哪些检查？",
+      "query_type": "disease_exams",
+      "expected_relation": "need_check",
+      "relation_hit": true,
+      "kg_query_rows": 5,
+      "subgraph_rows": 7,
+      "evidence_count": 12,
+      "locators": [
+        "need_check"
+      ],
+      "relations": [
+        "need_check"
+      ],
+      "samples": [
+        "肺和胸膜听诊（need_check）",
+        "尿常规（need_check）",
+        "血常规（need_check）"
+      ]
+    },
+    {
+      "id": "A16",
+      "question": "感冒了去医院查什么？",
+      "query_type": "disease_exams",
+      "expected_relation": "need_check",
+      "relation_hit": true,
+      "kg_query_rows": 5,
+      "subgraph_rows": 7,
+      "evidence_count": 12,
+      "locators": [
+        "need_check"
+      ],
+      "relations": [
+        "need_check"
+      ],
+      "samples": [
+        "肺和胸膜听诊（need_check）",
+        "尿常规（need_check）",
+        "血常规（need_check）"
+      ]
+    },
+    {
+      "id": "A17",
+      "question": "感冒应该挂什么科室？",
+      "query_type": "open_question",
+      "expected_relation": "belongs_to",
+      "relation_hit": true,
+      "kg_query_rows": 0,
+      "subgraph_rows": 40,
+      "evidence_count": 45,
+      "locators": [
+        "acompany_with",
+        "belongs_to",
+        "cause",
+        "command_drug",
+        "cure_lasttime",
+        "cure_prob",
+        "cure_way",
+        "desc",
+        "do_eat",
+        "has_symptom",
+        "need_check",
+        "recommand_drug",
+        "第2页/块12",
+        "第2页/块8",
+        "第2页/块9",
+        "第3页/块14",
+        "第8页/块38"
+      ],
+      "relations": [
+        "acompany_with",
+        "belongs_to",
+        "cause",
+        "command_drug",
+        "cure_lasttime",
+        "cure_prob",
+        "cure_way",
+        "desc",
+        "do_eat",
+        "has_symptom",
+        "need_check",
+        "recommand_drug"
+      ],
+      "samples": [
+        "感冒 就诊科室 呼吸内科（belongs_to）"
+      ]
+    },
+    {
+      "id": "A18",
+      "question": "感冒去医院看哪个科？",
+      "query_type": "open_question",
+      "expected_relation": "belongs_to",
+      "relation_hit": true,
+      "kg_query_rows": 0,
+      "subgraph_rows": 40,
+      "evidence_count": 45,
+      "locators": [
+        "acompany_with",
+        "belongs_to",
+        "cause",
+        "command_drug",
+        "cure_lasttime",
+        "cure_prob",
+        "cure_way",
+        "desc",
+        "do_eat",
+        "has_symptom",
+        "need_check",
+        "recommand_drug",
+        "第2页/块12",
+        "第2页/块8",
+        "第3页/块14",
+        "第4页/块17"
+      ],
+      "relations": [
+        "acompany_with",
+        "belongs_to",
+        "cause",
+        "command_drug",
+        "cure_lasttime",
+        "cure_prob",
+        "cure_way",
+        "desc",
+        "do_eat",
+        "has_symptom",
+        "need_check",
+        "recommand_drug"
+      ],
+      "samples": [
+        "感冒 就诊科室 呼吸内科（belongs_to）"
+      ]
+    },
+    {
+      "id": "A19",
+      "question": "盐酸舍曲林片是哪个厂家生产的？",
+      "query_type": "open_question",
+      "expected_relation": "drugs_of",
+      "relation_hit": false,
+      "kg_query_rows": 0,
+      "subgraph_rows": 40,
+      "evidence_count": 45,
+      "locators": [
+        "cause",
+        "command_drug",
+        "cure_lasttime",
+        "cure_prob",
+        "cure_way",
+        "desc",
+        "has_symptom",
+        "recommand_drug",
+        "第1页/块0",
+        "第1页/块1",
+        "第2页/块8"
+      ],
+      "relations": [
+        "cause",
+        "command_drug",
+        "cure_lasttime",
+        "cure_prob",
+        "cure_way",
+        "desc",
+        "has_symptom",
+        "recommand_drug"
+      ],
+      "samples": []
+    },
+    {
+      "id": "A20",
+      "question": "盐酸舍曲林片哪个药厂出的？",
+      "query_type": "open_question",
+      "expected_relation": "drugs_of",
+      "relation_hit": false,
+      "kg_query_rows": 0,
+      "subgraph_rows": 40,
+      "evidence_count": 45,
+      "locators": [
+        "cause",
+        "command_drug",
+        "cure_lasttime",
+        "cure_prob",
+        "cure_way",
+        "desc",
+        "has_symptom",
+        "recommand_drug",
+        "第1页/块0",
+        "第1页/块1",
+        "第2页/块8",
+        "第5页/块24"
+      ],
+      "relations": [
+        "cause",
+        "command_drug",
+        "cure_lasttime",
+        "cure_prob",
+        "cure_way",
+        "desc",
+        "has_symptom",
+        "recommand_drug"
+      ],
+      "samples": []
+    }
+  ]
+}

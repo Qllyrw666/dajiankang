@@ -106,6 +106,8 @@ class LayeredCacheAdapter:
         self._secondary = secondary
         self._enabled = bool(enabled)
         self._local = LocalTtlCache(max_entries=max_entries, ttl_seconds=ttl_seconds)
+        # 命中计数仅供观测：并发下自增可能少计几次，但不会影响缓存正确性，
+        # 因此不加锁（避免把只读路径变成串行）。
         self.l1_hits = 0
         self.l2_hits = 0
         self.misses = 0
@@ -166,3 +168,13 @@ class LayeredCacheAdapter:
             return bool(self._secondary.ping())
         except Exception:
             return False
+
+    def close(self) -> None:
+        """释放 L1 内容与 L2 连接；幂等、异常静默（由服务 ``close()`` 统一调用）。"""
+        self._local.clear()
+        close = getattr(self._secondary, "close", None)
+        if callable(close):
+            try:
+                close()
+            except Exception:
+                pass

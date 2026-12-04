@@ -63,7 +63,12 @@ def ensure_service(app: Any) -> Any:
                 from contexts.medical_qa.composition import build_service
 
                 overrides = app.state.qa_overrides or None
-                service = build_service(overrides=overrides)
+                # N-1：必须透传应用级 settings，否则 create_app(settings=...) 的自定义配置
+                # （自定义 Neo4j 地址 / 超时 / 前缀）在懒装配时会被 get_settings() 覆盖
+                service = build_service(
+                    settings=getattr(app.state, "settings", None),
+                    overrides=overrides,
+                )
                 app.state.qa_service = service
     return service
 

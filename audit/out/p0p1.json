@@ -1,0 +1,272 @@
+{
+  "p0": {
+    "P0-1": {
+      "desc": "关系类用例 sources 含 knowledge_graph 且 kg.query 返回条数>0",
+      "pass": false,
+      "passed": 15,
+      "total": 20,
+      "failed_ids": [
+        "A02",
+        "A17",
+        "A18",
+        "A19",
+        "A20"
+      ]
+    },
+    "P0-2": {
+      "desc": "文献覆盖用例 sources 含 medical_document 且 chunk 属于对应 source",
+      "pass": false,
+      "passed": 21,
+      "total": 25,
+      "failed_ids": [
+        "D01",
+        "D12",
+        "D14",
+        "D25"
+      ]
+    },
+    "P0-3": {
+      "desc": "双源用例 sources 同时含两类且 evidence_count≥2",
+      "pass": false,
+      "passed": 8,
+      "total": 10,
+      "failed_ids": [
+        "E05",
+        "E08"
+      ]
+    },
+    "P0-4": {
+      "desc": "开放式问题 query_subgraph 调用>0 且子图证据>0",
+      "pass": false,
+      "passed": 9,
+      "total": 10,
+      "failed_ids": [
+        "F10"
+      ]
+    },
+    "P0-5": {
+      "desc": "跨类型发烧吃什么药：kg.query 调用=0 且仍有证据",
+      "pass": true,
+      "detail": {
+        "id": "G2",
+        "question": "发烧吃什么药？",
+        "kg_query_calls": 0,
+        "kg_query_rows": 0,
+        "subgraph_calls": 1,
+        "subgraph_rows": 40,
+        "evidence_count": 40,
+        "sources": [
+          "knowledge_graph"
+        ],
+        "pass": true
+      }
+    },
+    "P0-6": {
+      "desc": "数据零变更（图谱节点/关系、Milvus 目录指纹）",
+      "pass": true,
+      "detail": {
+        "graph_before": {
+          "nodes": 44112,
+          "rels": 274066
+        },
+        "graph_after": {
+          "nodes": 44112,
+          "rels": 274066
+        },
+        "graph_same": true,
+        "milvus_before": {
+          "files": 6,
+          "bytes": 7557736,
+          "digest": "6d266f706f5682a8e157480b3fe583b90046f3eb091a1368f6db1975b87d8564"
+        },
+        "milvus_after": {
+          "files": 6,
+          "bytes": 7557736,
+          "digest": "6d266f706f5682a8e157480b3fe583b90046f3eb091a1368f6db1975b87d8564"
+        },
+        "milvus_same": true,
+        "milvus_rows_before": 1230,
+        "milvus_rows_after": 1230
+      }
+    }
+  },
+  "p1": {
+    "P1-1": {
+      "desc": "答案不以“资料仅列出…请咨询医师”作为主体",
+      "mock_violations": [],
+      "real_violations": [],
+      "pass": true
+    },
+    "P1-2": {
+      "desc": "抽检答案中出现图谱真实实体名",
+      "items": [
+        {
+          "id": "A01",
+          "hits": [
+            "咽喉干燥及灼热感",
+            "浑身忽冷忽热",
+            "情绪性感冒",
+            "流鼻涕",
+            "畏寒",
+            "寒战"
+          ],
+          "pass": true
+        },
+        {
+          "id": "A13",
+          "hits": [
+            "猪油（板油）",
+            "绿豆薏米饭",
+            "姜丝萝卜汤",
+            "薏米莲子粥",
+            "醋熘土豆丝",
+            "凉拌香椿"
+          ],
+          "pass": true
+        },
+        {
+          "id": "B05",
+          "hits": [
+            "维生素C",
+            "维生素E",
+            "维生素",
+            "口腔病",
+            "萝卜",
+            "感冒"
+          ],
+          "pass": true
+        },
+        {
+          "id": "B12",
+          "hits": [
+            "继发性高血压",
+            "视物模糊",
+            "剧烈头痛",
+            "高血压",
+            "胸痛",
+            "感冒"
+          ],
+          "pass": true
+        },
+        {
+          "id": "E01",
+          "hits": [
+            "心率增快",
+            "基础代谢",
+            "高血压",
+            "血压高",
+            "胱氨酸",
+            "肥胖"
+          ],
+          "pass": true
+        },
+        {
+          "id": "E03",
+          "hits": [
+            "非酒精性脂肪性肝病",
+            "酒精性脂肪肝",
+            "酒精性肝病",
+            "酒精性肝炎",
+            "肝纤维化",
+            "肝脏肿大"
+          ],
+          "pass": true
+        },
+        {
+          "id": "E06",
+          "hits": [
+            "高密度脂蛋白胆固醇",
+            "高甘油三酯血症",
+            "原发性高血压",
+            "高胰岛素血症",
+            "甘油三酯",
+            "胰岛素"
+          ],
+          "pass": true
+        },
+        {
+          "id": "F01",
+          "hits": [
+            "复方愈创木酚磺酸钾口服溶液",
+            "富马酸酮替芬分散片",
+            "枸橼酸喷托维林片",
+            "盐酸二氧丙嗪片",
+            "苏黄止咳胶囊",
+            "氨茶碱片"
+          ],
+          "pass": true
+        },
+        {
+          "id": "F03",
+          "hits": [
+            "糖化血红蛋白",
+            "血红蛋白",
+            "胰岛素",
+            "低血糖",
+            "糖尿病",
+            "馒头"
+          ],
+          "pass": true
+        },
+        {
+          "id": "F05",
+          "hits": [
+            "非酒精性脂肪性肝病",
+            "酒精性肝病",
+            "酒精性肝炎",
+            "高脂血症",
+            "肝纤维化",
+            "血脂异常"
+          ],
+          "pass": true
+        }
+      ],
+      "pass": true,
+      "passed": 10,
+      "total": 10
+    },
+    "P1-3": {
+      "desc": "reliability 非 unsupported 的比例",
+      "detail": {
+        "mock_non_unsupported": 103,
+        "mock_total": 105,
+        "real_non_unsupported": 10,
+        "real_total": 10,
+        "unsupported_ids": [
+          "C20",
+          "G1"
+        ]
+      },
+      "pass": true
+    },
+    "P1-4": {
+      "desc": "答案未出现内部来源标识",
+      "violations": [],
+      "pass": true
+    }
+  },
+  "zero": {
+    "graph_before": {
+      "nodes": 44112,
+      "rels": 274066
+    },
+    "graph_after": {
+      "nodes": 44112,
+      "rels": 274066
+    },
+    "graph_same": true,
+    "milvus_before": {
+      "files": 6,
+      "bytes": 7557736,
+      "digest": "6d266f706f5682a8e157480b3fe583b90046f3eb091a1368f6db1975b87d8564"
+    },
+    "milvus_after": {
+      "files": 6,
+      "bytes": 7557736,
+      "digest": "6d266f706f5682a8e157480b3fe583b90046f3eb091a1368f6db1975b87d8564"
+    },
+    "milvus_same": true,
+    "milvus_rows_before": 1230,
+    "milvus_rows_after": 1230
+  }
+}

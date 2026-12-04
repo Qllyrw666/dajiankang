@@ -7,6 +7,8 @@
 - 开发计划：`docs/开发计划.md`（S0 → S7，每步测试通过后才进入下一步）
 - 架构：DDD 限界上下文 + 分层架构（`contexts/medical_qa/`）
 - 验收：`eval/ACC验收对照表.md`（ACC-001~035，35/35 通过）
+- 语料：**第三方论文 PDF 与由正文切分出的 JSONL 因版权不入库**，见 `data/README.md`；
+  本文提到「当前库 25 篇 / 617 chunk」是本机 Milvus 快照（`config/manifest.json`）
 
 ## 一、架构与目录
 
@@ -190,7 +192,12 @@ py -3.12 scripts/ingest.py --all --dry-run
 
 入库完成后写 `config/manifest.json`：`kb_version`、文档数、chunk 数、库当前状态
 （`store_document_count` / `store_chunk_count`）。`kb_version` 同时是缓存 key 的失效依据，
-版本变更即自然失效。当前正式库：**25 篇 / 1230 chunk**，`kb_version=05a3b0726ef2866c`。
+版本变更即自然失效。当前正式库：**25 篇 / 617 chunk**，`kb_version=05a3b0726ef2866c`。
+
+> 计数口径：25 篇 = 26 个 PDF 按内容去重后（1 篇重复已跳过）；617 chunk = **正文清洗后**
+> 重建入库的实际行数（已与 Milvus 段文件逐篇核对）。清洗前的一次入库批次为 1230 chunk，
+> `eval/reports/`、`audit/out/`、`contexts/medical_qa/docs/` 下的历史报告记录的是那个批次，
+> 属当时状态快照，不再改写。语料本身不入库，见 `data/README.md`。
 
 ## 六、测试与评估
 
@@ -259,3 +266,12 @@ py -3.12 eval/run_online_smoke.py      # 真实黄金路径冒烟（1 条，LLM 
 | `contexts/medical_qa/docs/S7_验收与评估报告.md` | ACC 对照、评估结果、缺口 |
 | `contexts/medical_qa/docs/运行问题修复报告.md` | 真实环境跑通记录：3 个运行缺陷 + 弃用用法整改 |
 | `eval/ACC验收对照表.md` | 35 条验收项与证据索引（脚本生成） |
+
+## 九、许可
+
+本项目**代码与文档**采用 [MIT License](LICENSE)。
+
+**不含**第三方文献语料：`data/` 下的论文 PDF 及其全文切片属期刊/出版社版权作品，
+不随仓库发布（见 `data/README.md`）。自带语料复现检索链路时，请自行确认授权。
+
+医疗内容仅用于技术演示，**不构成诊疗建议**。

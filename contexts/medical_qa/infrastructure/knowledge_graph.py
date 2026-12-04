@@ -15,20 +15,44 @@
 
 from __future__ import annotations
 
+import math
 import re
+import time
 import unicodedata
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 from config.logging_config import get_logger
 from config.settings import Settings
 
-from contexts.medical_qa.domain.enums import SourceType
-from contexts.medical_qa.domain.value_objects import Evidence, Intent
+from contexts.medical_qa.domain.enums import EntityType, SourceType
+from contexts.medical_qa.domain.facets import (
+    FACETS,
+    FACET_PROPERTIES,
+    FACET_RELATIONS,
+)
+from contexts.medical_qa.domain.ranking import (
+    COMMON_DISEASE_PRIOR,
+    Candidate,
+    preselect,
+    rank_candidates,
+)
+from contexts.medical_qa.domain.value_objects import Evidence, HealthEntity, Intent
 
 from .cypher_templates import CypherTemplate, template_for
 from .errors import InfrastructureError
 from .neo4j_client import Neo4jReadOnlyClient
+from .subgraph_queries import (
+    CANDIDATE_CYPHER,
+    COVERAGE_CYPHER,
+    HOP_IN,
+    HOP_OUT,
+    PROFILE_CYPHER,
+    PROPERTY_CYPHER,
+    RELATION_LIST_CYPHER,
+    RELATION_PREDICATES,
+    SUBJECT_LABELS,
+)
 
 logger = get_logger(__name__)
 
@@ -72,6 +96,85 @@ UNSAFE_ENTITY_TOKENS: tuple[str, ...] = (
 _CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 _PLACEHOLDERS = frozenset({"", "—", "–", "-", "－", "N/A", "n/a"})
 
+# ---------------- 子图召回参数（v5） ----------------
+#: 稀有信息面：可用条数少（多为 1~10 条），且排在 drugs/food 之后会被挤空。
+#: 前置 + 保底，保证「就诊科室 / 并发症 / 检查」在开放问答里稳定出现。
+_RESERVED_FACETS: tuple[str, ...] = ("department", "complications", "checks")
+#: 稀有面各自保底条数
+_RESERVED_QUOTA = 2
+#: 单个信息面的取用上限（与单条关系的 12 条上限一致）。
+#: 不加这条时 drugs 会独占 14 条，把 food 挤到 8 条（实测），
+#: 加了之后 food/drugs 各 10~12 条，稀有面仍有保底。
+_FACET_MAX = 12
+#: 高频面的保底份额（占本轮预算比例，向上取整）。按份额从大到小依次取用，
+#: 每面最多取「预算 − 已用 − 后面所有面的保底」，因此最后一面不会被前面吃空。
+#: 40 条预算 → drugs 12 / food 10 / symptoms 8：实测糖尿病 food 由 8 条回到 10 条
+#: （≥ v1 基线 12 条的 80%），同时 drugs 仍有 12 条、稀有面各 ≥1。
+_FACET_SHARE: dict[str, float] = {"drugs": 0.30, "food": 0.25, "symptoms": 0.20}
+#: 聚合候选上限：防止超高频症状把整库拉进内存；5000 行 × 2 列 <1MB
+_CANDIDATE_LIMIT = 5000
+#: 预筛上限：先验必须在这一步介入，否则字典序会先把常见病挤掉
+_PRESELECT_LIMIT = 150
+#: 画像展开的疾病数（Top N）
+_PROFILE_TOP_N = 3
+#: 每个疾病每条关系的取值上限
+_RELATION_CAP = 6
+
+#: Disease 属性 → 中文谓词
+PROPERTY_PREDICATES: dict[str, str] = {
+    "desc": "简介",
+    "cause": "病因",
+    "prevent": "预防",
+    "cure_way": "治疗方式",
+    "cure_lasttime": "治疗周期",
+    "cure_prob": "治愈相关",
+    "easy_get": "易感人群",
+}
+
+_PROPERTY_FACETS: dict[str, str] = {
+    "desc": "definition",
+    "cause": "cause",
+    "prevent": "prevention",
+    "cure_way": "treatment",
+    "cure_lasttime": "treatment",
+    "cure_prob": "treatment",
+    "easy_get": "susceptible",
+}
+
+_RELATION_FACETS: dict[str, str] = {
+    "has_symptom": "symptoms",
+    "command_drug": "drugs",
+    "recommand_drug": "drugs",
+    "do_eat": "food",
+    "recommand_eat": "food",
+    "no_eat": "food",
+    "need_check": "checks",
+    "acompany_with": "complications",
+    "belongs_to": "department",
+    "drugs_of": "manufacturer",
+}
+
+
+def facet_of_property(prop: str) -> str:
+    return _PROPERTY_FACETS.get(prop, "definition")
+
+
+def facet_of_relation(rel: str) -> str:
+    return _RELATION_FACETS.get(rel, "definition")
+
+
+def _row_value(row: Any) -> Any:
+    return row.get("value") if isinstance(row, Mapping) else None
+
+
+def _expired(deadline_at: float) -> bool:
+    """``deadline_at`` 为 monotonic 绝对秒；``<=0`` 表示不限。"""
+    try:
+        at = float(deadline_at or 0.0)
+    except (TypeError, ValueError):
+        return False
+    return at > 0 and time.monotonic() >= at
+
 
 def _normalize(value: str) -> str:
     text = unicodedata.normalize("NFKC", value or "")
@@ -87,6 +190,21 @@ def _safe_entity_name(raw: str) -> str:
         logger.warning("拦截可疑图谱实体名（长度=%s）", len(name))
         return ""
     return name
+
+
+def _facet_floors(budget: int) -> dict[str, int]:
+    """高频面保底条数：``_FACET_SHARE`` × 本轮预算，向上取整并受单面上限约束。"""
+    floors: dict[str, int] = {}
+    for facet, share in _FACET_SHARE.items():
+        floors[facet] = max(1, min(_FACET_MAX, math.ceil(max(0, budget) * share)))
+    return floors
+
+
+def _facet_floor(facet: str, floors: Mapping[str, int]) -> int:
+    """任一面的保底条数：稀有面用固定配额，高频面用份额，其余面不保底。"""
+    if facet in _RESERVED_FACETS:
+        return _RESERVED_QUOTA
+    return floors.get(facet, 0)
 
 
 def _effective_limit(limit: int) -> int:
@@ -164,6 +282,363 @@ class Neo4jKnowledgeGraphAdapter:
                     {"name": query_name, "limit": effective},
                 )
         return self._to_evidence(rows, intent, template, query_name, effective)
+
+    # ---------------- 子图召回（v5 增强层；18 类契约层保持不变） ----------------
+
+    def query_subgraph(
+        self,
+        *,
+        entities: Sequence[HealthEntity],
+        facets: Sequence[str],
+        hops: int = 2,
+        limit: int = 40,
+        deadline_at: float = 0.0,
+    ) -> list[Evidence]:
+        """按「实体 + 信息面」拉取实体周围事实（三元组语义）；空结果返回 ``[]``。
+
+        - 证据 ``metadata["entity"]`` 恒为**根实体**（供指向性判定），
+          ``metadata["anchor"]`` 是事实归属节点（如 发热→感冒 的 感冒）；
+        - 只走白名单关系与属性，用户输入仅作参数；
+        - ``deadline_at``（monotonic 绝对秒，0=不限）到点即返回已得证据。
+        """
+        wanted = tuple(f for f in facets if f in FACETS)
+        if not entities or not wanted:
+            return []
+        total = max(1, min(int(limit or 40), 200))
+        hop_limit = 2 if int(hops or 1) >= 2 else 1
+        evidences: list[Evidence] = []
+        seen: set[tuple[str, str, str]] = set()
+
+        # 多症状：一次性聚合，按"命中症状数"取交集，避免逐症状各排一套
+        symptom_names = [
+            _safe_entity_name(e.name)
+            for e in entities
+            if e.type is EntityType.SYMPTOM and _safe_entity_name(e.name)
+        ]
+        if len(symptom_names) > 1 and "symptoms" in wanted and not _expired(deadline_at):
+            evidences.extend(
+                self._ranked_disease_evidence(
+                    symptom_names, wanted, hop_limit, deadline_at,
+                    budget=total, seen=seen,
+                )
+            )
+
+        for entity in entities:
+            if len(evidences) >= total or _expired(deadline_at):
+                break
+            if entity.type is EntityType.SYMPTOM and len(symptom_names) > 1:
+                continue  # 已由聚合分支处理
+            evidences.extend(
+                self._entity_subgraph(
+                    entity, wanted, hop_limit, deadline_at,
+                    budget=total - len(evidences), seen=seen,
+                )
+            )
+        return evidences[:total]
+
+    def _entity_subgraph(
+        self,
+        entity: HealthEntity,
+        wanted: tuple[str, ...],
+        hop_limit: int,
+        deadline_at: float,
+        *,
+        budget: int,
+        seen: set[tuple[str, str, str]],
+    ) -> list[Evidence]:
+        name = _safe_entity_name(entity.name)
+        label = SUBJECT_LABELS.get(entity.type.value)
+        if not name or label is None or budget <= 0:
+            return []
+
+        if label == "Symptom" and "symptoms" in wanted:
+            return self._ranked_disease_evidence(
+                [name], wanted, hop_limit, deadline_at, budget=budget, seen=seen
+            )
+
+        out: list[Evidence] = []
+        edge_values: list[str] = []
+        # 各面保底 + 取用顺序（v6）：
+        # 关系面里 drugs / food 各有 2~3 条关系、每条可取 12，单这两个面就能吃掉
+        # 全部 40 条预算（实测感冒：drugs 14 + food 16 + symptoms 9 = 44），
+        # 导致排在后面的 department / complications / checks 永远是 0 条，
+        # 而 food 排在最后时只剩 8 条（< v1 基线 12 条的 80%）。
+        # 做法：稀有面**前置**并各保底 _RESERVED_QUOTA 条；高频面按 _FACET_SHARE
+        # 从大到小依次取用，每面只取「预算 − 已用 − 后面所有面的保底」，
+        # 于是最后一面的份额被提前预留，谁都不会被挤空。
+        # 不做全局均分——均分会把 drugs/food 压到 4 条，实测召回率跌到 19%。
+        floors = _facet_floors(budget)
+        reserved_order = tuple(f for f in _RESERVED_FACETS if f in wanted)
+        shared_order = tuple(
+            f for f in sorted(_FACET_SHARE, key=lambda f: -_FACET_SHARE[f])
+            if f in wanted
+        )
+        ordered_facets = reserved_order + shared_order + tuple(
+            f for f in wanted
+            if f not in _RESERVED_FACETS and f not in _FACET_SHARE
+        )
+
+        # 1) 属性（只有 Disease 有可读属性）
+        if label == "Disease":
+            for facet in wanted:
+                for prop in FACET_PROPERTIES.get(facet, ()):
+                    cypher = PROPERTY_CYPHER.get(prop)
+                    if cypher is None or _expired(deadline_at):
+                        continue
+                    rows = self._client.query(cypher, {"name": name, "limit": 1})
+                    for row in rows or []:
+                        value = _clean_content(_row_value(row))
+                        if not value:
+                            continue
+                        item = self._subgraph_evidence(
+                            root=name, anchor=name, relation=prop, value=value,
+                            hop=1, facet=facet, direction="property",
+                            predicate=PROPERTY_PREDICATES.get(prop, prop),
+                            path=(name,), seen=seen, score=1.0,
+                        )
+                        if item is not None:
+                            out.append(item)
+                    if len(out) >= budget:
+                        return out[:budget]
+
+        # 2) 一跳关系（出边或入边）
+        for index, facet in enumerate(ordered_facets):
+            # 本面可用条数 = 面上限，但要为后面所有面的保底留足预算
+            later_floor = sum(
+                _facet_floor(f, floors) for f in ordered_facets[index + 1:]
+            )
+            facet_cap = min(
+                _RESERVED_QUOTA if facet in _RESERVED_FACETS else _FACET_MAX,
+                budget - len(out) - later_floor,
+            )
+            if facet_cap <= 0:
+                continue
+            facet_count = 0
+            for rel in FACET_RELATIONS.get(facet, ()):
+                if _expired(deadline_at):
+                    return out[:budget]
+                if facet_count >= facet_cap:
+                    break
+                out_key = (label, rel)
+                if out_key in HOP_OUT:
+                    cypher, direction = HOP_OUT[out_key], "out"
+                    predicate = RELATION_PREDICATES[rel][1]
+                elif (label, rel) in HOP_IN:
+                    cypher, direction = HOP_IN[(label, rel)], "in"
+                    predicate = RELATION_PREDICATES[rel][2]
+                else:
+                    continue
+                rows = self._client.query(
+                    cypher, {"name": name, "limit": min(12, budget)}
+                )
+                for row in rows or []:
+                    value = _clean_content(_row_value(row))
+                    if not value:
+                        continue
+                    if direction == "in":
+                        edge_values.append(value)
+                    item = self._subgraph_evidence(
+                        root=name, anchor=name, relation=rel, value=value,
+                        hop=1, facet=facet, direction=direction,
+                        predicate=predicate, path=(name,), seen=seen, score=1.0,
+                    )
+                    if item is not None:
+                        out.append(item)
+                        facet_count += 1
+                    if len(out) >= budget or facet_count >= facet_cap:
+                        break
+                if len(out) >= budget:
+                    return out[:budget]
+
+        # 3) 二跳：药品/食品/检查 → 关联疾病 → 疾病画像
+        if hop_limit >= 2 and label in ("Drug", "Food", "Check") and edge_values:
+            out.extend(
+                self._disease_profile(
+                    list(dict.fromkeys(edge_values))[:3], wanted, root=name,
+                    deadline_at=deadline_at, budget=budget - len(out), seen=seen,
+                )
+            )
+        return out[:budget]
+
+    def _ranked_disease_evidence(
+        self,
+        symptom_names: Sequence[str],
+        wanted: tuple[str, ...],
+        hop_limit: int,
+        deadline_at: float,
+        *,
+        budget: int,
+        seen: set[tuple[str, str, str]],
+    ) -> list[Evidence]:
+        """症状 → 疾病：候选聚合 → 先验预筛 → 条目完整度 → 全权重排序 → 画像。"""
+        if _expired(deadline_at) or budget <= 0:
+            return []
+        rows = self._client.query(
+            CANDIDATE_CYPHER,
+            {"names": list(dict.fromkeys(symptom_names)), "limit": _CANDIDATE_LIMIT},
+        )
+        candidates = [
+            Candidate(str(row.get("disease")), int(row.get("hit") or 1))
+            for row in rows or []
+            if isinstance(row, Mapping) and row.get("disease")
+        ]
+        if not candidates:
+            return []
+
+        preselected = preselect(candidates, COMMON_DISEASE_PRIOR, _PRESELECT_LIMIT)
+        coverage: dict[str, int] = {}
+        if not _expired(deadline_at):
+            for row in self._client.query(
+                COVERAGE_CYPHER, {"names": [c.disease for c in preselected]}
+            ) or []:
+                name = row.get("disease") if isinstance(row, Mapping) else None
+                if name:
+                    coverage[str(name)] = int(row.get("coverage") or 0)
+
+        ranked = rank_candidates(
+            preselected, coverage=coverage, prior=COMMON_DISEASE_PRIOR,
+            top_n=_PROFILE_TOP_N,
+        )
+        root = symptom_names[0]
+        out: list[Evidence] = []
+        for disease in ranked:
+            if len(out) >= budget or _expired(deadline_at):
+                break
+            item = self._subgraph_evidence(
+                root=root, anchor=root, relation="has_symptom", value=disease,
+                hop=1, facet="symptoms", direction="in",
+                predicate=RELATION_PREDICATES["has_symptom"][2],
+                path=(root,), seen=seen, score=1.0,
+            )
+            if item is not None:
+                out.append(item)
+
+        if hop_limit >= 2 and ranked and "symptoms" in wanted:
+            out.extend(
+                self._disease_profile(
+                    ranked, wanted, root=root, deadline_at=deadline_at,
+                    budget=max(0, budget - len(out)), seen=seen,
+                )
+            )
+        return out[:budget]
+
+    def _disease_profile(
+        self,
+        diseases: Sequence[str],
+        wanted: tuple[str, ...],
+        *,
+        root: str,
+        deadline_at: float,
+        budget: int,
+        seen: set[tuple[str, str, str]],
+    ) -> list[Evidence]:
+        """二跳：批量取 Top 疾病的属性与关系列表（每病每关系封顶）。"""
+        names = [d for d in dict.fromkeys(diseases) if d][: _PROFILE_TOP_N]
+        if not names or budget <= 0:
+            return []
+        out: list[Evidence] = []
+
+        # 属性（definition/cause/prevention/treatment/susceptible）
+        wanted_props = tuple(
+            dict.fromkeys(
+                prop
+                for facet in wanted
+                for prop in FACET_PROPERTIES.get(facet, ())
+            )
+        )
+        if wanted_props and not _expired(deadline_at):
+            for row in self._client.query(PROFILE_CYPHER, {"names": names}) or []:
+                disease = row.get("disease") if isinstance(row, Mapping) else None
+                if not disease:
+                    continue
+                for prop in wanted_props:
+                    value = _clean_content(row.get(prop))
+                    if not value:
+                        continue
+                    item = self._subgraph_evidence(
+                        root=root, anchor=str(disease), relation=prop, value=value,
+                        hop=2, facet=facet_of_property(prop), direction="property",
+                        predicate=PROPERTY_PREDICATES.get(prop, prop),
+                        path=(root, str(disease)), seen=seen, score=0.9,
+                    )
+                    if item is not None:
+                        out.append(item)
+
+        # 关系列表（症状/药品/食物/检查）
+        wanted_rels = tuple(
+            dict.fromkeys(
+                rel
+                for facet in wanted
+                for rel in FACET_RELATIONS.get(facet, ())
+                if rel in RELATION_LIST_CYPHER
+            )
+        )
+        for rel in wanted_rels:
+            if _expired(deadline_at) or len(out) >= budget:
+                break
+            cypher = RELATION_LIST_CYPHER[rel]
+            facet = facet_of_relation(rel)
+            rows = self._client.query(
+                cypher, {"names": names, "cap": _RELATION_CAP}
+            )
+            for row in rows or []:
+                disease = row.get("disease") if isinstance(row, Mapping) else None
+                if not disease:
+                    continue
+                for value in (row.get("items") or [])[:_RELATION_CAP]:
+                    cleaned = _clean_content(value)
+                    if not cleaned:
+                        continue
+                    item = self._subgraph_evidence(
+                        root=root, anchor=str(disease), relation=rel, value=cleaned,
+                        hop=2, facet=facet, direction="out",
+                        predicate=RELATION_PREDICATES[rel][1],
+                        path=(root, str(disease)), seen=seen, score=0.8,
+                    )
+                    if item is not None:
+                        out.append(item)
+                    if len(out) >= budget:
+                        break
+        return out[:budget]
+
+    @staticmethod
+    def _subgraph_evidence(
+        *,
+        root: str,
+        anchor: str,
+        relation: str,
+        value: str,
+        hop: int,
+        facet: str,
+        direction: str,
+        predicate: str,
+        path: Sequence[str],
+        seen: set[tuple[str, str, str]],
+        score: float,
+    ) -> Evidence | None:
+        key = (anchor, relation, value)
+        if key in seen:
+            return None
+        seen.add(key)
+        # 主语用根实体，宾语是值：让模型读到可成句的事实，而不是裸词条
+        subject = root if hop == 1 else anchor
+        return Evidence(
+            content=f"{subject} {predicate} {value}",
+            source_type=SourceType.KNOWLEDGE_GRAPH,
+            source_name="知识图谱/子图",
+            locator=relation,
+            score=float(score),
+            metadata={
+                # 跨模块契约键：指向性判定依赖它，必须是根实体
+                "entity": root,
+                "anchor": anchor,
+                "relation": relation,
+                "direction": direction,
+                "hop": hop,
+                "facet": facet,
+                "path": list(path),
+            },
+        )
 
     def _resolve_original_name(self, label: str, normalized_name: str) -> str | None:
         """用白名单标签常量反查图谱原始名称；反查失败不影响主流程（返回无依据）。"""

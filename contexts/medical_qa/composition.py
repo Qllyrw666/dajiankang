@@ -15,6 +15,7 @@ from typing import Any
 from config.logging_config import get_logger
 from config.settings import Settings, get_settings
 
+from contexts.medical_qa.application.answer_generator import PROMPT_VERSION
 from contexts.medical_qa.application.graph import QAService
 from contexts.medical_qa.application.state import QADependencies
 from contexts.medical_qa.domain.ports import (
@@ -26,8 +27,10 @@ from contexts.medical_qa.domain.ports import (
     ReliabilityCheckerPort,
 )
 from contexts.medical_qa.fallback.chain import FallbackChain
+from contexts.medical_qa.infrastructure.conversation_memory import SqliteConversationMemory
 from contexts.medical_qa.infrastructure.document_store import DocumentStore
 from contexts.medical_qa.infrastructure.entity_resolver import GraphEntityResolver
+from contexts.medical_qa.infrastructure.errors import ConfigurationError
 from contexts.medical_qa.infrastructure.kb_manifest import DEFAULT_MANIFEST_PATH, load_manifest
 from contexts.medical_qa.infrastructure.knowledge_graph import Neo4jKnowledgeGraphAdapter
 from contexts.medical_qa.infrastructure.llm import OpenAILlmAdapter
@@ -61,23 +64,56 @@ def build_dependencies(
     cfg = settings or get_settings()
     ov = dict(overrides or {})
 
+    # 真实构造的适配器登记到依赖集合，由 ``QAService.close()`` 统一释放；
+    # 注入的替身（overrides）所有权归调用方，组合根不代为关闭。
+    owned: list[Any] = []
+
     def pick(name: str, factory) -> Any:
-        return ov[name] if name in ov else factory()
+        if name in ov:
+            return ov[name]
+        adapter = factory()
+        if callable(getattr(adapter, "close", None)):
+            owned.append(adapter)
+        return adapter
 
     llm: LlmPort = pick("llm", lambda: OpenAILlmAdapter(settings=cfg))
 
     # 图谱适配器与实体解析器**共用一个只读客户端**：一套驱动 / 一条连接池 /
     # 一次路由表拉取；也让 ``settings``（URI / 口令）对实体解析真正生效
     # （``GraphEntityResolver`` 自身不接受 settings，过去只能读全局配置）。
-    # 所有权：归组合根（此处局部变量）持有，两个使用方都不得 close——
-    # kg 因注入 ``client`` 而 ``_owns_client=False``，GraphEntityResolver 无 close 路径，
-    # 与"进程退出即释放"的既有行为一致。
+    # 所有权：归组合根持有并登记释放，两个使用方都不得 close——
+    # kg 因注入 ``client`` 而 ``_owns_client=False``，GraphEntityResolver 无 close 路径。
     shared_kg_client: Neo4jReadOnlyClient | None = None
     if "kg" not in ov or "entity_hints" not in ov:
         shared_kg_client = Neo4jReadOnlyClient(settings=cfg)
+        owned.append(shared_kg_client)
 
-    return QADependencies(
-        kg=pick("kg", lambda: Neo4jKnowledgeGraphAdapter(client=shared_kg_client, settings=cfg)),
+    kg_adapter = pick(
+        "kg", lambda: Neo4jKnowledgeGraphAdapter(client=shared_kg_client, settings=cfg)
+    )
+    # 子图能力 = 端口是否注入（不设布尔开关，避免"配置开了但组合根漏透传"）。
+    # 同一个适配器对象同时实现 KnowledgeGraphPort 与 SubgraphKnowledgePort。
+    kg_subgraph = None
+    if cfg.enable_subgraph and "kg" not in ov:
+        kg_subgraph = kg_adapter
+
+    # P0 会话记忆：能力 = 端口是否注入。
+    # 未启用（默认）且未注入替身 → None：recall/rewrite/remember 全部空转，
+    # 缓存键、响应体、单轮耗时都与改动前逐字节一致。
+    memory = None
+    if "memory" in ov:
+        memory = ov["memory"]  # 替身所有权归调用方，组合根不代为关闭
+    elif cfg.enable_conversation_memory:
+        memory = SqliteConversationMemory(
+            cfg.memory_db_path,
+            max_turns=cfg.memory_max_turns,
+            max_sessions=cfg.memory_max_sessions,
+            ttl_seconds=cfg.memory_ttl_seconds,
+        )
+        owned.append(memory)
+
+    deps = QADependencies(
+        kg=kg_adapter,
         documents=pick("documents", lambda: DocumentStore(settings=cfg)),
         llm=llm,
         # 分层缓存：L1 进程内（零网络往返，Redis 不可用时重复问题仍能命中）
@@ -106,10 +142,24 @@ def build_dependencies(
         health_disclaimer=cfg.health_disclaimer,
         insufficient_notice=cfg.insufficient_evidence_notice,
         llm_confidence_threshold=ov.get("llm_confidence_threshold", 0.7),
-        kg_limit=ov.get("kg_limit", 10),
+        kg_limit=ov.get("kg_limit", cfg.kg_limit),
         document_top_k=cfg.retrieval_top_k,
         health_ping_timeout_seconds=cfg.health_ping_timeout_seconds,
+        kg_subgraph=kg_subgraph,
+        documents_multi=None,
+        answer_pipeline_version=ov.get("answer_pipeline_version", PROMPT_VERSION),
+        retrieval_budget_seconds=cfg.retrieval_budget_seconds,
+        subgraph_limit=cfg.subgraph_limit,
+        document_multi_top_k=cfg.retrieval_top_k,
+        memory=memory,
+        memory_prompt_turns=cfg.memory_prompt_turns,
+        memory_prompt_char_budget=cfg.memory_prompt_char_budget,
+        resources=owned,
     )
+    # 生产环境漏注入增强能力属于配置事故，启动即失败（而不是静默降级）
+    if cfg.app_env == "prod" and cfg.enable_subgraph and deps.kg_subgraph is None:
+        raise ConfigurationError("生产环境要求启用子图召回，但组合根未注入 SubgraphKnowledgePort")
+    return deps
 
 
 def build_service(

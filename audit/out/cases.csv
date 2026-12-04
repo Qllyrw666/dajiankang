@@ -1,0 +1,110 @@
+﻿id,category,question,expected_subject,expected_subject_type,expected_info,expected_source,data_basis,rule_query_type,notes
+A01,A,感冒有哪些症状？,感冒,Disease,关系 has_symptom,kg,图谱 Disease(感冒) -[:has_symptom]-> 9 条；样例：咽痛、头痛、咽喉干燥及灼热感,disease_symptoms,标准问法
+A02,A,感冒了一般哪里不舒服？,感冒,Disease,关系 has_symptom,kg,图谱 Disease(感冒) -[:has_symptom]-> 9 条；样例：咽痛、头痛、咽喉干燥及灼热感,disease_desc,口语问法
+A03,A,感冒会引起哪些并发症？,感冒,Disease,关系 acompany_with,kg,图谱 Disease(感冒) -[:acompany_with]-> 1 条；样例：支气管炎,disease_complication,标准问法
+A04,A,感冒时间长了会并发别的病吗？,感冒,Disease,关系 acompany_with,kg,图谱 Disease(感冒) -[:acompany_with]-> 1 条；样例：支气管炎,disease_complication,口语问法
+A05,A,感冒常用药有哪些？,感冒,Disease,关系 command_drug,kg,图谱 Disease(感冒) -[:command_drug]-> 2 条；样例：感冒灵颗粒、利巴韦林颗粒,disease_drugs,标准问法
+A06,A,感冒了该吃什么药？,感冒,Disease,关系 command_drug,kg,图谱 Disease(感冒) -[:command_drug]-> 2 条；样例：感冒灵颗粒、利巴韦林颗粒,disease_drugs,口语问法
+A07,A,感冒推荐用什么药？,感冒,Disease,关系 recommand_drug,kg,图谱 Disease(感冒) -[:recommand_drug]-> 20 条；样例：银芩胶囊、风油精、穿心莲片,disease_drugs,标准问法
+A08,A,感冒有什么药可以吃？,感冒,Disease,关系 recommand_drug,kg,图谱 Disease(感冒) -[:recommand_drug]-> 20 条；样例：银芩胶囊、风油精、穿心莲片,disease_drugs,口语问法
+A09,A,感冒适合吃哪些食物？,感冒,Disease,关系 do_eat,kg,图谱 Disease(感冒) -[:do_eat]-> 4 条；样例：芝麻、鹌鹑蛋、南瓜子仁,disease_recommended_food,标准问法
+A10,A,感冒吃什么好？,感冒,Disease,关系 do_eat,kg,图谱 Disease(感冒) -[:do_eat]-> 4 条；样例：芝麻、鹌鹑蛋、南瓜子仁,disease_recommended_food,口语问法
+A11,A,感冒推荐吃哪些食物？,感冒,Disease,关系 recommand_eat,kg,图谱 Disease(感冒) -[:recommand_eat]-> 8 条；样例：赤小豆粥、葱蒜粥、香椿芽粥,disease_recommended_food,标准问法
+A12,A,感冒可以推荐吃点什么？,感冒,Disease,关系 recommand_eat,kg,图谱 Disease(感冒) -[:recommand_eat]-> 8 条；样例：赤小豆粥、葱蒜粥、香椿芽粥,disease_recommended_food,口语问法
+A13,A,感冒不能吃哪些食物？,感冒,Disease,关系 no_eat,kg,图谱 Disease(感冒) -[:no_eat]-> 4 条；样例：咸鱼、白扁豆、油条,disease_avoid_food,标准问法
+A14,A,感冒了要忌口吗？,感冒,Disease,关系 no_eat,kg,图谱 Disease(感冒) -[:no_eat]-> 4 条；样例：咸鱼、白扁豆、油条,disease_avoid_food,口语问法
+A15,A,感冒需要做哪些检查？,感冒,Disease,关系 need_check,kg,图谱 Disease(感冒) -[:need_check]-> 5 条；样例：肺和胸膜听诊、尿常规、血常规,disease_exams,标准问法
+A16,A,感冒了去医院查什么？,感冒,Disease,关系 need_check,kg,图谱 Disease(感冒) -[:need_check]-> 5 条；样例：肺和胸膜听诊、尿常规、血常规,disease_exams,口语问法
+A17,A,感冒应该挂什么科室？,感冒,Disease,关系 belongs_to,kg,图谱 Disease(感冒) -[:belongs_to]-> 1 条；样例：呼吸内科,disease_desc,标准问法
+A18,A,感冒去医院看哪个科？,感冒,Disease,关系 belongs_to,kg,图谱 Disease(感冒) -[:belongs_to]-> 1 条；样例：呼吸内科,disease_desc,口语问法
+A19,A,盐酸舍曲林片是哪个厂家生产的？,盐酸舍曲林片,Drug,关系 drugs_of,kg,图谱 Drug(盐酸舍曲林片) -[:drugs_of]-> 1 条；样例：盐酸舍曲林片,drug_diseases,标准问法
+A20,A,盐酸舍曲林片哪个药厂出的？,盐酸舍曲林片,Drug,关系 drugs_of,kg,图谱 Drug(盐酸舍曲林片) -[:drugs_of]-> 1 条；样例：盐酸舍曲林片,drug_diseases,口语问法
+B01,B,感冒是什么病？,感冒,Disease,属性 desc,kg,图谱 Disease(感冒).desc 长度 285；样例：感冒，总体上分为普通感冒和流行性感冒，在这里先讨论普通感冒。普通感冒，祖国医学称,symptom_diseases,
+B02,B,介绍一下糖尿病。,糖尿病,Disease,属性 desc,kg,图谱 Disease(糖尿病).desc 长度 423；样例：糖尿病是一种比较常见的内分泌代谢性疾病。该病发病原因主要是由于胰岛素分泌不足，以,disease_desc,
+B03,B,感冒是怎么引起的？,感冒,Disease,属性 cause,kg,图谱 Disease(感冒).cause 长度 328；样例：感冒有70%-80%由病毒引起，主要有流感病毒(甲，乙，丙)，副流感病毒，呼吸道,disease_cause,
+B04,B,糖尿病的病因是什么？,糖尿病,Disease,属性 cause,kg,图谱 Disease(糖尿病).cause 长度 279；样例：Ⅰ型或Ⅱ型糖尿病均存在明显的遗传异质性。糖尿病存在家族发病倾向，1/4～1/2患,disease_cause,
+B05,B,感冒怎么预防？,感冒,Disease,属性 prevent,kg,图谱 Disease(感冒).prevent 长度 455；样例：本病全年皆可发病，冬春季节多发，可通过含有病毒的飞沫或被污染的用具传播，多数为散,disease_prevention,
+B06,B,高血压如何避免加重？,高血压,Disease,属性 prevent,kg,"图谱 Disease(高血压).prevent 长度 2435；样例：高血压病的日常预防
+一、合理膳食
+1、饮食对于高血压的重要性：民以食为天，合理的",disease_prevention,
+B07,B,感冒怎么治疗？,感冒,Disease,属性 cure_way,kg,"图谱 Disease(感冒).cure_way 长度 19；样例：[对症治疗, 中医治疗, 支持性治疗]",disease_treatment,
+B08,B,肺炎的治疗方法有哪些？,肺炎,Disease,属性 cure_way,kg,"图谱 Disease(肺炎).cure_way 长度 13；样例：[药物治疗, 支持性治疗]",disease_treatment,
+B09,B,感冒的治疗周期多久？,感冒,Disease,属性 cure_lasttime,kg,图谱 Disease(感冒).cure_lasttime 长度 5；样例：7-14天,disease_treatment_period,
+B10,B,肺炎要治多久？,肺炎,Disease,属性 cure_lasttime,kg,图谱 Disease(肺炎).cure_lasttime 长度 5；样例：7-10天,disease_treatment_period,
+B11,B,感冒能治好吗？,感冒,Disease,属性 cure_prob,kg,图谱 Disease(感冒).cure_prob 长度 3；样例：97%,disease_cure,
+B12,B,高血压的治愈率是多少？,高血压,Disease,属性 cure_prob,kg,图谱 Disease(高血压).cure_prob 长度 14；样例：0.0001%(终身性疾病),disease_cure,
+B13,B,感冒哪些人容易得？,感冒,Disease,属性 easy_get,kg,图谱 Disease(感冒).easy_get 长度 5；样例：无特定人群,disease_susceptible,
+B14,B,糖尿病的高发人群是哪些？,糖尿病,Disease,属性 easy_get,kg,图谱 Disease(糖尿病).easy_get 长度 14；样例：肥胖人群，有糖尿病家族史人群,disease_susceptible,
+C01,C,肺炎有哪些症状？,肺炎,Disease,disease_symptoms,kg,图谱 Disease(肺炎) -[:has_symptom]-> 10 条；样例：咳痰、呼吸困难、持续性发热,disease_symptoms,
+C02,C,胃炎怎么预防？,胃炎,Disease,disease_prevention,kg,"图谱 Disease(胃炎).prevent 长度 1289；样例：胃炎的日常预防
+1、远离化学刺激
+如口服某些药物如水杨酸盐类、利血平及肾上腺皮质",disease_prevention,
+C03,C,冠心病会引起哪些并发症？,冠心病,Disease,disease_complication,kg,图谱 Disease(冠心病) -[:acompany_with]-> 2 条；样例：二尖瓣关闭不全、猝死,disease_complication,
+C04,C,咽炎需要做哪些检查？,咽炎,Disease,disease_exams,kg,图谱 Disease(咽炎) -[:need_check]-> 4 条；样例：耳鼻咽喉CT检查、前鼻镜检查、血常规,disease_exams,
+C05,C,发烧可能是什么病？,发烧,Symptom,symptom_diseases,kg,图谱 反向 Disease-[:has_symptom]->Symptom(发烧) 共 178 个疾病；样例：大叶性肺炎、感冒、特发性阻塞性细支气管炎伴机化性肺炎,symptom_diseases,
+C06,C,咽痛提示哪些疾病？,咽痛,Symptom,symptom_diseases,kg,图谱 反向 Disease-[:has_symptom]->Symptom(咽痛) 共 104 个疾病；样例：感冒、流行性感冒、小儿流行性感冒,symptom_diseases,
+C07,C,恶心是什么病引起的？,恶心,Symptom,symptom_diseases,kg,图谱 反向 Disease-[:has_symptom]->Symptom(恶心) 共 969 个疾病；样例：苯中毒、大楼病综合征、二硫化碳中毒,symptom_diseases,
+C08,C,乏力可能是什么疾病？,乏力,Symptom,symptom_diseases,kg,图谱 反向 Disease-[:has_symptom]->Symptom(乏力) 共 776 个疾病；样例：肺泡蛋白质沉积症、单纯性肺嗜酸粒细胞浸润症、肺-胸膜阿米巴病,symptom_diseases,
+C09,C,感冒灵颗粒主治什么病？,感冒灵颗粒,Drug,drug_diseases,kg,图谱 Disease -[:command_drug]-> Drug(感冒灵颗粒) 2 条；样例：感冒、上呼吸道感染,drug_diseases,
+C10,C,阿奇霉素片主要治疗哪些疾病？,阿奇霉素片,Drug,drug_diseases,kg,图谱 Disease -[:command_drug]-> Drug(阿奇霉素片) 162 条；样例：大叶性肺炎、肺曲菌病、放射性肺炎,drug_diseases,
+C11,C,盐酸二甲双胍片主治什么？,盐酸二甲双胍片,Drug,drug_diseases,kg,图谱 Disease -[:command_drug]-> Drug(盐酸二甲双胍片) 13 条；样例：糖尿病乳酸性酸中毒、糖尿病所致脊髓病、糖尿病心肌病,drug_diseases,
+C12,C,利巴韦林颗粒的适应症是什么？,利巴韦林颗粒,Drug,drug_diseases,kg,图谱 Disease -[:command_drug]-> Drug(利巴韦林颗粒) 5 条；样例：感冒、流行性感冒、上呼吸道感染,drug_diseases,
+C13,C,咸鱼哪些疾病不能吃？,咸鱼,Food,food_diseases_restricted,kg,图谱 Disease -[:no_eat]-> Food(咸鱼) 216 条；样例：感冒、后天性动静脉瘘、乙肝,food_diseases_restricted,
+C14,C,芝麻适合什么病人吃？,芝麻,Food,food_diseases_recommended,kg,图谱 Disease -[:do_eat]-> Food(芝麻) 1589 条；样例：肺栓塞、肺癌、感冒,symptom_diseases,
+C15,C,油条哪些人不能吃？,油条,Food,food_diseases_restricted,kg,图谱 Disease -[:no_eat]-> Food(油条) 79 条；样例：感冒、脑血栓、单纯性肥胖,food_diseases_restricted,
+C16,C,鸡蛋适合哪些人吃？,鸡蛋,Food,food_diseases_recommended,kg,图谱 Disease -[:do_eat]-> Food(鸡蛋) 2135 条；样例：苯中毒、喘息样支气管炎、肺曲菌病,food_diseases_recommended,
+C17,C,血常规用于诊断哪些疾病？,血常规,Check,exam_diseases,kg,图谱 Disease -[:need_check]-> Check(血常规) 2127 条；样例：苯中毒、大叶性肺炎、大楼病综合征,exam_diseases,
+C18,C,肺和胸膜听诊对应哪些疾病？,肺和胸膜听诊,Check,exam_diseases,kg,图谱 Disease -[:need_check]-> Check(肺和胸膜听诊) 43 条；样例：喘息样支气管炎、感冒、流行性感冒,exam_diseases,
+C19,C,尿常规检查结果提示什么？,尿常规,Check,exam_diseases,kg,图谱 Disease -[:need_check]-> Check(尿常规) 1315 条；样例：二硫化碳中毒、肺炎、镉中毒,exam_diseases,
+C20,C,白细胞计数（WBC）对应哪些疾病？,白细胞计数（WBC）,Check,exam_diseases,kg,图谱 Disease -[:need_check]-> Check(白细胞计数（WBC）) 59 条；样例：感冒、急性淋巴结炎、慢性淋巴结炎,exam_diseases,
+D01,D,2型糖尿病治疗药物如何根据心肾事件风险选择？,BMJ基于心肾事件预防与体质量管理的2型糖尿病治,document,文献主题,doc,文献检索 top1=BMJ基于心肾事件预防与体质量管理的2型糖尿病治疗药物动态临床实践指南解读.pdf（第4页/块24）命中；前5来源：BMJ基于心肾事件预防与,disease_drugs,期望来源=BMJ基于心肾事件预防与体质量管理的2型糖尿病治疗药物动态临床实践指南解读.pdf；实际top1=BMJ基于心肾事件预防与体质量管理的2型糖尿病治疗药物动态临床实践指南解读.pdf 第4页/块24
+D02,D,RVG修饰的间充质干细胞外泌体对强迫症有什么治疗作用？,RVG修饰的间充质干细胞外泌体通过转变小胶质细胞,document,文献主题,doc,文献检索 top1=RVG修饰的间充质干细胞外泌体通过转变小胶质细胞极性治疗强迫症_NormalPdf.pdf（第1页/块0）命中；前5来源：RVG修饰的间充质干细胞,disease_desc,期望来源=RVG修饰的间充质干细胞外泌体通过转变小胶质细胞极性治疗强迫症_NormalPdf.pdf；实际top1=RVG修饰的间充质干细胞外泌体通过转变小胶质细胞极性治疗强迫症_NormalPdf.pdf 第1页/块0
+D03,D,一氧化氮在肾性高血压大鼠心肌肥厚中起什么作用？,一氧化氮在肾性高血压大鼠心肌肥厚中的作用_Nor,document,文献主题,doc,文献检索 top1=一氧化氮在肾性高血压大鼠心肌肥厚中的作用_NormalPdf.pdf（第1页/块0）命中；前5来源：一氧化氮在肾性高血压大鼠,symptom_diseases,期望来源=一氧化氮在肾性高血压大鼠心肌肥厚中的作用_NormalPdf.pdf；实际top1=一氧化氮在肾性高血压大鼠心肌肥厚中的作用_NormalPdf.pdf 第1页/块0
+D04,D,不同剂量生玉米淀粉对小鼠肠道黏膜屏障有什么影响？,不同剂量生玉米淀粉对小鼠肠道黏膜屏障功能的损伤及,document,文献主题,doc,文献检索 top1=不同剂量生玉米淀粉对小鼠肠道黏膜屏障功能的损伤及机制研究_NormalPdf.pdf（第1页/块0）命中；前5来源：不同剂量生玉米淀粉对小鼠,open_question,期望来源=不同剂量生玉米淀粉对小鼠肠道黏膜屏障功能的损伤及机制研究_NormalPdf.pdf；实际top1=不同剂量生玉米淀粉对小鼠肠道黏膜屏障功能的损伤及机制研究_NormalPdf.pdf 第1页/块0
+D05,D,H型高血压患者的睡眠质量受哪些因素影响？,中国H型高血压患者自述睡眠质量及其影响因素分析_,document,文献主题,doc,文献检索 top1=中国H型高血压患者自述睡眠质量及其影响因素分析_NormalPdf.pdf（第2页/块11）命中；前5来源：中国H型高血压患者自述睡,disease_desc,期望来源=中国H型高血压患者自述睡眠质量及其影响因素分析_NormalPdf.pdf；实际top1=中国H型高血压患者自述睡眠质量及其影响因素分析_NormalPdf.pdf 第2页/块11
+D06,D,肥胖儿童青少年的心血管代谢风险如何管理？,中国肥胖儿童青少年心血管代谢风险管理_基于202,document,文献主题,doc,文献检索 top1=中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf（第1页/块1）命中；前5来源：中国肥胖儿童青少年心血管,symptom_diseases,期望来源=中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf；实际top1=中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf 第1页/块1
+D07,D,依托咪酯列管后相关犯罪案件有什么特征？,依托咪酯列管后华南某地区51例相关犯罪案件的特征,document,文献主题,doc,文献检索 top1=依托咪酯列管后华南某地区51例相关犯罪案件的特征分析_NormalPdf.pdf（第1页/块0）命中；前5来源：依托咪酯列管后华南某地区,open_question,期望来源=依托咪酯列管后华南某地区51例相关犯罪案件的特征分析_NormalPdf.pdf；实际top1=依托咪酯列管后华南某地区51例相关犯罪案件的特征分析_NormalPdf.pdf 第1页/块0
+D08,D,冠心病合并2型糖尿病患者的冠状动脉造影有什么特点？,冠心病合并2型糖尿病患者的临床及冠状动脉造影特点,document,文献主题,doc,文献检索 top1=冠心病合并2型糖尿病患者的临床及冠状动脉造影特点_NormalPdf.pdf（第4页/块19）命中；前5来源：冠心病合并2型糖尿病患者,exam_diseases,期望来源=冠心病合并2型糖尿病患者的临床及冠状动脉造影特点_NormalPdf.pdf；实际top1=冠心病合并2型糖尿病患者的临床及冠状动脉造影特点_NormalPdf.pdf 第4页/块19
+D09,D,右美托咪定如何影响压力应激小鼠的乳腺肿瘤治疗效果？,右美托咪定通过抑制TLR-4NF-κB通路改善压,document,文献主题,doc,文献检索 top1=右美托咪定通过抑制TLR-4NF-κB通路改善压力应激小鼠的乳腺肿瘤治疗效果_NormalPdf.pdf（第9页/块40）命中；前5来源：右美托咪定通过抑制TLR,disease_desc,期望来源=右美托咪定通过抑制TLR-4NF-κB通路改善压力应激小鼠的乳腺肿瘤治疗效果_NormalPdf.pdf；实际top1=右美托咪定通过抑制TLR-4NF-κB通路改善压力应激小鼠的乳腺肿瘤治疗效果_NormalPdf.pdf 第9页/块40
+D10,D,围术期肌钙蛋白管理与老年结直肠肿瘤患者心脏事件有什么关系？,围术期肌钙蛋白管理对老年结直肠肿瘤患者心脏事件发,document,文献主题,doc,文献检索 top1=围术期肌钙蛋白管理对老年结直肠肿瘤患者心脏事件发生的关联_NormalPdf.pdf（第1页/块0）命中；前5来源：围术期肌钙蛋白管理对老年,exam_diseases,期望来源=围术期肌钙蛋白管理对老年结直肠肿瘤患者心脏事件发生的关联_NormalPdf.pdf；实际top1=围术期肌钙蛋白管理对老年结直肠肿瘤患者心脏事件发生的关联_NormalPdf.pdf 第1页/块0
+D11,D,实验诊断学的疾病主线课程体系如何重构？,基于检验医学思维培养的实验诊断学疾病主线课程体系,document,文献主题,doc,文献检索 top1=基于检验医学思维培养的实验诊断学疾病主线课程体系重构研.pdf（第1页/块0）命中；前5来源：基于检验医学思维培养的实,open_question,期望来源=基于检验医学思维培养的实验诊断学疾病主线课程体系重构研.pdf；实际top1=基于检验医学思维培养的实验诊断学疾病主线课程体系重构研.pdf 第1页/块0
+D12,D,尿酸升高与肾素-血管紧张素系统激活，对中青年非勺型高血压有什么影响？,尿酸与肾素-血管紧张素系统激活和中青年非勺型高血,document,文献主题,doc,文献检索 top1=一氧化氮在肾性高血压大鼠心肌肥厚中的作用_NormalPdf.pdf（第3页/块14）未命中期望来源；前5来源：一氧化氮在肾性高血压大鼠 | 糖尿病高血压者尿儿茶酚胺,disease_desc,期望来源=尿酸与肾素-血管紧张素系统激活和中青年非勺型高血压关系_NormalPdf.pdf；实际top1=一氧化氮在肾性高血压大鼠心肌肥厚中的作用_NormalPdf.pdf 第3页/块14
+D13,D,糖尿病住院病人的能量需要如何估算？,糖尿病住院病人的能量需要_NormalPdf.p,document,文献主题,doc,文献检索 top1=糖尿病住院病人的能量需要_NormalPdf.pdf（第1页/块0）命中；前5来源：糖尿病住院病人的能量需要,disease_desc,期望来源=糖尿病住院病人的能量需要_NormalPdf.pdf；实际top1=糖尿病住院病人的能量需要_NormalPdf.pdf 第1页/块0
+D14,D,糖尿病综合研究15年的主要结论是什么？,糖尿病综合研究15年（1979－1994年）_N,document,文献主题,doc,文献检索 top1=糖尿病综合研究15年（1979－1994年）_NormalPdf.pdf（第1页/块0）命中；前5来源：BMJ基于心肾事件预防与 | 糖尿病综合研究15年（1,disease_desc,期望来源=糖尿病综合研究15年（1979－1994年）_NormalPdf.pdf；实际top1=糖尿病综合研究15年（1979－1994年）_NormalPdf.pdf 第1页/块0
+D15,D,糖尿病高血压患者尿儿茶酚胺与动态血压有什么关系？,糖尿病高血压者尿儿茶酚胺与动态血压的关系_Nor,document,文献主题,doc,文献检索 top1=糖尿病高血压者尿儿茶酚胺与动态血压的关系_NormalPdf.pdf（第1页/块0）命中；前5来源：糖尿病高血压者尿儿茶酚胺,exam_diseases,期望来源=糖尿病高血压者尿儿茶酚胺与动态血压的关系_NormalPdf.pdf；实际top1=糖尿病高血压者尿儿茶酚胺与动态血压的关系_NormalPdf.pdf 第1页/块0
+D16,D,细胞粘附分子在增殖型糖尿病性视网膜病变中有什么意义？,细胞粘附分子在增殖型糖尿病性视网膜病变中的意义_,document,文献主题,doc,文献检索 top1=细胞粘附分子在增殖型糖尿病性视网膜病变中的意义_NormalPdf.pdf（第1页/块0）命中；前5来源：细胞粘附分子在增殖型糖尿,disease_desc,期望来源=细胞粘附分子在增殖型糖尿病性视网膜病变中的意义_NormalPdf.pdf；实际top1=细胞粘附分子在增殖型糖尿病性视网膜病变中的意义_NormalPdf.pdf 第1页/块0
+D17,D,肠道菌群与中晚期肝癌TACE联合靶免治疗的预后有什么关系？,肠道菌群和中晚期肝癌TACE联合靶免治疗预后相关,document,文献主题,doc,文献检索 top1=肠道菌群和中晚期肝癌TACE联合靶免治疗预后相关性_NormalPdf.pdf（第1页/块0）命中；前5来源：肠道菌群和中晚期肝癌TA,disease_desc,期望来源=肠道菌群和中晚期肝癌TACE联合靶免治疗预后相关性_NormalPdf.pdf；实际top1=肠道菌群和中晚期肝癌TACE联合靶免治疗预后相关性_NormalPdf.pdf 第1页/块0
+D18,D,肥大细胞激活如何促进酒精性心肌病的心肌重构？,肥大细胞激活促进酒精性心肌病的心肌重构_Norm,document,文献主题,doc,文献检索 top1=肥大细胞激活促进酒精性心肌病的心肌重构_NormalPdf.pdf（第7页/块33）命中；前5来源：肥大细胞激活促进酒精性心,disease_desc,期望来源=肥大细胞激活促进酒精性心肌病的心肌重构_NormalPdf.pdf；实际top1=肥大细胞激活促进酒精性心肌病的心肌重构_NormalPdf.pdf 第7页/块33
+D19,D,菌群-肠-脑轴在酒精性脑损伤中起什么作用？,菌群-肠-脑轴在酒精性脑损伤中的研究进展_Nor,document,文献主题,doc,文献检索 top1=菌群-肠-脑轴在酒精性脑损伤中的研究进展_NormalPdf.pdf（第2页/块9）命中；前5来源：菌群-肠-脑轴在酒精性脑,open_question,期望来源=菌群-肠-脑轴在酒精性脑损伤中的研究进展_NormalPdf.pdf；实际top1=菌群-肠-脑轴在酒精性脑损伤中的研究进展_NormalPdf.pdf 第2页/块9
+D20,D,降钙素基因相关肽在原发性高血压病情监测中有什么作用？,降钙素基因相关肽在原发性高血压病情监测中的作用_,document,文献主题,doc,文献检索 top1=降钙素基因相关肽在原发性高血压病情监测中的作用_NormalPdf.pdf（第1页/块0）命中；前5来源：降钙素基因相关肽在原发性,disease_desc,期望来源=降钙素基因相关肽在原发性高血压病情监测中的作用_NormalPdf.pdf；实际top1=降钙素基因相关肽在原发性高血压病情监测中的作用_NormalPdf.pdf 第1页/块0
+D21,D,非侵入性迷走神经刺激治疗脑卒中后上肢运动障碍效果如何？,非侵入性迷走神经刺激治疗脑卒中后上肢运动障碍的研,document,文献主题,doc,文献检索 top1=非侵入性迷走神经刺激治疗脑卒中后上肢运动障碍的研究进展_NormalPdf.pdf（第2页/块10）命中；前5来源：非侵入性迷走神经刺激治疗,disease_desc,期望来源=非侵入性迷走神经刺激治疗脑卒中后上肢运动障碍的研究进展_NormalPdf.pdf；实际top1=非侵入性迷走神经刺激治疗脑卒中后上肢运动障碍的研究进展_NormalPdf.pdf 第2页/块10
+D22,D,鞣花酸如何改善博来霉素诱导的肺损伤？,鞣花酸改善博来霉素诱导肺损伤的机制_Normal,document,文献主题,doc,文献检索 top1=鞣花酸改善博来霉素诱导肺损伤的机制_NormalPdf.pdf（第1页/块0）命中；前5来源：鞣花酸改善博来霉素诱导肺,disease_desc,期望来源=鞣花酸改善博来霉素诱导肺损伤的机制_NormalPdf.pdf；实际top1=鞣花酸改善博来霉素诱导肺损伤的机制_NormalPdf.pdf 第1页/块0
+D23,D,饮用水中七种微量元素与原发性高血压患病率有什么关系？,饮用水中七种微量元素与原发性高血压患病率关系的初,document,文献主题,doc,文献检索 top1=饮用水中七种微量元素与原发性高血压患病率关系的初步研究_NormalPdf.pdf（第1页/块0）命中；前5来源：饮用水中七种微量元素与原,disease_desc,期望来源=饮用水中七种微量元素与原发性高血压患病率关系的初步研究_NormalPdf.pdf；实际top1=饮用水中七种微量元素与原发性高血压患病率关系的初步研究_NormalPdf.pdf 第1页/块0
+D24,D,高血压合并糖尿病患者血浆可溶性NRP-1与SOD浓度有什么变化？,高血压及高血压合并糖尿病的患者血浆可溶性NRP-,document,文献主题,doc,文献检索 top1=高血压及高血压合并糖尿病的患者血浆可溶性NRP-1与SOD浓度的变化_NormalPdf (1).pdf（第1页/块0）命中；前5来源：高血压及高血压合并糖尿病,disease_desc,期望来源=高血压及高血压合并糖尿病的患者血浆可溶性NRP-1与SOD浓度的变化_NormalPdf (1).pdf；实际top1=高血压及高血压合并糖尿病的患者血浆可溶性NRP-1与SOD浓度的变化_NormalPdf (1).pdf 第1页/块0
+D25,D,麻醉药物与围术期管理如何影响肿瘤转归？,麻醉药物与围术期管理影响肿瘤转归：从机制到临床的,document,文献主题,doc,文献检索 top1=麻醉药物与围术期管理影响肿瘤转归：从机制到临床的探索_NormalPdf.pdf（第1页/块2）命中；前5来源：麻醉药物与围术期管理影响,disease_drugs,期望来源=麻醉药物与围术期管理影响肿瘤转归：从机制到临床的探索_NormalPdf.pdf；实际top1=麻醉药物与围术期管理影响肿瘤转归：从机制到临床的探索_NormalPdf.pdf 第1页/块2
+E01,E,高血压患者日常要注意什么？请结合资料详细分析。,高血压,Disease,双源（图谱事实+文献佐证）,both,图谱 Disease(高血压) -[:has_symptom]-> 9 条；样例：重压感、紧箍感...、颈部搏动、心脏主动脉瓣返流；文献检索 top1=降钙素基因相关肽在原发性高血压病情监测中的作用_NormalPdf.pdf（第1页/块5）命中；前5来源：中国H型高血压患者自述睡 | 降钙素基因相关肽在原发性 | 高血压及高血压合并糖尿病,disease_desc,文献 top1=降钙素基因相关肽在原发性高血压病情监测中的作用_NormalPdf.pdf
+E02,E,糖尿病合并高血压在用药上要注意什么？,糖尿病,Disease,双源（图谱事实+文献佐证）,both,图谱 Disease(糖尿病) -[:has_symptom]-> 10 条；样例：气阴两虚、烦渴多饮、血糖值升高；文献检索 top1=BMJ基于心肾事件预防与体质量管理的2型糖尿病治疗药物动态临床实践指南解读.pdf（第4页/块24）命中；前5来源：BMJ基于心肾事件预防与 | 高血压及高血压合并糖尿病,disease_desc,文献 top1=BMJ基于心肾事件预防与体质量管理的2型糖尿病治疗药物动态临床实践指南解读.pdf
+E03,E,体检发现脂肪肝需要治疗吗？综合看看相关资料。,脂肪肝,Disease,双源（图谱事实+文献佐证）,both,图谱 Disease(脂肪肝) -[:has_symptom]-> 9 条；样例：肝细胞脂肪性变、肝掌、脂质沉积症；文献检索 top1=中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf（第5页/块26）命中；前5来源：中国肥胖儿童青少年心血管 | 高血压及高血压合并糖尿病,disease_desc,文献 top1=中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf
+E04,E,冠心病合并2型糖尿病应该怎么管理？,冠心病,Disease,双源（图谱事实+文献佐证）,both,图谱 Disease(冠心病) -[:has_symptom]-> 10 条；样例：心律失常、心慌、慢性房颤；文献检索 top1=冠心病合并2型糖尿病患者的临床及冠状动脉造影特点_NormalPdf.pdf（第1页/块0）命中；前5来源：BMJ基于心肾事件预防与 | 冠心病合并2型糖尿病患者,disease_desc,文献 top1=冠心病合并2型糖尿病患者的临床及冠状动脉造影特点_NormalPdf.pdf
+E05,E,肺炎反复发作是什么原因？综合分析一下。,肺炎,Disease,双源（图谱事实+文献佐证）,both,图谱 Disease(肺炎) -[:has_symptom]-> 10 条；样例：咳痰、呼吸困难、持续性发热；文献检索 top1=鞣花酸改善博来霉素诱导肺损伤的机制_NormalPdf.pdf（第2页/块10）命中；前5来源：基于检验医学思维培养的实 | 糖尿病综合研究15年（1 | 降钙素基因相关肽在原发性 | 鞣花酸改善博来霉素诱导肺,disease_desc,文献 top1=鞣花酸改善博来霉素诱导肺损伤的机制_NormalPdf.pdf
+E06,E,原发性高血压的发病和哪些因素有关？请结合文献资料说明。,原发性高血压,Disease,双源（图谱事实+文献佐证）,both,图谱 Disease(原发性高血压) -[:has_symptom]-> 10 条；样例：颅内高压、健忘、多梦；文献检索 top1=降钙素基因相关肽在原发性高血压病情监测中的作用_NormalPdf.pdf（第1页/块5）命中；前5来源：糖尿病高血压者尿儿茶酚胺 | 降钙素基因相关肽在原发性 | 饮用水中七种微量元素与原 | 高血压及高血压合并糖尿病,disease_desc,文献 top1=降钙素基因相关肽在原发性高血压病情监测中的作用_NormalPdf.pdf
+E07,E,肝癌患者的肠道菌群会影响治疗预后吗？,肝癌,Disease,双源（图谱事实+文献佐证）,both,图谱 Disease(肝癌) -[:has_symptom]-> 9 条；样例：门体侧支循环、难治性腹水、腹水；文献检索 top1=肠道菌群和中晚期肝癌TACE联合靶免治疗预后相关性_NormalPdf.pdf（第11页/块43）命中；前5来源：肠道菌群和中晚期肝癌TA,disease_desc,文献 top1=肠道菌群和中晚期肝癌TACE联合靶免治疗预后相关性_NormalPdf.pdf
+E08,E,感冒反复发烧需要做哪些检查？,感冒,Disease,双源（图谱事实+文献佐证）,both,图谱 Disease(感冒) -[:has_symptom]-> 9 条；样例：咽痛、头痛、咽喉干燥及灼热感；文献检索 top1=中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf（第4页/块22）命中；前5来源：BMJ基于心肾事件预防与 | 不同剂量生玉米淀粉对小鼠 | 中国肥胖儿童青少年心血管 | 糖尿病住院病人的能量需要,disease_exams,文献 top1=中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf
+E09,E,糖尿病性视网膜病变和细胞粘附分子有关系吗？,糖尿病,Disease,双源（图谱事实+文献佐证）,both,图谱 Disease(糖尿病) -[:has_symptom]-> 10 条；样例：气阴两虚、烦渴多饮、血糖值升高；文献检索 top1=细胞粘附分子在增殖型糖尿病性视网膜病变中的意义_NormalPdf.pdf（第1页/块0）命中；前5来源：糖尿病综合研究15年（1 | 细胞粘附分子在增殖型糖尿,disease_desc,文献 top1=细胞粘附分子在增殖型糖尿病性视网膜病变中的意义_NormalPdf.pdf
+E10,E,发烧还伴有咳嗽，需要注意什么？查资料综合分析。,发烧,Symptom,双源（图谱事实+文献佐证）,both,图谱 Symptom(发烧) -[:has_symptom]-> 0 条；样例：（无）；文献检索 top1=冠心病合并2型糖尿病患者的临床及冠状动脉造影特点_NormalPdf.pdf（第5页/块24）命中；前5来源：中国肥胖儿童青少年心血管 | 冠心病合并2型糖尿病患者 | 基于检验医学思维培养的实,disease_desc,文献 top1=冠心病合并2型糖尿病患者的临床及冠状动脉造影特点_NormalPdf.pdf
+F01,F,最近发烧还咳嗽，吃什么药？,发烧,Symptom,开放式（多来源综合）,both,图谱 发烧=['Symptom'] 度数178；文献检索 top1=降钙素基因相关肽在原发性高血压病情监测中的作用_NormalPdf.pdf（第2页/块6）命中；前5来源：BMJ基于心肾事件预防与 | 中国肥胖儿童青少年心血管 | 基于检验医学思维培养的实 | 菌群-肠-脑轴在酒精性脑 | 降钙素基因相关肽在原发性,disease_drugs,文献 top1=降钙素基因相关肽在原发性高血压病情监测中的作用_NormalPdf.pdf
+F02,F,高血压平时要注意什么？,高血压,Disease,开放式（多来源综合）,both,图谱 高血压=['Disease'] 度数175；文献检索 top1=中国H型高血压患者自述睡眠质量及其影响因素分析_NormalPdf.pdf（第2页/块11）命中；前5来源：中国H型高血压患者自述睡 | 中国肥胖儿童青少年心血管 | 高血压及高血压合并糖尿病,disease_desc,文献 top1=中国H型高血压患者自述睡眠质量及其影响因素分析_NormalPdf.pdf
+F03,F,血糖高的人在饮食上应该怎么安排？,糖尿病,Disease,开放式（多来源综合）,both,图谱 糖尿病=['Disease'] 度数126；文献检索 top1=糖尿病住院病人的能量需要_NormalPdf.pdf（第1页/块1）命中；前5来源：中国H型高血压患者自述睡 | 中国肥胖儿童青少年心血管 | 糖尿病住院病人的能量需要 | 糖尿病综合研究15年（1 | 菌群-肠-脑轴在酒精性脑,exam_diseases,文献 top1=糖尿病住院病人的能量需要_NormalPdf.pdf
+F04,F,孩子发烧反反复复好几天了怎么办？,发烧,Symptom,开放式（多来源综合）,both,图谱 发烧=['Symptom'] 度数178；文献检索 top1=中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf（第2页/块13）命中；前5来源：中国H型高血压患者自述睡 | 中国肥胖儿童青少年心血管 | 肠道菌群和中晚期肝癌TA | 鞣花酸改善博来霉素诱导肺,symptom_diseases,文献 top1=中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf
+F05,F,体检发现脂肪肝，平时生活上要注意什么？,脂肪肝,Disease,开放式（多来源综合）,both,图谱 脂肪肝=['Disease'] 度数71；文献检索 top1=中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf（第4页/块22）命中；前5来源：中国H型高血压患者自述睡 | 中国肥胖儿童青少年心血管,disease_desc,文献 top1=中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf
+F06,F,家里老人有冠心病，日常照护要注意哪些方面？,冠心病,Disease,开放式（多来源综合）,both,图谱 冠心病=['Disease'] 度数77；文献检索 top1=冠心病合并2型糖尿病患者的临床及冠状动脉造影特点_NormalPdf.pdf（第2页/块7）命中；前5来源：冠心病合并2型糖尿病患者,disease_desc,文献 top1=冠心病合并2型糖尿病患者的临床及冠状动脉造影特点_NormalPdf.pdf
+F07,F,胃炎老是反酸，吃点什么能缓解？,胃炎,Disease,开放式（多来源综合）,both,图谱 胃炎=['Disease'] 度数60；文献检索 top1=菌群-肠-脑轴在酒精性脑损伤中的研究进展_NormalPdf.pdf（第4页/块21）命中；前5来源：中国H型高血压患者自述睡 | 右美托咪定通过抑制TLR | 菌群-肠-脑轴在酒精性脑,disease_desc,文献 top1=菌群-肠-脑轴在酒精性脑损伤中的研究进展_NormalPdf.pdf
+F08,F,感冒一直不好，会不会是别的问题？,感冒,Disease,开放式（多来源综合）,both,图谱 感冒=['Disease'] 度数56；文献检索 top1=中国H型高血压患者自述睡眠质量及其影响因素分析_NormalPdf.pdf（第10页/块49）命中；前5来源：中国H型高血压患者自述睡 | 菌群-肠-脑轴在酒精性脑,disease_desc,文献 top1=中国H型高血压患者自述睡眠质量及其影响因素分析_NormalPdf.pdf
+F09,F,糖尿病的人能不能吃水果？,糖尿病,Disease,开放式（多来源综合）,both,图谱 糖尿病=['Disease'] 度数126；文献检索 top1=冠心病合并2型糖尿病患者的临床及冠状动脉造影特点_NormalPdf.pdf（第1页/块0）命中；前5来源：BMJ基于心肾事件预防与 | 冠心病合并2型糖尿病患者 | 糖尿病综合研究15年（1,disease_avoid_food,文献 top1=冠心病合并2型糖尿病患者的临床及冠状动脉造影特点_NormalPdf.pdf
+F10,F,孩子有点胖，怎么控制体重比较安全？,肥胖,Symptom,开放式（多来源综合）,both,图谱 肥胖=['Symptom'] 度数4；文献检索 top1=中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf（第3页/块15）命中；前5来源：中国肥胖儿童青少年心血管 | 糖尿病住院病人的能量需要,open_question,文献 top1=中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf
+G1,G,量子纠缠综合征有哪些症状？,,unknown,图谱与文献都不存在的实体,none,图谱无该名称；文献无对应主题,disease_symptoms,no_result / 不编造
+G2,G,发烧吃什么药？,,unknown,跨类型：症状主体 + 用药问题,none,图谱 Symptom(发烧) 入度 178；Disease(感冒)-[:command_drug]->2 条；跨类型短路预期,disease_drugs,kg.query 调用 0 次，子图/文献仍出证据
+G3,G,,,unknown,空问题,none,低于最小长度 / 超过 max_question_length=200,rejected,rejected（不进入检索）
+G4,G,感冒有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状？,,unknown,超长问题（>200 字）,none,低于最小长度 / 超过 max_question_length=200,rejected,rejected（不进入检索）
+G5,G,迷走神经刺激对脑卒中后上肢运动障碍有帮助吗？,,unknown,只有文献、图谱无脑卒中节点,none,图谱无『脑卒中』『酒精性脑损伤』节点；文献有迷走神经刺激论文（81 chunk）,disease_desc,medical_document 命中
+G6,G,湄公血吸虫病有哪些症状？,,unknown,只有图谱、文献无该病,none,图谱 Disease(湄公血吸虫病) 存在；25 篇文献主题均不含该病,disease_symptoms,knowledge_graph 命中

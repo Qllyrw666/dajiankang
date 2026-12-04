@@ -20,6 +20,7 @@ infrastructure 适配器、不 import fastapi / langgraph / 数据库驱动。
 
 from __future__ import annotations
 
+import unicodedata
 from enum import Enum
 from typing import Any
 
@@ -108,12 +109,22 @@ class ErrorResponse(BaseModel):
     request_id: str
 
 
+#: 会话 id 白名单：只允许 ASCII 字母数字 + ``_``/``-``，8~64 位。
+#: 收紧字符集有三个好处：响应头 latin-1 安全、SQL 参数无注入面、日志不会出现控制字符。
+SESSION_ID_PATTERN = r"^[A-Za-z0-9_-]{8,64}$"
+
+
 class AskRequest(BaseModel):
-    """POST /api/v1/ask 请求体（14.13.1：问题内容）。"""
+    """POST /api/v1/ask 请求体（14.13.1：问题内容）。
+
+    ``session_id`` 为**可选**字段（P0 多轮会话）：不传 = 现有单轮行为；
+    记忆未启用时即使传了也按单轮处理（不读不写、不回显）。
+    """
 
     model_config = ConfigDict(extra="forbid")
 
     question: str = Field(..., min_length=1, max_length=MAX_QUESTION_LENGTH)
+    session_id: str | None = Field(default=None, pattern=SESSION_ID_PATTERN)
 
     @field_validator("question")
     @classmethod
@@ -122,6 +133,12 @@ class AskRequest(BaseModel):
         text = value.strip()
         if not text:
             raise ValueError("问题内容不能为空")
+        # N-2：长度口径与领域层一致——按 NFKC 后的长度判定上限。
+        # 否则「200 个 ㍿」会在领域层膨胀成 800 字，被兜底成 400 QUERY_REJECTED
+        # （文案「不被允许的操作请求」）而不是可归因的 INVALID_REQUEST。
+        # 只校验、不改写文本：返回仍是 strip 后的原文，避免改变缓存键与用户可见内容。
+        if len(unicodedata.normalize("NFKC", text)) > MAX_QUESTION_LENGTH:
+            raise ValueError("问题内容过长")
         return text
 
 
@@ -148,6 +165,14 @@ class AskResponse(BaseModel):
     def from_answer(cls, answer: Answer, request_id: str) -> "AskResponse":
         payload: dict[str, Any] = answer.to_public_dict()
         return cls(**payload, request_id=request_id)
+
+
+class SessionResponse(BaseModel):
+    """POST /api/v1/sessions 响应：服务端生成的会话 id（满足同一白名单）。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    session_id: str
 
 
 class HealthResponse(BaseModel):

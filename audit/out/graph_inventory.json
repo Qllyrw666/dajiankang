@@ -1,0 +1,4271 @@
+{
+  "started_at": "2026-12-03T16:58:04",
+  "database": "ai0923",
+  "zero_state_before": {
+    "node_count": 44112,
+    "relationship_count": 274066,
+    "label_count": 7,
+    "labels": [
+      "Check",
+      "Department",
+      "Disease",
+      "Drug",
+      "Food",
+      "Producer",
+      "Symptom"
+    ]
+  },
+  "labels": {
+    "distinct_label_sets": [
+      {
+        "labels": [
+          "Producer"
+        ],
+        "count": 17201
+      },
+      {
+        "labels": [
+          "Disease"
+        ],
+        "count": 8808
+      },
+      {
+        "labels": [
+          "Symptom"
+        ],
+        "count": 5998
+      },
+      {
+        "labels": [
+          "Food"
+        ],
+        "count": 4870
+      },
+      {
+        "labels": [
+          "Drug"
+        ],
+        "count": 3828
+      },
+      {
+        "labels": [
+          "Check"
+        ],
+        "count": 3353
+      },
+      {
+        "labels": [
+          "Department"
+        ],
+        "count": 54
+      }
+    ],
+    "label_count": 7,
+    "per_label": {
+      "Producer": 17201,
+      "Disease": 8808,
+      "Symptom": 5998,
+      "Food": 4870,
+      "Drug": 3828,
+      "Check": 3353,
+      "Department": 54
+    },
+    "multi_label_sets": []
+  },
+  "relations": {
+    "recommand_drug": 59467,
+    "has_symptom": 54717,
+    "recommand_eat": 40236,
+    "need_check": 39425,
+    "no_eat": 22247,
+    "do_eat": 22238,
+    "command_drug": 14649,
+    "acompany_with": 12029,
+    "belongs_to": 8807,
+    "drugs_of": 251
+  },
+  "direction_counts": [
+    {
+      "start": "Disease",
+      "rel": "recommand_drug",
+      "end": "Drug",
+      "count": 59467
+    },
+    {
+      "start": "Disease",
+      "rel": "has_symptom",
+      "end": "Symptom",
+      "count": 54717
+    },
+    {
+      "start": "Disease",
+      "rel": "recommand_eat",
+      "end": "Food",
+      "count": 40236
+    },
+    {
+      "start": "Disease",
+      "rel": "need_check",
+      "end": "Check",
+      "count": 39425
+    },
+    {
+      "start": "Disease",
+      "rel": "no_eat",
+      "end": "Food",
+      "count": 22247
+    },
+    {
+      "start": "Disease",
+      "rel": "do_eat",
+      "end": "Food",
+      "count": 22238
+    },
+    {
+      "start": "Disease",
+      "rel": "command_drug",
+      "end": "Drug",
+      "count": 14649
+    },
+    {
+      "start": "Disease",
+      "rel": "acompany_with",
+      "end": "Disease",
+      "count": 12029
+    },
+    {
+      "start": "Disease",
+      "rel": "belongs_to",
+      "end": "Department",
+      "count": 8807
+    },
+    {
+      "start": "Drug",
+      "rel": "drugs_of",
+      "end": "Producer",
+      "count": 251
+    }
+  ],
+  "relation_directions": {
+    "recommand_drug": [
+      {
+        "start": "Disease",
+        "end": "Drug",
+        "count": 59467
+      }
+    ],
+    "has_symptom": [
+      {
+        "start": "Disease",
+        "end": "Symptom",
+        "count": 54717
+      }
+    ],
+    "recommand_eat": [
+      {
+        "start": "Disease",
+        "end": "Food",
+        "count": 40236
+      }
+    ],
+    "need_check": [
+      {
+        "start": "Disease",
+        "end": "Check",
+        "count": 39425
+      }
+    ],
+    "no_eat": [
+      {
+        "start": "Disease",
+        "end": "Food",
+        "count": 22247
+      }
+    ],
+    "do_eat": [
+      {
+        "start": "Disease",
+        "end": "Food",
+        "count": 22238
+      }
+    ],
+    "command_drug": [
+      {
+        "start": "Disease",
+        "end": "Drug",
+        "count": 14649
+      }
+    ],
+    "acompany_with": [
+      {
+        "start": "Disease",
+        "end": "Disease",
+        "count": 12029
+      }
+    ],
+    "belongs_to": [
+      {
+        "start": "Disease",
+        "end": "Department",
+        "count": 8807
+      }
+    ],
+    "drugs_of": [
+      {
+        "start": "Drug",
+        "end": "Producer",
+        "count": 251
+      }
+    ]
+  },
+  "required_relation_status": {
+    "has_symptom": {
+      "present": true,
+      "total": 54717,
+      "directions": [
+        {
+          "start": "Disease",
+          "end": "Symptom",
+          "count": 54717
+        }
+      ]
+    },
+    "acompany_with": {
+      "present": true,
+      "total": 12029,
+      "directions": [
+        {
+          "start": "Disease",
+          "end": "Disease",
+          "count": 12029
+        }
+      ]
+    },
+    "command_drug": {
+      "present": true,
+      "total": 14649,
+      "directions": [
+        {
+          "start": "Disease",
+          "end": "Drug",
+          "count": 14649
+        }
+      ]
+    },
+    "recommand_drug": {
+      "present": true,
+      "total": 59467,
+      "directions": [
+        {
+          "start": "Disease",
+          "end": "Drug",
+          "count": 59467
+        }
+      ]
+    },
+    "do_eat": {
+      "present": true,
+      "total": 22238,
+      "directions": [
+        {
+          "start": "Disease",
+          "end": "Food",
+          "count": 22238
+        }
+      ]
+    },
+    "recommand_eat": {
+      "present": true,
+      "total": 40236,
+      "directions": [
+        {
+          "start": "Disease",
+          "end": "Food",
+          "count": 40236
+        }
+      ]
+    },
+    "no_eat": {
+      "present": true,
+      "total": 22247,
+      "directions": [
+        {
+          "start": "Disease",
+          "end": "Food",
+          "count": 22247
+        }
+      ]
+    },
+    "need_check": {
+      "present": true,
+      "total": 39425,
+      "directions": [
+        {
+          "start": "Disease",
+          "end": "Check",
+          "count": 39425
+        }
+      ]
+    },
+    "belongs_to": {
+      "present": true,
+      "total": 8807,
+      "directions": [
+        {
+          "start": "Disease",
+          "end": "Department",
+          "count": 8807
+        }
+      ]
+    },
+    "drugs_of": {
+      "present": true,
+      "total": 251,
+      "directions": [
+        {
+          "start": "Drug",
+          "end": "Producer",
+          "count": 251
+        }
+      ]
+    }
+  },
+  "properties": {
+    "label": "Disease",
+    "total_nodes": 8808,
+    "keys_seen": [
+      "cause",
+      "cure_department",
+      "cure_lasttime",
+      "cure_prob",
+      "cure_way",
+      "desc",
+      "easy_get",
+      "name",
+      "prevent"
+    ],
+    "expected": [
+      "name",
+      "desc",
+      "cause",
+      "prevent",
+      "cure_way",
+      "cure_lasttime",
+      "cure_prob",
+      "easy_get",
+      "cure_department"
+    ],
+    "missing_expected": [],
+    "detail": {
+      "cause": {
+        "total": 8808,
+        "null": 0,
+        "blank": 17,
+        "placeholder": 0,
+        "filled": 8791,
+        "non_null_rate": 0.9981,
+        "distinct_values": 8708,
+        "samples": [
+          {
+            "name": "A-V综合征",
+            "value": "Urist认为A-V征的形成与内，外直肌在向上，下方注视时的强弱差异有关，在生理状态下，当双眼向上方注视时，分开作用有轻度增加。\nJampolsky认为上，下斜肌的强弱是形成A-V征的一个重要原因，由于斜肌的次要作用使眼球外转，所以当下斜肌力量过强时，可致V现象;而下斜肌的力量不足时，则致A现象;上斜肌力量过强而致A现象;上斜肌力量不足则致V现象，总之，向正上方注视时水平斜度加大者，为下斜肌的原因所致，而向下方注视时水平斜度加大者，为上斜肌的原因所致，von Noorden认为斜肌功能异常是A-V综合征较常见原因，有斜肌功能异常的A-V综合征常引起旋转性斜视，由斜肌功能异常的A-V综合征产生旋转性斜视，以水平肌止端倾斜矫正后，其旋转斜视不能矫正，而这种旋转斜视用眼底照相检查证实。\nBrown认为上，下直肌的功能强弱是形成A-V征的一个原因，由于这两条肌肉均有使眼球内转的次要作用，所以当上直肌力量过强时，可致A现象;而上直肌力量较弱时则致V现象;下直肌力量较强时，可致V现象;下直肌力量较弱致A现象，总之，向正上方注视时水平斜度差异大者，为上直肌的原因所致，而向正下方注视时水平斜度差异大者为下直肌的原因所致。\n持此种意见的人认为A-V征是由于水平和垂直作用的肌肉均有异常造成的，并非单独由某一种肌肉的异常所致，一部分患者可能主要为水平肌肉的过强或过弱，导致垂直肌肉的继发性改变所致;而另一些患者可能主要为垂直肌肉功能的过强或过弱，导致水平肌肉的继发性改变，或水平和垂直肌肉功能均有改变始形成A-V征。\n(1)A-V征与面容形状有关：如蒙古人样面容(外眦部上移)可造成A-内斜及V-外斜;而反蒙古人样(高加索人)面容(外眦部无移位或稍下移)，可造成A-外斜及V-内斜。\n(2)筋膜异常：如Brown上斜肌鞘综合征常合并V-外斜，此乃由于上斜肌鞘缺乏弹性，致使上转时发生强制性外展，在Johnson粘连综合征，亦可产生垂直转动时的机械性集散现象。\n(3)肌肉附着点异常：有人认为有些V现象患者的内直肌腱的附着位比正常者高，外直肌腱的附着位则较正常为低，另外附着点的前移或后移，亦可造成A-V征。\n临床上A-V征单纯由解剖因素所致者较少见，但由于麻痹因素所致则较多见，因为从A-V征的定义中可以看出，它是一种同时伴有垂直非共同性斜视的亚型水平性斜视，也就是说无论水平斜度或垂直斜度占主要，均合并有肌肉过强或过弱的不平衡现象，垂直直肌和斜肌哪种占主要尚无定论，水平肌和垂直肌均有作用，但二者谁最重要亦无法解释清楚，垂直肌具有神经冲动和机械两方面的作用，而水平肌在肌肉过强或过弱时可能更为突出。\n此外，还有生理性V现象，即在原眼位无斜视的情况下，向上注视时，可以产生外斜(可达17△之多)，向下注视时，可以产生A现象(可达5△之多)，这可能与神经支配因素有关。\n辐辏和融合功能异常的原因：当向下方注视，不能保持融合时，可以产生A现象;当向上方注视不能保持融合时，可以产生V现象，此种情况，在间歇性外斜常见。\n遗传因素 文献中有关A-V征的遗传因素报道较少，我国曾报道一家系5代11例V-外斜视的病例，为常染色体显性遗传，仅手术1例先证者，术中未见眼外肌附着异常。\n总之，在上述诸多因素中，不能用一简单病因解释全部病例的发病机制，但主要是眼外肌方面的原因造成的。"
+          },
+          {
+            "name": "ADH分泌过多综合征",
+            "value": "最常见的原因是由肿瘤组织合成并自主性释放ADH所致，约占本征80%，主要为肺燕麦细胞癌，胰腺癌，十二指肠癌和淋巴瘤等，其它如肺炎，肺结核及影响下丘脑-神经垂体功能的外伤，炎症，肿瘤等神经病变也可引起ADH分泌过多。"
+          },
+          {
+            "name": "Alagille综合征",
+            "value": "先天性肝内胆管发育不良症，表现为肝脏明显肿大，显微镜下大多数门管区无胆管，有时可见发育不良的胆管，多无明显管腔，伴有明显的淤胆现象和门管区轻度纤维化，睾丸可见间质纤维化等。"
+          }
+        ]
+      },
+      "cure_department": {
+        "total": 8808,
+        "null": 0,
+        "blank": 1,
+        "placeholder": 0,
+        "filled": 8807,
+        "non_null_rate": 0.9999,
+        "distinct_values": 49,
+        "samples": [
+          {
+            "name": "A-V综合征",
+            "value": "[五官科, 眼科]"
+          },
+          {
+            "name": "ADH分泌过多综合征",
+            "value": "[内科, 内分泌科]"
+          },
+          {
+            "name": "Alagille综合征",
+            "value": "[内科, 消化内科]"
+          }
+        ]
+      },
+      "cure_lasttime": {
+        "total": 8808,
+        "null": 0,
+        "blank": 12,
+        "placeholder": 0,
+        "filled": 8796,
+        "non_null_rate": 0.9986,
+        "distinct_values": 759,
+        "samples": [
+          {
+            "name": "A-V综合征",
+            "value": "1-3个月"
+          },
+          {
+            "name": "ADH分泌过多综合征",
+            "value": "3-6个月"
+          },
+          {
+            "name": "Alagille综合征",
+            "value": "4-6个月"
+          }
+        ]
+      },
+      "cure_prob": {
+        "total": 8808,
+        "null": 0,
+        "blank": 51,
+        "placeholder": 0,
+        "filled": 8757,
+        "non_null_rate": 0.9942,
+        "distinct_values": 919,
+        "samples": [
+          {
+            "name": "A-V综合征",
+            "value": "80%"
+          },
+          {
+            "name": "ADH分泌过多综合征",
+            "value": "85%(多以控制症状为主)"
+          },
+          {
+            "name": "Alagille综合征",
+            "value": "本病的治愈率应该在60%左右"
+          }
+        ]
+      },
+      "cure_way": {
+        "total": 8808,
+        "null": 0,
+        "blank": 2,
+        "placeholder": 0,
+        "filled": 8806,
+        "non_null_rate": 0.9998,
+        "distinct_values": 961,
+        "samples": [
+          {
+            "name": "A-V综合征",
+            "value": "[药物治疗, 支持性治疗, 手术治疗]"
+          },
+          {
+            "name": "ADH分泌过多综合征",
+            "value": "[药物治疗, 支持性治疗]"
+          },
+          {
+            "name": "Alagille综合征",
+            "value": "[药物治疗, 支持性治疗]"
+          }
+        ]
+      },
+      "desc": {
+        "total": 8808,
+        "null": 0,
+        "blank": 1,
+        "placeholder": 0,
+        "filled": 8807,
+        "non_null_rate": 0.9999,
+        "distinct_values": 8796,
+        "samples": [
+          {
+            "name": "A-V综合征",
+            "value": "A-V综合征(AandVsyndrome)是一种同时伴有垂直非共同性斜视(verticalinconcomitancestrabismus)的亚型(sub-type)水平性斜视，即当向上和向下看时，水平斜度发生较明显的变化，并以“A”和“V”字母形象命名的一类斜视现象。"
+          },
+          {
+            "name": "ADH分泌过多综合征",
+            "value": "抗利尿激素（AntidiureticHormone,ADH）分泌过多综合征是由于多种原因引起的内源性抗利尿激素或类似ADH物质持续分泌，使水排泄发生障碍，从而引起低钠血症、水潴留及有关临床表现。一般是由肿瘤组织合成并自主性释放ADH所致，约占本征80%，主要表现为水潴留及低钠血症。"
+          },
+          {
+            "name": "Alagille综合征",
+            "value": "Alagille综合征是具有表型特征的慢性胆汁淤积的最常见原因，是一种累及多系统的显性遗传性疾病。该综合症在1969年由Alagille等首次报道。Alagille综合征涉及的脏器包括肝脏、心脏、骨骼、眼睛和颜面等，国外报道该病的发病率约为1/70，000，国内近年来开始关注该病。本病为先天性肝内胆管发育不良症，表现为肝脏明显肿大，显微镜下大多数门管区无胆管，有时可见发育不良的胆管，多无明显管腔，伴有明显的淤胆现象和门管区轻度纤维化，睾丸可见间质纤维化等。\n男女均可发病，在出生后3个月内发生轻度黄疸，肝内胆汁淤积为本病的主要特征;严重瘙痒，前额突出，眼与鼻的距离大，下颏小而尖;肺动脉瓣可闻及收缩期杂音;脊椎前弓裂开，不融合，无脊柱侧突，有程度不等的智力发育迟缓;可有睾丸发育不良。"
+          }
+        ]
+      },
+      "easy_get": {
+        "total": 8808,
+        "null": 0,
+        "blank": 4,
+        "placeholder": 1,
+        "filled": 8803,
+        "non_null_rate": 0.9994,
+        "distinct_values": 1321,
+        "samples": [
+          {
+            "name": "A-V综合征",
+            "value": "无特殊人群"
+          },
+          {
+            "name": "ADH分泌过多综合征",
+            "value": "好发于青年男女"
+          },
+          {
+            "name": "Alagille综合征",
+            "value": "防止患有严重遗传病和先天性畸形胎儿的出生"
+          }
+        ]
+      },
+      "name": {
+        "total": 8808,
+        "null": 0,
+        "blank": 0,
+        "placeholder": 0,
+        "filled": 8808,
+        "non_null_rate": 1.0,
+        "distinct_values": 8807,
+        "samples": [
+          {
+            "name": "A-V综合征",
+            "value": "A-V综合征"
+          },
+          {
+            "name": "ADH分泌过多综合征",
+            "value": "ADH分泌过多综合征"
+          },
+          {
+            "name": "Alagille综合征",
+            "value": "Alagille综合征"
+          }
+        ]
+      },
+      "prevent": {
+        "total": 8808,
+        "null": 0,
+        "blank": 37,
+        "placeholder": 0,
+        "filled": 8771,
+        "non_null_rate": 0.9958,
+        "distinct_values": 8103,
+        "samples": [
+          {
+            "name": "A-V综合征",
+            "value": "A-V综合征日常预防\n本病暂无有效预防措施，早发现早诊断是本病防治的关键。"
+          },
+          {
+            "name": "ADH分泌过多综合征",
+            "value": "日常预防\n许多内分泌病可以预防，如地方性甲状腺肿，产后垂体前叶功能减退症，肾上腺结核致慢性肾上腺皮质功能减退症和甲状腺危象等等，内分泌疾病的治疗原则，主要是根除病因或纠正病理生理引起的功能紊乱和代谢失常。"
+          },
+          {
+            "name": "Alagille综合征",
+            "value": "孕妇尽可能避免危害因素，包括远离烟雾、酒精、药物辐射、农药、噪音、挥发性有害气体。"
+          }
+        ]
+      }
+    }
+  },
+  "samples": {
+    "names": {
+      "Disease": [
+        "结核性中耳乳突炎",
+        "抽动秽语综合征",
+        "食管外压和牵拉",
+        "睾丸癌",
+        "查加斯病",
+        "变应性皮肤结节性血管炎",
+        "淀粉样变性周围神经病",
+        "幼年性黄色肉芽肿",
+        "鼻中隔偏曲",
+        "久疟",
+        "痰浊头痛",
+        "咽肌麻痹",
+        "小儿获得性免疫缺陷综合征肾病",
+        "小儿发烧",
+        "胸部丝虫病",
+        "卵巢交界性肿瘤",
+        "妊娠合并生殖道沙眼衣原体感染",
+        "老年人上消化道出血",
+        "急性海绵窦栓塞性静脉炎",
+        "小儿肠系膜淋巴结结核"
+      ],
+      "Symptom": [
+        "肝积水",
+        "声带肥厚",
+        "眼结膜水肿及角膜溃疡",
+        "右上腹痛",
+        "锁骨上的搏动性肿块",
+        "反复上呼吸道感染",
+        "血压偏低",
+        "核心抗体（抗H...",
+        "掌跖角化过度",
+        "肝结节",
+        "阴道不规则出血",
+        "TOM",
+        "纵隔淋巴结增生",
+        "指(趾)骨梗死",
+        "多形红斑样皮疹",
+        "耳鼓膜破裂",
+        "眶周瘀斑",
+        "头皮撕裂伤",
+        "湿罗音",
+        "臀沟展平和下垂"
+      ],
+      "Drug": [
+        "银杏叶提取物滴剂",
+        "灵仙跌打片",
+        "妇乐冲剂",
+        "创灼膏",
+        "阿奇霉素片",
+        "抗菌消炎胶囊",
+        "骨苓通痹丸",
+        "马来酸桂哌齐特注射液",
+        "碳酸钙片",
+        "降脂宁颗粒",
+        "利巴韦林胶囊",
+        "广东凉茶颗粒",
+        "注射用青霉素钾",
+        "氯雷他定片",
+        "来氟米特片",
+        "盐酸二甲双胍片",
+        "左羟丙哌嗪分散片",
+        "消渴灵片",
+        "盐酸洛贝林注射液",
+        "局方"
+      ],
+      "Food": [
+        "酱青萝卜丝",
+        "炝菜花",
+        "槟榔糯米粥",
+        "酱白菜",
+        "烧金针菇",
+        "酥炸菜花",
+        "核桃虾仁粥",
+        "芝麻扁豆",
+        "香蕉卷",
+        "荠菜冬笋",
+        "玉液煲鸡",
+        "人参香菇大补鸡",
+        "豆腐皮粥",
+        "老鸭绿豆汤",
+        "羊肉烩面",
+        "鲤鱼补血汤",
+        "莲子芡实荷叶粥",
+        "牛肉萝卜白米粥",
+        "山药茶",
+        "香炖羊肉"
+      ],
+      "Check": [
+        "白氨酸",
+        "血清α-羟丁酸脱氢酶（α-HBDH）",
+        "妇科的保健体检",
+        "钼靶摄影检查",
+        "X染色质",
+        "异形嗜中性粒细胞",
+        "血清乳酸脱氢酶同工酶（LDHI）",
+        "甲状旁腺激素（PTH）试验",
+        "直肠-肛门运动功能测定",
+        "伸肘试验",
+        "内镜下胆道减压",
+        "泪膜破裂时间",
+        "促肾上腺皮质激素（ACTH）兴奋试验",
+        "婴幼儿肌肉骨骼系统检查",
+        "胃液尿素测定",
+        "脑脊液的显微镜检查",
+        "肾脏超声检查",
+        "风疹病毒抗体IgG",
+        "男科计算器体层扫描 (CT)",
+        "伸踝试验"
+      ],
+      "Department": [
+        "遗传病科",
+        "儿科综合",
+        "男科",
+        "耳鼻喉科",
+        "小儿内科",
+        "心理科",
+        "产科",
+        "皮肤科",
+        "肿瘤内科",
+        "泌尿内科",
+        "肾内科",
+        "神经内科",
+        "生殖健康",
+        "急诊科",
+        "不孕不育",
+        "内分泌科",
+        "口腔科",
+        "泌尿外科",
+        "神经外科",
+        "感染科"
+      ],
+      "Producer": [
+        "九势生物制药氯化钠注射液",
+        "松鹿乌龙养血胶囊",
+        "人民药业抑亢丸",
+        "999感冒灵颗粒",
+        "辽宁奥达豆腐果苷片",
+        "山西振东泰盛注射用青霉素钠",
+        "德众",
+        "北京红林布洛芬缓释胶囊",
+        "江西制药氟哌啶醇片",
+        "吉林广春盐酸氨溴索葡萄糖注",
+        "白求恩医科胸腺肽注射液",
+        "吉林巨仁堂通窍鼻炎片",
+        "山西黄河麝香接骨胶囊",
+        "福建汇天磺胺嘧啶片",
+        "莱福隆",
+        "南国药业呋塞米注射液",
+        "亨瑞达制药利巴韦林含片",
+        "本色祛白酊",
+        "广州香雪硝苯地平片",
+        "迪赛生物复方甘草酸单铵注射"
+      ]
+    },
+    "key_names": [
+      {
+        "name": "发烧",
+        "labels": [
+          "Symptom"
+        ],
+        "degree": 178
+      },
+      {
+        "name": "感冒",
+        "labels": [
+          "Disease"
+        ],
+        "degree": 56
+      }
+    ],
+    "key_name_summary": {
+      "发热": [],
+      "发烧": [
+        {
+          "labels": [
+            "Symptom"
+          ],
+          "degree": 178
+        }
+      ],
+      "感冒": [
+        {
+          "labels": [
+            "Disease"
+          ],
+          "degree": 56
+        }
+      ]
+    },
+    "key_names_contains_fever": [
+      {
+        "name": "发烧",
+        "labels": [
+          "Symptom"
+        ],
+        "degree": 178
+      },
+      {
+        "name": "小儿发烧",
+        "labels": [
+          "Disease"
+        ],
+        "degree": 38
+      },
+      {
+        "name": "持续发烧",
+        "labels": [
+          "Symptom"
+        ],
+        "degree": 6
+      },
+      {
+        "name": "小儿发烧后身上起红点",
+        "labels": [
+          "Symptom"
+        ],
+        "degree": 4
+      },
+      {
+        "name": "反复发烧",
+        "labels": [
+          "Symptom"
+        ],
+        "degree": 2
+      },
+      {
+        "name": "小儿长牙发烧",
+        "labels": [
+          "Symptom"
+        ],
+        "degree": 2
+      }
+    ],
+    "triples": {
+      "has_symptom": [
+        {
+          "subject": "先天性肿瘤",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "has_symptom",
+          "object": "视力障碍",
+          "object_labels": [
+            "Symptom"
+          ]
+        },
+        {
+          "subject": "维生素B6依赖综合征",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "has_symptom",
+          "object": "抑郁",
+          "object_labels": [
+            "Symptom"
+          ]
+        },
+        {
+          "subject": "小儿血管瘤",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "has_symptom",
+          "object": "耳鸣",
+          "object_labels": [
+            "Symptom"
+          ]
+        },
+        {
+          "subject": "舌病",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "has_symptom",
+          "object": "舌乳头消失",
+          "object_labels": [
+            "Symptom"
+          ]
+        },
+        {
+          "subject": "肺炎链球菌败血症",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "has_symptom",
+          "object": "昏迷",
+          "object_labels": [
+            "Symptom"
+          ]
+        }
+      ],
+      "acompany_with": [
+        {
+          "subject": "脊柱骨折",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "acompany_with",
+          "object": "褥疮",
+          "object_labels": [
+            "Disease"
+          ]
+        },
+        {
+          "subject": "多发性脑膜瘤",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "acompany_with",
+          "object": "脑水肿",
+          "object_labels": [
+            "Disease"
+          ]
+        },
+        {
+          "subject": "湄公血吸虫病",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "acompany_with",
+          "object": "休克",
+          "object_labels": [
+            "Disease"
+          ]
+        },
+        {
+          "subject": "婴儿型黑矇性痴呆",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "acompany_with",
+          "object": "共济失调",
+          "object_labels": [
+            "Disease"
+          ]
+        },
+        {
+          "subject": "乙型肝炎病毒相关性肾炎",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "acompany_with",
+          "object": "慢性肝炎",
+          "object_labels": [
+            "Disease"
+          ]
+        }
+      ],
+      "command_drug": [
+        {
+          "subject": "光感型药疹",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "command_drug",
+          "object": "醋酸氟轻松乳膏",
+          "object_labels": [
+            "Drug"
+          ]
+        },
+        {
+          "subject": "中青年脑梗死",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "command_drug",
+          "object": "通脉颗粒",
+          "object_labels": [
+            "Drug"
+          ]
+        },
+        {
+          "subject": "老年人甲减性心脏病",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "command_drug",
+          "object": "左甲状腺素钠片",
+          "object_labels": [
+            "Drug"
+          ]
+        },
+        {
+          "subject": "小儿牙本质生长不全综合征",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "command_drug",
+          "object": "人工牛黄甲硝唑胶囊",
+          "object_labels": [
+            "Drug"
+          ]
+        },
+        {
+          "subject": "恶性胸腔积液",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "command_drug",
+          "object": "臌症丸",
+          "object_labels": [
+            "Drug"
+          ]
+        }
+      ],
+      "recommand_drug": [
+        {
+          "subject": "怔忡",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "recommand_drug",
+          "object": "抗栓胶囊",
+          "object_labels": [
+            "Drug"
+          ]
+        },
+        {
+          "subject": "主动脉肠道瘘",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "recommand_drug",
+          "object": "盐酸丁卡因注射液",
+          "object_labels": [
+            "Drug"
+          ]
+        },
+        {
+          "subject": "跖趾关节痛",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "recommand_drug",
+          "object": "天麻胶囊",
+          "object_labels": [
+            "Drug"
+          ]
+        },
+        {
+          "subject": "脑干肿瘤",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "recommand_drug",
+          "object": "司莫司汀胶囊",
+          "object_labels": [
+            "Drug"
+          ]
+        },
+        {
+          "subject": "帽状腱膜下脓肿",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "recommand_drug",
+          "object": "盐酸米诺环素胶囊",
+          "object_labels": [
+            "Drug"
+          ]
+        }
+      ],
+      "do_eat": [
+        {
+          "subject": "单纯疱疹病毒性角膜炎",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "do_eat",
+          "object": "鸡蛋黄",
+          "object_labels": [
+            "Food"
+          ]
+        },
+        {
+          "subject": "结膜充血",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "do_eat",
+          "object": "鸡心",
+          "object_labels": [
+            "Food"
+          ]
+        },
+        {
+          "subject": "急性肺炎",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "do_eat",
+          "object": "面条(干切面)",
+          "object_labels": [
+            "Food"
+          ]
+        },
+        {
+          "subject": "肉瘿",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "do_eat",
+          "object": "鸡肉",
+          "object_labels": [
+            "Food"
+          ]
+        },
+        {
+          "subject": "小儿肠吸收不良综合征",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "do_eat",
+          "object": "白扁豆",
+          "object_labels": [
+            "Food"
+          ]
+        }
+      ],
+      "recommand_eat": [
+        {
+          "subject": "小儿病毒相关吞噬血细胞综合征",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "recommand_eat",
+          "object": "萝卜豆腐汤",
+          "object_labels": [
+            "Food"
+          ]
+        },
+        {
+          "subject": "老年大便失禁",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "recommand_eat",
+          "object": "补血益肠白瓜鱼尾汤",
+          "object_labels": [
+            "Food"
+          ]
+        },
+        {
+          "subject": "心房扑动与心房颤动",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "recommand_eat",
+          "object": "人参香菇大补鸡",
+          "object_labels": [
+            "Food"
+          ]
+        },
+        {
+          "subject": "主-肺动脉隔缺损",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "recommand_eat",
+          "object": "奶油扒白菜",
+          "object_labels": [
+            "Food"
+          ]
+        },
+        {
+          "subject": "症瘕",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "recommand_eat",
+          "object": "栗豆腐",
+          "object_labels": [
+            "Food"
+          ]
+        }
+      ],
+      "no_eat": [
+        {
+          "subject": "跖骨骨折",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "no_eat",
+          "object": "鹅肉",
+          "object_labels": [
+            "Food"
+          ]
+        },
+        {
+          "subject": "不随意运动",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "no_eat",
+          "object": "啤酒",
+          "object_labels": [
+            "Food"
+          ]
+        },
+        {
+          "subject": "先天性副舟骨",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "no_eat",
+          "object": "红葡萄酒",
+          "object_labels": [
+            "Food"
+          ]
+        },
+        {
+          "subject": "乳腺纤维腺瘤",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "no_eat",
+          "object": "螃蟹",
+          "object_labels": [
+            "Food"
+          ]
+        },
+        {
+          "subject": "亚健康",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "no_eat",
+          "object": "白酒",
+          "object_labels": [
+            "Food"
+          ]
+        }
+      ],
+      "need_check": [
+        {
+          "subject": "小儿梅克尔憩室",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "need_check",
+          "object": "腹部平片",
+          "object_labels": [
+            "Check"
+          ]
+        },
+        {
+          "subject": "甲型副伤寒",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "need_check",
+          "object": "伤寒、副伤寒血清凝集试验（肥达氏试验,肥达反应,Widal）",
+          "object_labels": [
+            "Check"
+          ]
+        },
+        {
+          "subject": "维生素C缺乏病",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "need_check",
+          "object": "叶酸",
+          "object_labels": [
+            "Check"
+          ]
+        },
+        {
+          "subject": "口腔灶性上皮增生",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "need_check",
+          "object": "真菌组织病理学",
+          "object_labels": [
+            "Check"
+          ]
+        },
+        {
+          "subject": "癌性神经肌病",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "need_check",
+          "object": "神经系统检查",
+          "object_labels": [
+            "Check"
+          ]
+        }
+      ],
+      "belongs_to": [
+        {
+          "subject": "小儿坏死性龈口炎",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "belongs_to",
+          "object": "儿科综合",
+          "object_labels": [
+            "Department"
+          ]
+        },
+        {
+          "subject": "外阴尤因肉瘤",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "belongs_to",
+          "object": "妇科",
+          "object_labels": [
+            "Department"
+          ]
+        },
+        {
+          "subject": "颈肩痛",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "belongs_to",
+          "object": "骨外科",
+          "object_labels": [
+            "Department"
+          ]
+        },
+        {
+          "subject": "其他沙门菌感染",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "belongs_to",
+          "object": "消化内科",
+          "object_labels": [
+            "Department"
+          ]
+        },
+        {
+          "subject": "网状青斑和青斑性血管炎",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "belongs_to",
+          "object": "风湿免疫科",
+          "object_labels": [
+            "Department"
+          ]
+        }
+      ],
+      "drugs_of": [
+        {
+          "subject": "垂盆草颗粒",
+          "subject_labels": [
+            "Drug"
+          ],
+          "relation": "drugs_of",
+          "object": "垂盆草颗粒",
+          "object_labels": [
+            "Producer"
+          ]
+        },
+        {
+          "subject": "樟脑磺酸钠注射液",
+          "subject_labels": [
+            "Drug"
+          ],
+          "relation": "drugs_of",
+          "object": "樟脑磺酸钠注射液",
+          "object_labels": [
+            "Producer"
+          ]
+        },
+        {
+          "subject": "中性胰岛素注射液",
+          "subject_labels": [
+            "Drug"
+          ],
+          "relation": "drugs_of",
+          "object": "中性胰岛素注射液",
+          "object_labels": [
+            "Producer"
+          ]
+        },
+        {
+          "subject": "富马酸亚铁片",
+          "subject_labels": [
+            "Drug"
+          ],
+          "relation": "drugs_of",
+          "object": "富马酸亚铁片",
+          "object_labels": [
+            "Producer"
+          ]
+        },
+        {
+          "subject": "灵仙跌打片",
+          "subject_labels": [
+            "Drug"
+          ],
+          "relation": "drugs_of",
+          "object": "灵仙跌打片",
+          "object_labels": [
+            "Producer"
+          ]
+        }
+      ]
+    }
+  },
+  "quality": {
+    "empty_or_null_name": {
+      "Disease": 0,
+      "Symptom": 0,
+      "Drug": 0,
+      "Food": 0,
+      "Check": 0,
+      "Department": 0,
+      "Producer": 0
+    },
+    "placeholder_name": {
+      "Disease": 0,
+      "Symptom": 0,
+      "Drug": 0,
+      "Food": 0,
+      "Check": 0,
+      "Department": 0,
+      "Producer": 0
+    },
+    "duplicate_name_groups": {
+      "Disease": 1,
+      "Symptom": 0,
+      "Drug": 0,
+      "Food": 0,
+      "Check": 0,
+      "Department": 0,
+      "Producer": 0
+    },
+    "duplicate_name_detail": {
+      "Disease": [
+        {
+          "name": "胎膜早破",
+          "c": 2
+        }
+      ],
+      "Symptom": [],
+      "Drug": [],
+      "Food": [],
+      "Check": [],
+      "Department": [],
+      "Producer": []
+    },
+    "single_char_name": {
+      "Disease": 7,
+      "Symptom": 1,
+      "Drug": 3,
+      "Food": 5,
+      "Check": 2,
+      "Department": 0,
+      "Producer": 0
+    },
+    "single_char_samples": {
+      "Disease": [
+        {
+          "name": "哕"
+        },
+        {
+          "name": "啘"
+        },
+        {
+          "name": "疖"
+        },
+        {
+          "name": "疣"
+        },
+        {
+          "name": "痈"
+        },
+        {
+          "name": "痔"
+        },
+        {
+          "name": "痱"
+        }
+      ],
+      "Symptom": [
+        {
+          "name": "C"
+        }
+      ],
+      "Drug": [
+        {
+          "name": "Ⅰ"
+        },
+        {
+          "name": "Ⅱ"
+        },
+        {
+          "name": "Ⅲ"
+        }
+      ],
+      "Food": [
+        {
+          "name": "姜"
+        },
+        {
+          "name": "梨"
+        },
+        {
+          "name": "鸡"
+        },
+        {
+          "name": "鸭"
+        },
+        {
+          "name": "鹅"
+        }
+      ],
+      "Check": [
+        {
+          "name": "钒"
+        },
+        {
+          "name": "钼"
+        }
+      ],
+      "Department": [],
+      "Producer": []
+    },
+    "isolated_nodes": {
+      "Disease": 1,
+      "Symptom": 0,
+      "Drug": 0,
+      "Food": 0,
+      "Check": 0,
+      "Department": 6,
+      "Producer": 16950
+    }
+  },
+  "zero_state_after": {
+    "node_count": 44112,
+    "relationship_count": 274066,
+    "label_count": 7,
+    "labels": [
+      "Check",
+      "Department",
+      "Disease",
+      "Drug",
+      "Food",
+      "Producer",
+      "Symptom"
+    ]
+  },
+  "zero_change": true,
+  "queries": [
+    {
+      "name": "2.1a 标签清单（原始 labels(n)）",
+      "cypher": "MATCH (n) RETURN labels(n) AS l, count(*) AS c ORDER BY c DESC",
+      "params": {},
+      "row_count": 7,
+      "elapsed_ms": 54.8,
+      "sample_rows": [
+        {
+          "l": [
+            "Producer"
+          ],
+          "c": 17201
+        },
+        {
+          "l": [
+            "Disease"
+          ],
+          "c": 8808
+        },
+        {
+          "l": [
+            "Symptom"
+          ],
+          "c": 5998
+        },
+        {
+          "l": [
+            "Food"
+          ],
+          "c": 4870
+        },
+        {
+          "l": [
+            "Drug"
+          ],
+          "c": 3828
+        },
+        {
+          "l": [
+            "Check"
+          ],
+          "c": 3353
+        },
+        {
+          "l": [
+            "Department"
+          ],
+          "c": 54
+        }
+      ]
+    },
+    {
+      "name": "2.1b 标签粒度计数（UNWIND labels）",
+      "cypher": "MATCH (n) UNWIND labels(n) AS l RETURN l AS label, count(*) AS c ORDER BY c DESC",
+      "params": {},
+      "row_count": 7,
+      "elapsed_ms": 45.9,
+      "sample_rows": [
+        {
+          "label": "Producer",
+          "c": 17201
+        },
+        {
+          "label": "Disease",
+          "c": 8808
+        },
+        {
+          "label": "Symptom",
+          "c": 5998
+        },
+        {
+          "label": "Food",
+          "c": 4870
+        },
+        {
+          "label": "Drug",
+          "c": 3828
+        },
+        {
+          "label": "Check",
+          "c": 3353
+        },
+        {
+          "label": "Department",
+          "c": 54
+        }
+      ]
+    },
+    {
+      "name": "2.2a 关系类型清单",
+      "cypher": "MATCH ()-[r]->() RETURN type(r) AS t, count(*) AS c ORDER BY c DESC",
+      "params": {},
+      "row_count": 10,
+      "elapsed_ms": 230.0,
+      "sample_rows": [
+        {
+          "t": "recommand_drug",
+          "c": 59467
+        },
+        {
+          "t": "has_symptom",
+          "c": 54717
+        },
+        {
+          "t": "recommand_eat",
+          "c": 40236
+        },
+        {
+          "t": "need_check",
+          "c": 39425
+        },
+        {
+          "t": "no_eat",
+          "c": 22247
+        },
+        {
+          "t": "do_eat",
+          "c": 22238
+        },
+        {
+          "t": "command_drug",
+          "c": 14649
+        },
+        {
+          "t": "acompany_with",
+          "c": 12029
+        },
+        {
+          "t": "belongs_to",
+          "c": 8807
+        },
+        {
+          "t": "drugs_of",
+          "c": 251
+        }
+      ]
+    },
+    {
+      "name": "2.2b 关系方向统计（起点标签→终点标签）",
+      "cypher": "MATCH (a)-[r]->(b) RETURN labels(a) AS start_labels, type(r) AS rel, labels(b) AS end_labels, count(*) AS c ORDER BY c DESC",
+      "params": {},
+      "row_count": 10,
+      "elapsed_ms": 448.3,
+      "sample_rows": [
+        {
+          "start_labels": [
+            "Disease"
+          ],
+          "rel": "recommand_drug",
+          "end_labels": [
+            "Drug"
+          ],
+          "c": 59467
+        },
+        {
+          "start_labels": [
+            "Disease"
+          ],
+          "rel": "has_symptom",
+          "end_labels": [
+            "Symptom"
+          ],
+          "c": 54717
+        },
+        {
+          "start_labels": [
+            "Disease"
+          ],
+          "rel": "recommand_eat",
+          "end_labels": [
+            "Food"
+          ],
+          "c": 40236
+        },
+        {
+          "start_labels": [
+            "Disease"
+          ],
+          "rel": "need_check",
+          "end_labels": [
+            "Check"
+          ],
+          "c": 39425
+        },
+        {
+          "start_labels": [
+            "Disease"
+          ],
+          "rel": "no_eat",
+          "end_labels": [
+            "Food"
+          ],
+          "c": 22247
+        },
+        {
+          "start_labels": [
+            "Disease"
+          ],
+          "rel": "do_eat",
+          "end_labels": [
+            "Food"
+          ],
+          "c": 22238
+        },
+        {
+          "start_labels": [
+            "Disease"
+          ],
+          "rel": "command_drug",
+          "end_labels": [
+            "Drug"
+          ],
+          "c": 14649
+        },
+        {
+          "start_labels": [
+            "Disease"
+          ],
+          "rel": "acompany_with",
+          "end_labels": [
+            "Disease"
+          ],
+          "c": 12029
+        },
+        {
+          "start_labels": [
+            "Disease"
+          ],
+          "rel": "belongs_to",
+          "end_labels": [
+            "Department"
+          ],
+          "c": 8807
+        },
+        {
+          "start_labels": [
+            "Drug"
+          ],
+          "rel": "drugs_of",
+          "end_labels": [
+            "Producer"
+          ],
+          "c": 251
+        }
+      ]
+    },
+    {
+      "name": "2.3a Disease 属性键清单",
+      "cypher": "MATCH (d:Disease) UNWIND keys(d) AS k RETURN k AS prop, count(*) AS c ORDER BY c DESC",
+      "params": {},
+      "row_count": 9,
+      "elapsed_ms": 54.9,
+      "sample_rows": [
+        {
+          "prop": "cause",
+          "c": 8808
+        },
+        {
+          "prop": "cure_department",
+          "c": 8808
+        },
+        {
+          "prop": "cure_lasttime",
+          "c": 8808
+        },
+        {
+          "prop": "cure_prob",
+          "c": 8808
+        },
+        {
+          "prop": "cure_way",
+          "c": 8808
+        },
+        {
+          "prop": "desc",
+          "c": 8808
+        },
+        {
+          "prop": "easy_get",
+          "c": 8808
+        },
+        {
+          "prop": "name",
+          "c": 8808
+        },
+        {
+          "prop": "prevent",
+          "c": 8808
+        }
+      ]
+    },
+    {
+      "name": "2.3b Disease 节点总数",
+      "cypher": "MATCH (d:Disease) RETURN count(d) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 5.4,
+      "sample_rows": [
+        {
+          "c": 8808
+        }
+      ]
+    },
+    {
+      "name": "2.3c 属性非空率 cause",
+      "cypher": "MATCH (d:Disease) RETURN count(d) AS total, sum(CASE WHEN d.cause IS NULL THEN 1 ELSE 0 END) AS null_cnt, sum(CASE WHEN d.cause IS NOT NULL AND trim(toString(d.cause)) = '' THEN 1 ELSE 0 END) AS blank_cnt, sum(CASE WHEN d.cause IS NOT NULL AND trim(toString(d.cause)) IN $placeholders THEN 1 ELSE 0 END) AS placeholder_cnt",
+      "params": {
+        "placeholders": [
+          "—",
+          "–",
+          "-",
+          "－",
+          "N/A",
+          "n/a",
+          "NA",
+          "无",
+          "null",
+          "None"
+        ]
+      },
+      "row_count": 1,
+      "elapsed_ms": 269.2,
+      "sample_rows": [
+        {
+          "total": 8808,
+          "null_cnt": 0,
+          "blank_cnt": 17,
+          "placeholder_cnt": 0
+        }
+      ]
+    },
+    {
+      "name": "2.3d 属性抽样 cause",
+      "cypher": "MATCH (d:Disease) WHERE d.cause IS NOT NULL RETURN d.name AS name, toString(d.cause) AS value ORDER BY d.name LIMIT 3",
+      "params": {},
+      "row_count": 3,
+      "elapsed_ms": 37.8,
+      "sample_rows": [
+        {
+          "name": "A-V综合征",
+          "value": "Urist认为A-V征的形成与内，外直肌在向上，下方注视时的强弱差异有关，在生理状态下，当双眼向上方注视时，分开作用有轻度增加。\nJampolsky认为上，下斜肌的强弱是形成A-V征的一个重要原因，由于斜肌的次要作用使眼球外转，所以当下斜肌力量过强时，可致V现象;而下斜肌的力量不足时，则致A现象;上斜肌力量过强而致A现象;上斜肌力量不足则致V现象，总之，向正上方注视时水平斜度加大者，为下斜肌的原因所致，而向下方注视时水平斜度加大者，为上斜肌的原因所致，von Noorden认为斜肌功能异常是A-V综合征较常见原因，有斜肌功能异常的A-V综合征常引起旋转性斜视，由斜肌功能异常的A-V综合征产生旋转性斜视，以水平肌止端倾斜矫正后，其旋转斜视不能矫正，而这种旋转斜视用眼底照相检查证实。\nBrown认为上，下直肌的功能强弱是形成A-V征的一个原因，由于这两条肌肉均有使眼球内转的次要作用，所以当上直肌力量过强时，可致A现象;而上直肌力量较弱时则致V现象;下直肌力量较强时，可致V现象;下直肌力量较弱致A现象，总之，向正上方注视时水平斜度差异大者，为上直肌的原因所致，而向正下方注视时水平斜度差异大者为下直肌的原因所致。\n持此种意见的人认为A-V征是由于水平和垂直作用的肌肉均有异常造成的，并非单独由某一种肌肉的异常所致，一部分患者可能主要为水平肌肉的过强或过弱，导致垂直肌肉的继发性改变所致;而另一些患者可能主要为垂直肌肉功能的过强或过弱，导致水平肌肉的继发性改变，或水平和垂直肌肉功能均有改变始形成A-V征。\n(1)A-V征与面容形状有关：如蒙古人样面容(外眦部上移)可造成A-内斜及V-外斜;而反蒙古人样(高加索人)面容(外眦部无移位或稍下移)，可造成A-外斜及V-内斜。\n(2)筋膜异常：如Brown上斜肌鞘综合征常合并V-外斜，此乃由于上斜肌鞘缺乏弹性，致使上转时发生强制性外展，在Johnson粘连综合征，亦可产生垂直转动时的机械性集散现象。\n(3)肌肉附着点异常：有人认为有些V现象患者的内直肌腱的附着位比正常者高，外直肌腱的附着位则较正常为低，另外附着点的前移或后移，亦可造成A-V征。\n临床上A-V征单纯由解剖因素所致者较少见，但由于麻痹因素所致则较多见，因为从A-V征的定义中可以看出，它是一种同时伴有垂直非共同性斜视的亚型水平性斜视，也就是说无论水平斜度或垂直斜度占主要，均合并有肌肉过强或过弱的不平衡现象，垂直直肌和斜肌哪种占主要尚无定论，水平肌和垂直肌均有作用，但二者谁最重要亦无法解释清楚，垂直肌具有神经冲动和机械两方面的作用，而水平肌在肌肉过强或过弱时可能更为突出。\n此外，还有生理性V现象，即在原眼位无斜视的情况下，向上注视时，可以产生外斜(可达17△之多)，向下注视时，可以产生A现象(可达5△之多)，这可能与神经支配因素有关。\n辐辏和融合功能异常的原因：当向下方注视，不能保持融合时，可以产生A现象;当向上方注视不能保持融合时，可以产生V现象，此种情况，在间歇性外斜常见。\n遗传因素 文献中有关A-V征的遗传因素报道较少，我国曾报道一家系5代11例V-外斜视的病例，为常染色体显性遗传，仅手术1例先证者，术中未见眼外肌附着异常。\n总之，在上述诸多因素中，不能用一简单病因解释全部病例的发病机制，但主要是眼外肌方面的原因造成的。"
+        },
+        {
+          "name": "ADH分泌过多综合征",
+          "value": "最常见的原因是由肿瘤组织合成并自主性释放ADH所致，约占本征80%，主要为肺燕麦细胞癌，胰腺癌，十二指肠癌和淋巴瘤等，其它如肺炎，肺结核及影响下丘脑-神经垂体功能的外伤，炎症，肿瘤等神经病变也可引起ADH分泌过多。"
+        },
+        {
+          "name": "Alagille综合征",
+          "value": "先天性肝内胆管发育不良症，表现为肝脏明显肿大，显微镜下大多数门管区无胆管，有时可见发育不良的胆管，多无明显管腔，伴有明显的淤胆现象和门管区轻度纤维化，睾丸可见间质纤维化等。"
+        }
+      ]
+    },
+    {
+      "name": "2.3e 属性基数 cause",
+      "cypher": "MATCH (d:Disease) WHERE d.cause IS NOT NULL RETURN count(DISTINCT toString(d.cause)) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 108.8,
+      "sample_rows": [
+        {
+          "c": 8708
+        }
+      ]
+    },
+    {
+      "name": "2.3c 属性非空率 cure_department",
+      "cypher": "MATCH (d:Disease) RETURN count(d) AS total, sum(CASE WHEN d.cure_department IS NULL THEN 1 ELSE 0 END) AS null_cnt, sum(CASE WHEN d.cure_department IS NOT NULL AND trim(toString(d.cure_department)) = '' THEN 1 ELSE 0 END) AS blank_cnt, sum(CASE WHEN d.cure_department IS NOT NULL AND trim(toString(d.cure_department)) IN $placeholders THEN 1 ELSE 0 END) AS placeholder_cnt",
+      "params": {
+        "placeholders": [
+          "—",
+          "–",
+          "-",
+          "－",
+          "N/A",
+          "n/a",
+          "NA",
+          "无",
+          "null",
+          "None"
+        ]
+      },
+      "row_count": 1,
+      "elapsed_ms": 56.8,
+      "sample_rows": [
+        {
+          "total": 8808,
+          "null_cnt": 0,
+          "blank_cnt": 1,
+          "placeholder_cnt": 0
+        }
+      ]
+    },
+    {
+      "name": "2.3d 属性抽样 cure_department",
+      "cypher": "MATCH (d:Disease) WHERE d.cure_department IS NOT NULL RETURN d.name AS name, toString(d.cure_department) AS value ORDER BY d.name LIMIT 3",
+      "params": {},
+      "row_count": 3,
+      "elapsed_ms": 43.5,
+      "sample_rows": [
+        {
+          "name": "A-V综合征",
+          "value": "[五官科, 眼科]"
+        },
+        {
+          "name": "ADH分泌过多综合征",
+          "value": "[内科, 内分泌科]"
+        },
+        {
+          "name": "Alagille综合征",
+          "value": "[内科, 消化内科]"
+        }
+      ]
+    },
+    {
+      "name": "2.3e 属性基数 cure_department",
+      "cypher": "MATCH (d:Disease) WHERE d.cure_department IS NOT NULL RETURN count(DISTINCT toString(d.cure_department)) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 28.6,
+      "sample_rows": [
+        {
+          "c": 49
+        }
+      ]
+    },
+    {
+      "name": "2.3c 属性非空率 cure_lasttime",
+      "cypher": "MATCH (d:Disease) RETURN count(d) AS total, sum(CASE WHEN d.cure_lasttime IS NULL THEN 1 ELSE 0 END) AS null_cnt, sum(CASE WHEN d.cure_lasttime IS NOT NULL AND trim(toString(d.cure_lasttime)) = '' THEN 1 ELSE 0 END) AS blank_cnt, sum(CASE WHEN d.cure_lasttime IS NOT NULL AND trim(toString(d.cure_lasttime)) IN $placeholders THEN 1 ELSE 0 END) AS placeholder_cnt",
+      "params": {
+        "placeholders": [
+          "—",
+          "–",
+          "-",
+          "－",
+          "N/A",
+          "n/a",
+          "NA",
+          "无",
+          "null",
+          "None"
+        ]
+      },
+      "row_count": 1,
+      "elapsed_ms": 51.9,
+      "sample_rows": [
+        {
+          "total": 8808,
+          "null_cnt": 0,
+          "blank_cnt": 12,
+          "placeholder_cnt": 0
+        }
+      ]
+    },
+    {
+      "name": "2.3d 属性抽样 cure_lasttime",
+      "cypher": "MATCH (d:Disease) WHERE d.cure_lasttime IS NOT NULL RETURN d.name AS name, toString(d.cure_lasttime) AS value ORDER BY d.name LIMIT 3",
+      "params": {},
+      "row_count": 3,
+      "elapsed_ms": 35.1,
+      "sample_rows": [
+        {
+          "name": "A-V综合征",
+          "value": "1-3个月"
+        },
+        {
+          "name": "ADH分泌过多综合征",
+          "value": "3-6个月"
+        },
+        {
+          "name": "Alagille综合征",
+          "value": "4-6个月"
+        }
+      ]
+    },
+    {
+      "name": "2.3e 属性基数 cure_lasttime",
+      "cypher": "MATCH (d:Disease) WHERE d.cure_lasttime IS NOT NULL RETURN count(DISTINCT toString(d.cure_lasttime)) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 20.2,
+      "sample_rows": [
+        {
+          "c": 759
+        }
+      ]
+    },
+    {
+      "name": "2.3c 属性非空率 cure_prob",
+      "cypher": "MATCH (d:Disease) RETURN count(d) AS total, sum(CASE WHEN d.cure_prob IS NULL THEN 1 ELSE 0 END) AS null_cnt, sum(CASE WHEN d.cure_prob IS NOT NULL AND trim(toString(d.cure_prob)) = '' THEN 1 ELSE 0 END) AS blank_cnt, sum(CASE WHEN d.cure_prob IS NOT NULL AND trim(toString(d.cure_prob)) IN $placeholders THEN 1 ELSE 0 END) AS placeholder_cnt",
+      "params": {
+        "placeholders": [
+          "—",
+          "–",
+          "-",
+          "－",
+          "N/A",
+          "n/a",
+          "NA",
+          "无",
+          "null",
+          "None"
+        ]
+      },
+      "row_count": 1,
+      "elapsed_ms": 48.2,
+      "sample_rows": [
+        {
+          "total": 8808,
+          "null_cnt": 0,
+          "blank_cnt": 51,
+          "placeholder_cnt": 0
+        }
+      ]
+    },
+    {
+      "name": "2.3d 属性抽样 cure_prob",
+      "cypher": "MATCH (d:Disease) WHERE d.cure_prob IS NOT NULL RETURN d.name AS name, toString(d.cure_prob) AS value ORDER BY d.name LIMIT 3",
+      "params": {},
+      "row_count": 3,
+      "elapsed_ms": 35.6,
+      "sample_rows": [
+        {
+          "name": "A-V综合征",
+          "value": "80%"
+        },
+        {
+          "name": "ADH分泌过多综合征",
+          "value": "85%(多以控制症状为主)"
+        },
+        {
+          "name": "Alagille综合征",
+          "value": "本病的治愈率应该在60%左右"
+        }
+      ]
+    },
+    {
+      "name": "2.3e 属性基数 cure_prob",
+      "cypher": "MATCH (d:Disease) WHERE d.cure_prob IS NOT NULL RETURN count(DISTINCT toString(d.cure_prob)) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 28.2,
+      "sample_rows": [
+        {
+          "c": 919
+        }
+      ]
+    },
+    {
+      "name": "2.3c 属性非空率 cure_way",
+      "cypher": "MATCH (d:Disease) RETURN count(d) AS total, sum(CASE WHEN d.cure_way IS NULL THEN 1 ELSE 0 END) AS null_cnt, sum(CASE WHEN d.cure_way IS NOT NULL AND trim(toString(d.cure_way)) = '' THEN 1 ELSE 0 END) AS blank_cnt, sum(CASE WHEN d.cure_way IS NOT NULL AND trim(toString(d.cure_way)) IN $placeholders THEN 1 ELSE 0 END) AS placeholder_cnt",
+      "params": {
+        "placeholders": [
+          "—",
+          "–",
+          "-",
+          "－",
+          "N/A",
+          "n/a",
+          "NA",
+          "无",
+          "null",
+          "None"
+        ]
+      },
+      "row_count": 1,
+      "elapsed_ms": 112.6,
+      "sample_rows": [
+        {
+          "total": 8808,
+          "null_cnt": 0,
+          "blank_cnt": 2,
+          "placeholder_cnt": 0
+        }
+      ]
+    },
+    {
+      "name": "2.3d 属性抽样 cure_way",
+      "cypher": "MATCH (d:Disease) WHERE d.cure_way IS NOT NULL RETURN d.name AS name, toString(d.cure_way) AS value ORDER BY d.name LIMIT 3",
+      "params": {},
+      "row_count": 3,
+      "elapsed_ms": 40.9,
+      "sample_rows": [
+        {
+          "name": "A-V综合征",
+          "value": "[药物治疗, 支持性治疗, 手术治疗]"
+        },
+        {
+          "name": "ADH分泌过多综合征",
+          "value": "[药物治疗, 支持性治疗]"
+        },
+        {
+          "name": "Alagille综合征",
+          "value": "[药物治疗, 支持性治疗]"
+        }
+      ]
+    },
+    {
+      "name": "2.3e 属性基数 cure_way",
+      "cypher": "MATCH (d:Disease) WHERE d.cure_way IS NOT NULL RETURN count(DISTINCT toString(d.cure_way)) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 35.1,
+      "sample_rows": [
+        {
+          "c": 961
+        }
+      ]
+    },
+    {
+      "name": "2.3c 属性非空率 desc",
+      "cypher": "MATCH (d:Disease) RETURN count(d) AS total, sum(CASE WHEN d.desc IS NULL THEN 1 ELSE 0 END) AS null_cnt, sum(CASE WHEN d.desc IS NOT NULL AND trim(toString(d.desc)) = '' THEN 1 ELSE 0 END) AS blank_cnt, sum(CASE WHEN d.desc IS NOT NULL AND trim(toString(d.desc)) IN $placeholders THEN 1 ELSE 0 END) AS placeholder_cnt",
+      "params": {
+        "placeholders": [
+          "—",
+          "–",
+          "-",
+          "－",
+          "N/A",
+          "n/a",
+          "NA",
+          "无",
+          "null",
+          "None"
+        ]
+      },
+      "row_count": 1,
+      "elapsed_ms": 103.9,
+      "sample_rows": [
+        {
+          "total": 8808,
+          "null_cnt": 0,
+          "blank_cnt": 1,
+          "placeholder_cnt": 0
+        }
+      ]
+    },
+    {
+      "name": "2.3d 属性抽样 desc",
+      "cypher": "MATCH (d:Disease) WHERE d.desc IS NOT NULL RETURN d.name AS name, toString(d.desc) AS value ORDER BY d.name LIMIT 3",
+      "params": {},
+      "row_count": 3,
+      "elapsed_ms": 36.5,
+      "sample_rows": [
+        {
+          "name": "A-V综合征",
+          "value": "A-V综合征(AandVsyndrome)是一种同时伴有垂直非共同性斜视(verticalinconcomitancestrabismus)的亚型(sub-type)水平性斜视，即当向上和向下看时，水平斜度发生较明显的变化，并以“A”和“V”字母形象命名的一类斜视现象。"
+        },
+        {
+          "name": "ADH分泌过多综合征",
+          "value": "抗利尿激素（AntidiureticHormone,ADH）分泌过多综合征是由于多种原因引起的内源性抗利尿激素或类似ADH物质持续分泌，使水排泄发生障碍，从而引起低钠血症、水潴留及有关临床表现。一般是由肿瘤组织合成并自主性释放ADH所致，约占本征80%，主要表现为水潴留及低钠血症。"
+        },
+        {
+          "name": "Alagille综合征",
+          "value": "Alagille综合征是具有表型特征的慢性胆汁淤积的最常见原因，是一种累及多系统的显性遗传性疾病。该综合症在1969年由Alagille等首次报道。Alagille综合征涉及的脏器包括肝脏、心脏、骨骼、眼睛和颜面等，国外报道该病的发病率约为1/70，000，国内近年来开始关注该病。本病为先天性肝内胆管发育不良症，表现为肝脏明显肿大，显微镜下大多数门管区无胆管，有时可见发育不良的胆管，多无明显管腔，伴有明显的淤胆现象和门管区轻度纤维化，睾丸可见间质纤维化等。\n男女均可发病，在出生后3个月内发生轻度黄疸，肝内胆汁淤积为本病的主要特征;严重瘙痒，前额突出，眼与鼻的距离大，下颏小而尖;肺动脉瓣可闻及收缩期杂音;脊椎前弓裂开，不融合，无脊柱侧突，有程度不等的智力发育迟缓;可有睾丸发育不良。"
+        }
+      ]
+    },
+    {
+      "name": "2.3e 属性基数 desc",
+      "cypher": "MATCH (d:Disease) WHERE d.desc IS NOT NULL RETURN count(DISTINCT toString(d.desc)) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 44.5,
+      "sample_rows": [
+        {
+          "c": 8796
+        }
+      ]
+    },
+    {
+      "name": "2.3c 属性非空率 easy_get",
+      "cypher": "MATCH (d:Disease) RETURN count(d) AS total, sum(CASE WHEN d.easy_get IS NULL THEN 1 ELSE 0 END) AS null_cnt, sum(CASE WHEN d.easy_get IS NOT NULL AND trim(toString(d.easy_get)) = '' THEN 1 ELSE 0 END) AS blank_cnt, sum(CASE WHEN d.easy_get IS NOT NULL AND trim(toString(d.easy_get)) IN $placeholders THEN 1 ELSE 0 END) AS placeholder_cnt",
+      "params": {
+        "placeholders": [
+          "—",
+          "–",
+          "-",
+          "－",
+          "N/A",
+          "n/a",
+          "NA",
+          "无",
+          "null",
+          "None"
+        ]
+      },
+      "row_count": 1,
+      "elapsed_ms": 52.6,
+      "sample_rows": [
+        {
+          "total": 8808,
+          "null_cnt": 0,
+          "blank_cnt": 4,
+          "placeholder_cnt": 1
+        }
+      ]
+    },
+    {
+      "name": "2.3d 属性抽样 easy_get",
+      "cypher": "MATCH (d:Disease) WHERE d.easy_get IS NOT NULL RETURN d.name AS name, toString(d.easy_get) AS value ORDER BY d.name LIMIT 3",
+      "params": {},
+      "row_count": 3,
+      "elapsed_ms": 30.8,
+      "sample_rows": [
+        {
+          "name": "A-V综合征",
+          "value": "无特殊人群"
+        },
+        {
+          "name": "ADH分泌过多综合征",
+          "value": "好发于青年男女"
+        },
+        {
+          "name": "Alagille综合征",
+          "value": "防止患有严重遗传病和先天性畸形胎儿的出生"
+        }
+      ]
+    },
+    {
+      "name": "2.3e 属性基数 easy_get",
+      "cypher": "MATCH (d:Disease) WHERE d.easy_get IS NOT NULL RETURN count(DISTINCT toString(d.easy_get)) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 21.1,
+      "sample_rows": [
+        {
+          "c": 1321
+        }
+      ]
+    },
+    {
+      "name": "2.3c 属性非空率 name",
+      "cypher": "MATCH (d:Disease) RETURN count(d) AS total, sum(CASE WHEN d.name IS NULL THEN 1 ELSE 0 END) AS null_cnt, sum(CASE WHEN d.name IS NOT NULL AND trim(toString(d.name)) = '' THEN 1 ELSE 0 END) AS blank_cnt, sum(CASE WHEN d.name IS NOT NULL AND trim(toString(d.name)) IN $placeholders THEN 1 ELSE 0 END) AS placeholder_cnt",
+      "params": {
+        "placeholders": [
+          "—",
+          "–",
+          "-",
+          "－",
+          "N/A",
+          "n/a",
+          "NA",
+          "无",
+          "null",
+          "None"
+        ]
+      },
+      "row_count": 1,
+      "elapsed_ms": 51.8,
+      "sample_rows": [
+        {
+          "total": 8808,
+          "null_cnt": 0,
+          "blank_cnt": 0,
+          "placeholder_cnt": 0
+        }
+      ]
+    },
+    {
+      "name": "2.3d 属性抽样 name",
+      "cypher": "MATCH (d:Disease) WHERE d.name IS NOT NULL RETURN d.name AS name, toString(d.name) AS value ORDER BY d.name LIMIT 3",
+      "params": {},
+      "row_count": 3,
+      "elapsed_ms": 28.0,
+      "sample_rows": [
+        {
+          "name": "A-V综合征",
+          "value": "A-V综合征"
+        },
+        {
+          "name": "ADH分泌过多综合征",
+          "value": "ADH分泌过多综合征"
+        },
+        {
+          "name": "Alagille综合征",
+          "value": "Alagille综合征"
+        }
+      ]
+    },
+    {
+      "name": "2.3e 属性基数 name",
+      "cypher": "MATCH (d:Disease) WHERE d.name IS NOT NULL RETURN count(DISTINCT toString(d.name)) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 29.4,
+      "sample_rows": [
+        {
+          "c": 8807
+        }
+      ]
+    },
+    {
+      "name": "2.3c 属性非空率 prevent",
+      "cypher": "MATCH (d:Disease) RETURN count(d) AS total, sum(CASE WHEN d.prevent IS NULL THEN 1 ELSE 0 END) AS null_cnt, sum(CASE WHEN d.prevent IS NOT NULL AND trim(toString(d.prevent)) = '' THEN 1 ELSE 0 END) AS blank_cnt, sum(CASE WHEN d.prevent IS NOT NULL AND trim(toString(d.prevent)) IN $placeholders THEN 1 ELSE 0 END) AS placeholder_cnt",
+      "params": {
+        "placeholders": [
+          "—",
+          "–",
+          "-",
+          "－",
+          "N/A",
+          "n/a",
+          "NA",
+          "无",
+          "null",
+          "None"
+        ]
+      },
+      "row_count": 1,
+      "elapsed_ms": 184.0,
+      "sample_rows": [
+        {
+          "total": 8808,
+          "null_cnt": 0,
+          "blank_cnt": 37,
+          "placeholder_cnt": 0
+        }
+      ]
+    },
+    {
+      "name": "2.3d 属性抽样 prevent",
+      "cypher": "MATCH (d:Disease) WHERE d.prevent IS NOT NULL RETURN d.name AS name, toString(d.prevent) AS value ORDER BY d.name LIMIT 3",
+      "params": {},
+      "row_count": 3,
+      "elapsed_ms": 50.6,
+      "sample_rows": [
+        {
+          "name": "A-V综合征",
+          "value": "A-V综合征日常预防\n本病暂无有效预防措施，早发现早诊断是本病防治的关键。"
+        },
+        {
+          "name": "ADH分泌过多综合征",
+          "value": "日常预防\n许多内分泌病可以预防，如地方性甲状腺肿，产后垂体前叶功能减退症，肾上腺结核致慢性肾上腺皮质功能减退症和甲状腺危象等等，内分泌疾病的治疗原则，主要是根除病因或纠正病理生理引起的功能紊乱和代谢失常。"
+        },
+        {
+          "name": "Alagille综合征",
+          "value": "孕妇尽可能避免危害因素，包括远离烟雾、酒精、药物辐射、农药、噪音、挥发性有害气体。"
+        }
+      ]
+    },
+    {
+      "name": "2.3e 属性基数 prevent",
+      "cypher": "MATCH (d:Disease) WHERE d.prevent IS NOT NULL RETURN count(DISTINCT toString(d.prevent)) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 66.9,
+      "sample_rows": [
+        {
+          "c": 8103
+        }
+      ]
+    },
+    {
+      "name": "2.4 名称抽样 Disease",
+      "cypher": "MATCH (n:Disease) WHERE n.name IS NOT NULL RETURN n.name AS name ORDER BY rand() LIMIT 20",
+      "params": {},
+      "row_count": 20,
+      "elapsed_ms": 28.6,
+      "sample_rows": [
+        {
+          "name": "结核性中耳乳突炎"
+        },
+        {
+          "name": "抽动秽语综合征"
+        },
+        {
+          "name": "食管外压和牵拉"
+        },
+        {
+          "name": "睾丸癌"
+        },
+        {
+          "name": "查加斯病"
+        },
+        {
+          "name": "变应性皮肤结节性血管炎"
+        },
+        {
+          "name": "淀粉样变性周围神经病"
+        },
+        {
+          "name": "幼年性黄色肉芽肿"
+        },
+        {
+          "name": "鼻中隔偏曲"
+        },
+        {
+          "name": "久疟"
+        },
+        {
+          "name": "痰浊头痛"
+        },
+        {
+          "name": "咽肌麻痹"
+        },
+        {
+          "name": "小儿获得性免疫缺陷综合征肾病"
+        },
+        {
+          "name": "小儿发烧"
+        },
+        {
+          "name": "胸部丝虫病"
+        },
+        {
+          "name": "卵巢交界性肿瘤"
+        },
+        {
+          "name": "妊娠合并生殖道沙眼衣原体感染"
+        },
+        {
+          "name": "老年人上消化道出血"
+        },
+        {
+          "name": "急性海绵窦栓塞性静脉炎"
+        },
+        {
+          "name": "小儿肠系膜淋巴结结核"
+        }
+      ]
+    },
+    {
+      "name": "2.4 名称抽样 Symptom",
+      "cypher": "MATCH (n:Symptom) WHERE n.name IS NOT NULL RETURN n.name AS name ORDER BY rand() LIMIT 20",
+      "params": {},
+      "row_count": 20,
+      "elapsed_ms": 17.6,
+      "sample_rows": [
+        {
+          "name": "肝积水"
+        },
+        {
+          "name": "声带肥厚"
+        },
+        {
+          "name": "眼结膜水肿及角膜溃疡"
+        },
+        {
+          "name": "右上腹痛"
+        },
+        {
+          "name": "锁骨上的搏动性肿块"
+        },
+        {
+          "name": "反复上呼吸道感染"
+        },
+        {
+          "name": "血压偏低"
+        },
+        {
+          "name": "核心抗体（抗H..."
+        },
+        {
+          "name": "掌跖角化过度"
+        },
+        {
+          "name": "肝结节"
+        },
+        {
+          "name": "阴道不规则出血"
+        },
+        {
+          "name": "TOM"
+        },
+        {
+          "name": "纵隔淋巴结增生"
+        },
+        {
+          "name": "指(趾)骨梗死"
+        },
+        {
+          "name": "多形红斑样皮疹"
+        },
+        {
+          "name": "耳鼓膜破裂"
+        },
+        {
+          "name": "眶周瘀斑"
+        },
+        {
+          "name": "头皮撕裂伤"
+        },
+        {
+          "name": "湿罗音"
+        },
+        {
+          "name": "臀沟展平和下垂"
+        }
+      ]
+    },
+    {
+      "name": "2.4 名称抽样 Drug",
+      "cypher": "MATCH (n:Drug) WHERE n.name IS NOT NULL RETURN n.name AS name ORDER BY rand() LIMIT 20",
+      "params": {},
+      "row_count": 20,
+      "elapsed_ms": 13.8,
+      "sample_rows": [
+        {
+          "name": "银杏叶提取物滴剂"
+        },
+        {
+          "name": "灵仙跌打片"
+        },
+        {
+          "name": "妇乐冲剂"
+        },
+        {
+          "name": "创灼膏"
+        },
+        {
+          "name": "阿奇霉素片"
+        },
+        {
+          "name": "抗菌消炎胶囊"
+        },
+        {
+          "name": "骨苓通痹丸"
+        },
+        {
+          "name": "马来酸桂哌齐特注射液"
+        },
+        {
+          "name": "碳酸钙片"
+        },
+        {
+          "name": "降脂宁颗粒"
+        },
+        {
+          "name": "利巴韦林胶囊"
+        },
+        {
+          "name": "广东凉茶颗粒"
+        },
+        {
+          "name": "注射用青霉素钾"
+        },
+        {
+          "name": "氯雷他定片"
+        },
+        {
+          "name": "来氟米特片"
+        },
+        {
+          "name": "盐酸二甲双胍片"
+        },
+        {
+          "name": "左羟丙哌嗪分散片"
+        },
+        {
+          "name": "消渴灵片"
+        },
+        {
+          "name": "盐酸洛贝林注射液"
+        },
+        {
+          "name": "局方"
+        }
+      ]
+    },
+    {
+      "name": "2.4 名称抽样 Food",
+      "cypher": "MATCH (n:Food) WHERE n.name IS NOT NULL RETURN n.name AS name ORDER BY rand() LIMIT 20",
+      "params": {},
+      "row_count": 20,
+      "elapsed_ms": 14.3,
+      "sample_rows": [
+        {
+          "name": "酱青萝卜丝"
+        },
+        {
+          "name": "炝菜花"
+        },
+        {
+          "name": "槟榔糯米粥"
+        },
+        {
+          "name": "酱白菜"
+        },
+        {
+          "name": "烧金针菇"
+        },
+        {
+          "name": "酥炸菜花"
+        },
+        {
+          "name": "核桃虾仁粥"
+        },
+        {
+          "name": "芝麻扁豆"
+        },
+        {
+          "name": "香蕉卷"
+        },
+        {
+          "name": "荠菜冬笋"
+        },
+        {
+          "name": "玉液煲鸡"
+        },
+        {
+          "name": "人参香菇大补鸡"
+        },
+        {
+          "name": "豆腐皮粥"
+        },
+        {
+          "name": "老鸭绿豆汤"
+        },
+        {
+          "name": "羊肉烩面"
+        },
+        {
+          "name": "鲤鱼补血汤"
+        },
+        {
+          "name": "莲子芡实荷叶粥"
+        },
+        {
+          "name": "牛肉萝卜白米粥"
+        },
+        {
+          "name": "山药茶"
+        },
+        {
+          "name": "香炖羊肉"
+        }
+      ]
+    },
+    {
+      "name": "2.4 名称抽样 Check",
+      "cypher": "MATCH (n:Check) WHERE n.name IS NOT NULL RETURN n.name AS name ORDER BY rand() LIMIT 20",
+      "params": {},
+      "row_count": 20,
+      "elapsed_ms": 12.4,
+      "sample_rows": [
+        {
+          "name": "白氨酸"
+        },
+        {
+          "name": "血清α-羟丁酸脱氢酶（α-HBDH）"
+        },
+        {
+          "name": "妇科的保健体检"
+        },
+        {
+          "name": "钼靶摄影检查"
+        },
+        {
+          "name": "X染色质"
+        },
+        {
+          "name": "异形嗜中性粒细胞"
+        },
+        {
+          "name": "血清乳酸脱氢酶同工酶（LDHI）"
+        },
+        {
+          "name": "甲状旁腺激素（PTH）试验"
+        },
+        {
+          "name": "直肠-肛门运动功能测定"
+        },
+        {
+          "name": "伸肘试验"
+        },
+        {
+          "name": "内镜下胆道减压"
+        },
+        {
+          "name": "泪膜破裂时间"
+        },
+        {
+          "name": "促肾上腺皮质激素（ACTH）兴奋试验"
+        },
+        {
+          "name": "婴幼儿肌肉骨骼系统检查"
+        },
+        {
+          "name": "胃液尿素测定"
+        },
+        {
+          "name": "脑脊液的显微镜检查"
+        },
+        {
+          "name": "肾脏超声检查"
+        },
+        {
+          "name": "风疹病毒抗体IgG"
+        },
+        {
+          "name": "男科计算器体层扫描 (CT)"
+        },
+        {
+          "name": "伸踝试验"
+        }
+      ]
+    },
+    {
+      "name": "2.4 名称抽样 Department",
+      "cypher": "MATCH (n:Department) WHERE n.name IS NOT NULL RETURN n.name AS name ORDER BY rand() LIMIT 20",
+      "params": {},
+      "row_count": 20,
+      "elapsed_ms": 6.6,
+      "sample_rows": [
+        {
+          "name": "遗传病科"
+        },
+        {
+          "name": "儿科综合"
+        },
+        {
+          "name": "男科"
+        },
+        {
+          "name": "耳鼻喉科"
+        },
+        {
+          "name": "小儿内科"
+        },
+        {
+          "name": "心理科"
+        },
+        {
+          "name": "产科"
+        },
+        {
+          "name": "皮肤科"
+        },
+        {
+          "name": "肿瘤内科"
+        },
+        {
+          "name": "泌尿内科"
+        },
+        {
+          "name": "肾内科"
+        },
+        {
+          "name": "神经内科"
+        },
+        {
+          "name": "生殖健康"
+        },
+        {
+          "name": "急诊科"
+        },
+        {
+          "name": "不孕不育"
+        },
+        {
+          "name": "内分泌科"
+        },
+        {
+          "name": "口腔科"
+        },
+        {
+          "name": "泌尿外科"
+        },
+        {
+          "name": "神经外科"
+        },
+        {
+          "name": "感染科"
+        }
+      ]
+    },
+    {
+      "name": "2.4 名称抽样 Producer",
+      "cypher": "MATCH (n:Producer) WHERE n.name IS NOT NULL RETURN n.name AS name ORDER BY rand() LIMIT 20",
+      "params": {},
+      "row_count": 20,
+      "elapsed_ms": 41.6,
+      "sample_rows": [
+        {
+          "name": "九势生物制药氯化钠注射液"
+        },
+        {
+          "name": "松鹿乌龙养血胶囊"
+        },
+        {
+          "name": "人民药业抑亢丸"
+        },
+        {
+          "name": "999感冒灵颗粒"
+        },
+        {
+          "name": "辽宁奥达豆腐果苷片"
+        },
+        {
+          "name": "山西振东泰盛注射用青霉素钠"
+        },
+        {
+          "name": "德众"
+        },
+        {
+          "name": "北京红林布洛芬缓释胶囊"
+        },
+        {
+          "name": "江西制药氟哌啶醇片"
+        },
+        {
+          "name": "吉林广春盐酸氨溴索葡萄糖注"
+        },
+        {
+          "name": "白求恩医科胸腺肽注射液"
+        },
+        {
+          "name": "吉林巨仁堂通窍鼻炎片"
+        },
+        {
+          "name": "山西黄河麝香接骨胶囊"
+        },
+        {
+          "name": "福建汇天磺胺嘧啶片"
+        },
+        {
+          "name": "莱福隆"
+        },
+        {
+          "name": "南国药业呋塞米注射液"
+        },
+        {
+          "name": "亨瑞达制药利巴韦林含片"
+        },
+        {
+          "name": "本色祛白酊"
+        },
+        {
+          "name": "广州香雪硝苯地平片"
+        },
+        {
+          "name": "迪赛生物复方甘草酸单铵注射"
+        }
+      ]
+    },
+    {
+      "name": "2.4b 关键名称定位",
+      "cypher": "MATCH (n) WHERE n.name IN $names RETURN n.name AS name, labels(n) AS labels,        size([(n)--() | 1]) AS degree ORDER BY n.name",
+      "params": {
+        "names": [
+          "发热",
+          "发烧",
+          "感冒"
+        ]
+      },
+      "row_count": 2,
+      "elapsed_ms": 73.3,
+      "sample_rows": [
+        {
+          "name": "发烧",
+          "labels": [
+            "Symptom"
+          ],
+          "degree": 178
+        },
+        {
+          "name": "感冒",
+          "labels": [
+            "Disease"
+          ],
+          "degree": 56
+        }
+      ]
+    },
+    {
+      "name": "2.4c 关键名称模糊定位（CONTAINS）",
+      "cypher": "MATCH (n) WHERE n.name CONTAINS $kw RETURN n.name AS name, labels(n) AS labels,        size([(n)--() | 1]) AS degree ORDER BY degree DESC LIMIT 12",
+      "params": {
+        "kw": "发烧"
+      },
+      "row_count": 6,
+      "elapsed_ms": 69.2,
+      "sample_rows": [
+        {
+          "name": "发烧",
+          "labels": [
+            "Symptom"
+          ],
+          "degree": 178
+        },
+        {
+          "name": "小儿发烧",
+          "labels": [
+            "Disease"
+          ],
+          "degree": 38
+        },
+        {
+          "name": "持续发烧",
+          "labels": [
+            "Symptom"
+          ],
+          "degree": 6
+        },
+        {
+          "name": "小儿发烧后身上起红点",
+          "labels": [
+            "Symptom"
+          ],
+          "degree": 4
+        },
+        {
+          "name": "反复发烧",
+          "labels": [
+            "Symptom"
+          ],
+          "degree": 2
+        },
+        {
+          "name": "小儿长牙发烧",
+          "labels": [
+            "Symptom"
+          ],
+          "degree": 2
+        }
+      ]
+    },
+    {
+      "name": "2.5 三元组抽样 has_symptom",
+      "cypher": "MATCH (a)-[r:has_symptom]->(b) WHERE a.name IS NOT NULL AND b.name IS NOT NULL RETURN a.name AS subject, labels(a) AS subject_labels,        type(r) AS relation, b.name AS object, labels(b) AS object_labels ORDER BY rand() LIMIT 5",
+      "params": {},
+      "row_count": 5,
+      "elapsed_ms": 398.8,
+      "sample_rows": [
+        {
+          "subject": "先天性肿瘤",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "has_symptom",
+          "object": "视力障碍",
+          "object_labels": [
+            "Symptom"
+          ]
+        },
+        {
+          "subject": "维生素B6依赖综合征",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "has_symptom",
+          "object": "抑郁",
+          "object_labels": [
+            "Symptom"
+          ]
+        },
+        {
+          "subject": "小儿血管瘤",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "has_symptom",
+          "object": "耳鸣",
+          "object_labels": [
+            "Symptom"
+          ]
+        },
+        {
+          "subject": "舌病",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "has_symptom",
+          "object": "舌乳头消失",
+          "object_labels": [
+            "Symptom"
+          ]
+        },
+        {
+          "subject": "肺炎链球菌败血症",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "has_symptom",
+          "object": "昏迷",
+          "object_labels": [
+            "Symptom"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2.5 三元组抽样 acompany_with",
+      "cypher": "MATCH (a)-[r:acompany_with]->(b) WHERE a.name IS NOT NULL AND b.name IS NOT NULL RETURN a.name AS subject, labels(a) AS subject_labels,        type(r) AS relation, b.name AS object, labels(b) AS object_labels ORDER BY rand() LIMIT 5",
+      "params": {},
+      "row_count": 5,
+      "elapsed_ms": 302.8,
+      "sample_rows": [
+        {
+          "subject": "脊柱骨折",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "acompany_with",
+          "object": "褥疮",
+          "object_labels": [
+            "Disease"
+          ]
+        },
+        {
+          "subject": "多发性脑膜瘤",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "acompany_with",
+          "object": "脑水肿",
+          "object_labels": [
+            "Disease"
+          ]
+        },
+        {
+          "subject": "湄公血吸虫病",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "acompany_with",
+          "object": "休克",
+          "object_labels": [
+            "Disease"
+          ]
+        },
+        {
+          "subject": "婴儿型黑矇性痴呆",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "acompany_with",
+          "object": "共济失调",
+          "object_labels": [
+            "Disease"
+          ]
+        },
+        {
+          "subject": "乙型肝炎病毒相关性肾炎",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "acompany_with",
+          "object": "慢性肝炎",
+          "object_labels": [
+            "Disease"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2.5 三元组抽样 command_drug",
+      "cypher": "MATCH (a)-[r:command_drug]->(b) WHERE a.name IS NOT NULL AND b.name IS NOT NULL RETURN a.name AS subject, labels(a) AS subject_labels,        type(r) AS relation, b.name AS object, labels(b) AS object_labels ORDER BY rand() LIMIT 5",
+      "params": {},
+      "row_count": 5,
+      "elapsed_ms": 214.7,
+      "sample_rows": [
+        {
+          "subject": "光感型药疹",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "command_drug",
+          "object": "醋酸氟轻松乳膏",
+          "object_labels": [
+            "Drug"
+          ]
+        },
+        {
+          "subject": "中青年脑梗死",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "command_drug",
+          "object": "通脉颗粒",
+          "object_labels": [
+            "Drug"
+          ]
+        },
+        {
+          "subject": "老年人甲减性心脏病",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "command_drug",
+          "object": "左甲状腺素钠片",
+          "object_labels": [
+            "Drug"
+          ]
+        },
+        {
+          "subject": "小儿牙本质生长不全综合征",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "command_drug",
+          "object": "人工牛黄甲硝唑胶囊",
+          "object_labels": [
+            "Drug"
+          ]
+        },
+        {
+          "subject": "恶性胸腔积液",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "command_drug",
+          "object": "臌症丸",
+          "object_labels": [
+            "Drug"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2.5 三元组抽样 recommand_drug",
+      "cypher": "MATCH (a)-[r:recommand_drug]->(b) WHERE a.name IS NOT NULL AND b.name IS NOT NULL RETURN a.name AS subject, labels(a) AS subject_labels,        type(r) AS relation, b.name AS object, labels(b) AS object_labels ORDER BY rand() LIMIT 5",
+      "params": {},
+      "row_count": 5,
+      "elapsed_ms": 353.1,
+      "sample_rows": [
+        {
+          "subject": "怔忡",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "recommand_drug",
+          "object": "抗栓胶囊",
+          "object_labels": [
+            "Drug"
+          ]
+        },
+        {
+          "subject": "主动脉肠道瘘",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "recommand_drug",
+          "object": "盐酸丁卡因注射液",
+          "object_labels": [
+            "Drug"
+          ]
+        },
+        {
+          "subject": "跖趾关节痛",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "recommand_drug",
+          "object": "天麻胶囊",
+          "object_labels": [
+            "Drug"
+          ]
+        },
+        {
+          "subject": "脑干肿瘤",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "recommand_drug",
+          "object": "司莫司汀胶囊",
+          "object_labels": [
+            "Drug"
+          ]
+        },
+        {
+          "subject": "帽状腱膜下脓肿",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "recommand_drug",
+          "object": "盐酸米诺环素胶囊",
+          "object_labels": [
+            "Drug"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2.5 三元组抽样 do_eat",
+      "cypher": "MATCH (a)-[r:do_eat]->(b) WHERE a.name IS NOT NULL AND b.name IS NOT NULL RETURN a.name AS subject, labels(a) AS subject_labels,        type(r) AS relation, b.name AS object, labels(b) AS object_labels ORDER BY rand() LIMIT 5",
+      "params": {},
+      "row_count": 5,
+      "elapsed_ms": 241.2,
+      "sample_rows": [
+        {
+          "subject": "单纯疱疹病毒性角膜炎",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "do_eat",
+          "object": "鸡蛋黄",
+          "object_labels": [
+            "Food"
+          ]
+        },
+        {
+          "subject": "结膜充血",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "do_eat",
+          "object": "鸡心",
+          "object_labels": [
+            "Food"
+          ]
+        },
+        {
+          "subject": "急性肺炎",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "do_eat",
+          "object": "面条(干切面)",
+          "object_labels": [
+            "Food"
+          ]
+        },
+        {
+          "subject": "肉瘿",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "do_eat",
+          "object": "鸡肉",
+          "object_labels": [
+            "Food"
+          ]
+        },
+        {
+          "subject": "小儿肠吸收不良综合征",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "do_eat",
+          "object": "白扁豆",
+          "object_labels": [
+            "Food"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2.5 三元组抽样 recommand_eat",
+      "cypher": "MATCH (a)-[r:recommand_eat]->(b) WHERE a.name IS NOT NULL AND b.name IS NOT NULL RETURN a.name AS subject, labels(a) AS subject_labels,        type(r) AS relation, b.name AS object, labels(b) AS object_labels ORDER BY rand() LIMIT 5",
+      "params": {},
+      "row_count": 5,
+      "elapsed_ms": 319.9,
+      "sample_rows": [
+        {
+          "subject": "小儿病毒相关吞噬血细胞综合征",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "recommand_eat",
+          "object": "萝卜豆腐汤",
+          "object_labels": [
+            "Food"
+          ]
+        },
+        {
+          "subject": "老年大便失禁",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "recommand_eat",
+          "object": "补血益肠白瓜鱼尾汤",
+          "object_labels": [
+            "Food"
+          ]
+        },
+        {
+          "subject": "心房扑动与心房颤动",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "recommand_eat",
+          "object": "人参香菇大补鸡",
+          "object_labels": [
+            "Food"
+          ]
+        },
+        {
+          "subject": "主-肺动脉隔缺损",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "recommand_eat",
+          "object": "奶油扒白菜",
+          "object_labels": [
+            "Food"
+          ]
+        },
+        {
+          "subject": "症瘕",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "recommand_eat",
+          "object": "栗豆腐",
+          "object_labels": [
+            "Food"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2.5 三元组抽样 no_eat",
+      "cypher": "MATCH (a)-[r:no_eat]->(b) WHERE a.name IS NOT NULL AND b.name IS NOT NULL RETURN a.name AS subject, labels(a) AS subject_labels,        type(r) AS relation, b.name AS object, labels(b) AS object_labels ORDER BY rand() LIMIT 5",
+      "params": {},
+      "row_count": 5,
+      "elapsed_ms": 245.6,
+      "sample_rows": [
+        {
+          "subject": "跖骨骨折",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "no_eat",
+          "object": "鹅肉",
+          "object_labels": [
+            "Food"
+          ]
+        },
+        {
+          "subject": "不随意运动",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "no_eat",
+          "object": "啤酒",
+          "object_labels": [
+            "Food"
+          ]
+        },
+        {
+          "subject": "先天性副舟骨",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "no_eat",
+          "object": "红葡萄酒",
+          "object_labels": [
+            "Food"
+          ]
+        },
+        {
+          "subject": "乳腺纤维腺瘤",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "no_eat",
+          "object": "螃蟹",
+          "object_labels": [
+            "Food"
+          ]
+        },
+        {
+          "subject": "亚健康",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "no_eat",
+          "object": "白酒",
+          "object_labels": [
+            "Food"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2.5 三元组抽样 need_check",
+      "cypher": "MATCH (a)-[r:need_check]->(b) WHERE a.name IS NOT NULL AND b.name IS NOT NULL RETURN a.name AS subject, labels(a) AS subject_labels,        type(r) AS relation, b.name AS object, labels(b) AS object_labels ORDER BY rand() LIMIT 5",
+      "params": {},
+      "row_count": 5,
+      "elapsed_ms": 342.0,
+      "sample_rows": [
+        {
+          "subject": "小儿梅克尔憩室",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "need_check",
+          "object": "腹部平片",
+          "object_labels": [
+            "Check"
+          ]
+        },
+        {
+          "subject": "甲型副伤寒",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "need_check",
+          "object": "伤寒、副伤寒血清凝集试验（肥达氏试验,肥达反应,Widal）",
+          "object_labels": [
+            "Check"
+          ]
+        },
+        {
+          "subject": "维生素C缺乏病",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "need_check",
+          "object": "叶酸",
+          "object_labels": [
+            "Check"
+          ]
+        },
+        {
+          "subject": "口腔灶性上皮增生",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "need_check",
+          "object": "真菌组织病理学",
+          "object_labels": [
+            "Check"
+          ]
+        },
+        {
+          "subject": "癌性神经肌病",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "need_check",
+          "object": "神经系统检查",
+          "object_labels": [
+            "Check"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2.5 三元组抽样 belongs_to",
+      "cypher": "MATCH (a)-[r:belongs_to]->(b) WHERE a.name IS NOT NULL AND b.name IS NOT NULL RETURN a.name AS subject, labels(a) AS subject_labels,        type(r) AS relation, b.name AS object, labels(b) AS object_labels ORDER BY rand() LIMIT 5",
+      "params": {},
+      "row_count": 5,
+      "elapsed_ms": 178.8,
+      "sample_rows": [
+        {
+          "subject": "小儿坏死性龈口炎",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "belongs_to",
+          "object": "儿科综合",
+          "object_labels": [
+            "Department"
+          ]
+        },
+        {
+          "subject": "外阴尤因肉瘤",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "belongs_to",
+          "object": "妇科",
+          "object_labels": [
+            "Department"
+          ]
+        },
+        {
+          "subject": "颈肩痛",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "belongs_to",
+          "object": "骨外科",
+          "object_labels": [
+            "Department"
+          ]
+        },
+        {
+          "subject": "其他沙门菌感染",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "belongs_to",
+          "object": "消化内科",
+          "object_labels": [
+            "Department"
+          ]
+        },
+        {
+          "subject": "网状青斑和青斑性血管炎",
+          "subject_labels": [
+            "Disease"
+          ],
+          "relation": "belongs_to",
+          "object": "风湿免疫科",
+          "object_labels": [
+            "Department"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2.5 三元组抽样 drugs_of",
+      "cypher": "MATCH (a)-[r:drugs_of]->(b) WHERE a.name IS NOT NULL AND b.name IS NOT NULL RETURN a.name AS subject, labels(a) AS subject_labels,        type(r) AS relation, b.name AS object, labels(b) AS object_labels ORDER BY rand() LIMIT 5",
+      "params": {},
+      "row_count": 5,
+      "elapsed_ms": 119.1,
+      "sample_rows": [
+        {
+          "subject": "垂盆草颗粒",
+          "subject_labels": [
+            "Drug"
+          ],
+          "relation": "drugs_of",
+          "object": "垂盆草颗粒",
+          "object_labels": [
+            "Producer"
+          ]
+        },
+        {
+          "subject": "樟脑磺酸钠注射液",
+          "subject_labels": [
+            "Drug"
+          ],
+          "relation": "drugs_of",
+          "object": "樟脑磺酸钠注射液",
+          "object_labels": [
+            "Producer"
+          ]
+        },
+        {
+          "subject": "中性胰岛素注射液",
+          "subject_labels": [
+            "Drug"
+          ],
+          "relation": "drugs_of",
+          "object": "中性胰岛素注射液",
+          "object_labels": [
+            "Producer"
+          ]
+        },
+        {
+          "subject": "富马酸亚铁片",
+          "subject_labels": [
+            "Drug"
+          ],
+          "relation": "drugs_of",
+          "object": "富马酸亚铁片",
+          "object_labels": [
+            "Producer"
+          ]
+        },
+        {
+          "subject": "灵仙跌打片",
+          "subject_labels": [
+            "Drug"
+          ],
+          "relation": "drugs_of",
+          "object": "灵仙跌打片",
+          "object_labels": [
+            "Producer"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2.6a 空名节点 Disease",
+      "cypher": "MATCH (n:Disease) WHERE n.name IS NULL OR trim(toString(n.name)) = '' RETURN count(n) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 128.8,
+      "sample_rows": [
+        {
+          "c": 0
+        }
+      ]
+    },
+    {
+      "name": "2.6a 空名节点 Symptom",
+      "cypher": "MATCH (n:Symptom) WHERE n.name IS NULL OR trim(toString(n.name)) = '' RETURN count(n) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 96.9,
+      "sample_rows": [
+        {
+          "c": 0
+        }
+      ]
+    },
+    {
+      "name": "2.6a 空名节点 Drug",
+      "cypher": "MATCH (n:Drug) WHERE n.name IS NULL OR trim(toString(n.name)) = '' RETURN count(n) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 85.9,
+      "sample_rows": [
+        {
+          "c": 0
+        }
+      ]
+    },
+    {
+      "name": "2.6a 空名节点 Food",
+      "cypher": "MATCH (n:Food) WHERE n.name IS NULL OR trim(toString(n.name)) = '' RETURN count(n) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 100.8,
+      "sample_rows": [
+        {
+          "c": 0
+        }
+      ]
+    },
+    {
+      "name": "2.6a 空名节点 Check",
+      "cypher": "MATCH (n:Check) WHERE n.name IS NULL OR trim(toString(n.name)) = '' RETURN count(n) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 95.9,
+      "sample_rows": [
+        {
+          "c": 0
+        }
+      ]
+    },
+    {
+      "name": "2.6a 空名节点 Department",
+      "cypher": "MATCH (n:Department) WHERE n.name IS NULL OR trim(toString(n.name)) = '' RETURN count(n) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 88.3,
+      "sample_rows": [
+        {
+          "c": 0
+        }
+      ]
+    },
+    {
+      "name": "2.6a 空名节点 Producer",
+      "cypher": "MATCH (n:Producer) WHERE n.name IS NULL OR trim(toString(n.name)) = '' RETURN count(n) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 123.1,
+      "sample_rows": [
+        {
+          "c": 0
+        }
+      ]
+    },
+    {
+      "name": "2.6b 占位符名 Disease",
+      "cypher": "MATCH (n:Disease) WHERE toString(n.name) IN $placeholders RETURN count(n) AS c",
+      "params": {
+        "placeholders": [
+          "—",
+          "–",
+          "-",
+          "－",
+          "N/A",
+          "n/a",
+          "NA",
+          "无",
+          "null",
+          "None"
+        ]
+      },
+      "row_count": 1,
+      "elapsed_ms": 98.5,
+      "sample_rows": [
+        {
+          "c": 0
+        }
+      ]
+    },
+    {
+      "name": "2.6b 占位符名 Symptom",
+      "cypher": "MATCH (n:Symptom) WHERE toString(n.name) IN $placeholders RETURN count(n) AS c",
+      "params": {
+        "placeholders": [
+          "—",
+          "–",
+          "-",
+          "－",
+          "N/A",
+          "n/a",
+          "NA",
+          "无",
+          "null",
+          "None"
+        ]
+      },
+      "row_count": 1,
+      "elapsed_ms": 81.6,
+      "sample_rows": [
+        {
+          "c": 0
+        }
+      ]
+    },
+    {
+      "name": "2.6b 占位符名 Drug",
+      "cypher": "MATCH (n:Drug) WHERE toString(n.name) IN $placeholders RETURN count(n) AS c",
+      "params": {
+        "placeholders": [
+          "—",
+          "–",
+          "-",
+          "－",
+          "N/A",
+          "n/a",
+          "NA",
+          "无",
+          "null",
+          "None"
+        ]
+      },
+      "row_count": 1,
+      "elapsed_ms": 73.3,
+      "sample_rows": [
+        {
+          "c": 0
+        }
+      ]
+    },
+    {
+      "name": "2.6b 占位符名 Food",
+      "cypher": "MATCH (n:Food) WHERE toString(n.name) IN $placeholders RETURN count(n) AS c",
+      "params": {
+        "placeholders": [
+          "—",
+          "–",
+          "-",
+          "－",
+          "N/A",
+          "n/a",
+          "NA",
+          "无",
+          "null",
+          "None"
+        ]
+      },
+      "row_count": 1,
+      "elapsed_ms": 75.9,
+      "sample_rows": [
+        {
+          "c": 0
+        }
+      ]
+    },
+    {
+      "name": "2.6b 占位符名 Check",
+      "cypher": "MATCH (n:Check) WHERE toString(n.name) IN $placeholders RETURN count(n) AS c",
+      "params": {
+        "placeholders": [
+          "—",
+          "–",
+          "-",
+          "－",
+          "N/A",
+          "n/a",
+          "NA",
+          "无",
+          "null",
+          "None"
+        ]
+      },
+      "row_count": 1,
+      "elapsed_ms": 72.1,
+      "sample_rows": [
+        {
+          "c": 0
+        }
+      ]
+    },
+    {
+      "name": "2.6b 占位符名 Department",
+      "cypher": "MATCH (n:Department) WHERE toString(n.name) IN $placeholders RETURN count(n) AS c",
+      "params": {
+        "placeholders": [
+          "—",
+          "–",
+          "-",
+          "－",
+          "N/A",
+          "n/a",
+          "NA",
+          "无",
+          "null",
+          "None"
+        ]
+      },
+      "row_count": 1,
+      "elapsed_ms": 67.9,
+      "sample_rows": [
+        {
+          "c": 0
+        }
+      ]
+    },
+    {
+      "name": "2.6b 占位符名 Producer",
+      "cypher": "MATCH (n:Producer) WHERE toString(n.name) IN $placeholders RETURN count(n) AS c",
+      "params": {
+        "placeholders": [
+          "—",
+          "–",
+          "-",
+          "－",
+          "N/A",
+          "n/a",
+          "NA",
+          "无",
+          "null",
+          "None"
+        ]
+      },
+      "row_count": 1,
+      "elapsed_ms": 112.4,
+      "sample_rows": [
+        {
+          "c": 0
+        }
+      ]
+    },
+    {
+      "name": "2.6c 重名节点 Disease",
+      "cypher": "MATCH (n:Disease) WHERE n.name IS NOT NULL WITH n.name AS name, count(*) AS c WHERE c > 1 RETURN name, c ORDER BY c DESC, name LIMIT 10",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 194.2,
+      "sample_rows": [
+        {
+          "name": "胎膜早破",
+          "c": 2
+        }
+      ]
+    },
+    {
+      "name": "2.6d 重名总数 Disease",
+      "cypher": "MATCH (n:Disease) WHERE n.name IS NOT NULL WITH n.name AS name, count(*) AS c WHERE c > 1 RETURN count(*) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 158.6,
+      "sample_rows": [
+        {
+          "c": 1
+        }
+      ]
+    },
+    {
+      "name": "2.6c 重名节点 Symptom",
+      "cypher": "MATCH (n:Symptom) WHERE n.name IS NOT NULL WITH n.name AS name, count(*) AS c WHERE c > 1 RETURN name, c ORDER BY c DESC, name LIMIT 10",
+      "params": {},
+      "row_count": 0,
+      "elapsed_ms": 112.8,
+      "sample_rows": []
+    },
+    {
+      "name": "2.6d 重名总数 Symptom",
+      "cypher": "MATCH (n:Symptom) WHERE n.name IS NOT NULL WITH n.name AS name, count(*) AS c WHERE c > 1 RETURN count(*) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 96.1,
+      "sample_rows": [
+        {
+          "c": 0
+        }
+      ]
+    },
+    {
+      "name": "2.6c 重名节点 Drug",
+      "cypher": "MATCH (n:Drug) WHERE n.name IS NOT NULL WITH n.name AS name, count(*) AS c WHERE c > 1 RETURN name, c ORDER BY c DESC, name LIMIT 10",
+      "params": {},
+      "row_count": 0,
+      "elapsed_ms": 100.2,
+      "sample_rows": []
+    },
+    {
+      "name": "2.6d 重名总数 Drug",
+      "cypher": "MATCH (n:Drug) WHERE n.name IS NOT NULL WITH n.name AS name, count(*) AS c WHERE c > 1 RETURN count(*) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 93.8,
+      "sample_rows": [
+        {
+          "c": 0
+        }
+      ]
+    },
+    {
+      "name": "2.6c 重名节点 Food",
+      "cypher": "MATCH (n:Food) WHERE n.name IS NOT NULL WITH n.name AS name, count(*) AS c WHERE c > 1 RETURN name, c ORDER BY c DESC, name LIMIT 10",
+      "params": {},
+      "row_count": 0,
+      "elapsed_ms": 98.7,
+      "sample_rows": []
+    },
+    {
+      "name": "2.6d 重名总数 Food",
+      "cypher": "MATCH (n:Food) WHERE n.name IS NOT NULL WITH n.name AS name, count(*) AS c WHERE c > 1 RETURN count(*) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 99.3,
+      "sample_rows": [
+        {
+          "c": 0
+        }
+      ]
+    },
+    {
+      "name": "2.6c 重名节点 Check",
+      "cypher": "MATCH (n:Check) WHERE n.name IS NOT NULL WITH n.name AS name, count(*) AS c WHERE c > 1 RETURN name, c ORDER BY c DESC, name LIMIT 10",
+      "params": {},
+      "row_count": 0,
+      "elapsed_ms": 92.0,
+      "sample_rows": []
+    },
+    {
+      "name": "2.6d 重名总数 Check",
+      "cypher": "MATCH (n:Check) WHERE n.name IS NOT NULL WITH n.name AS name, count(*) AS c WHERE c > 1 RETURN count(*) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 88.0,
+      "sample_rows": [
+        {
+          "c": 0
+        }
+      ]
+    },
+    {
+      "name": "2.6c 重名节点 Department",
+      "cypher": "MATCH (n:Department) WHERE n.name IS NOT NULL WITH n.name AS name, count(*) AS c WHERE c > 1 RETURN name, c ORDER BY c DESC, name LIMIT 10",
+      "params": {},
+      "row_count": 0,
+      "elapsed_ms": 93.3,
+      "sample_rows": []
+    },
+    {
+      "name": "2.6d 重名总数 Department",
+      "cypher": "MATCH (n:Department) WHERE n.name IS NOT NULL WITH n.name AS name, count(*) AS c WHERE c > 1 RETURN count(*) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 88.1,
+      "sample_rows": [
+        {
+          "c": 0
+        }
+      ]
+    },
+    {
+      "name": "2.6c 重名节点 Producer",
+      "cypher": "MATCH (n:Producer) WHERE n.name IS NOT NULL WITH n.name AS name, count(*) AS c WHERE c > 1 RETURN name, c ORDER BY c DESC, name LIMIT 10",
+      "params": {},
+      "row_count": 0,
+      "elapsed_ms": 150.9,
+      "sample_rows": []
+    },
+    {
+      "name": "2.6d 重名总数 Producer",
+      "cypher": "MATCH (n:Producer) WHERE n.name IS NOT NULL WITH n.name AS name, count(*) AS c WHERE c > 1 RETURN count(*) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 138.9,
+      "sample_rows": [
+        {
+          "c": 0
+        }
+      ]
+    },
+    {
+      "name": "2.6e 单字名称 Disease",
+      "cypher": "MATCH (n:Disease) WHERE size(toString(n.name)) = 1 RETURN count(n) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 90.6,
+      "sample_rows": [
+        {
+          "c": 7
+        }
+      ]
+    },
+    {
+      "name": "2.6f 单字名称抽样 Disease",
+      "cypher": "MATCH (n:Disease) WHERE size(toString(n.name)) = 1 RETURN n.name AS name ORDER BY name LIMIT 10",
+      "params": {},
+      "row_count": 7,
+      "elapsed_ms": 94.0,
+      "sample_rows": [
+        {
+          "name": "哕"
+        },
+        {
+          "name": "啘"
+        },
+        {
+          "name": "疖"
+        },
+        {
+          "name": "疣"
+        },
+        {
+          "name": "痈"
+        },
+        {
+          "name": "痔"
+        },
+        {
+          "name": "痱"
+        }
+      ]
+    },
+    {
+      "name": "2.6e 单字名称 Symptom",
+      "cypher": "MATCH (n:Symptom) WHERE size(toString(n.name)) = 1 RETURN count(n) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 66.6,
+      "sample_rows": [
+        {
+          "c": 1
+        }
+      ]
+    },
+    {
+      "name": "2.6f 单字名称抽样 Symptom",
+      "cypher": "MATCH (n:Symptom) WHERE size(toString(n.name)) = 1 RETURN n.name AS name ORDER BY name LIMIT 10",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 81.1,
+      "sample_rows": [
+        {
+          "name": "C"
+        }
+      ]
+    },
+    {
+      "name": "2.6e 单字名称 Drug",
+      "cypher": "MATCH (n:Drug) WHERE size(toString(n.name)) = 1 RETURN count(n) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 66.7,
+      "sample_rows": [
+        {
+          "c": 3
+        }
+      ]
+    },
+    {
+      "name": "2.6f 单字名称抽样 Drug",
+      "cypher": "MATCH (n:Drug) WHERE size(toString(n.name)) = 1 RETURN n.name AS name ORDER BY name LIMIT 10",
+      "params": {},
+      "row_count": 3,
+      "elapsed_ms": 72.7,
+      "sample_rows": [
+        {
+          "name": "Ⅰ"
+        },
+        {
+          "name": "Ⅱ"
+        },
+        {
+          "name": "Ⅲ"
+        }
+      ]
+    },
+    {
+      "name": "2.6e 单字名称 Food",
+      "cypher": "MATCH (n:Food) WHERE size(toString(n.name)) = 1 RETURN count(n) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 86.9,
+      "sample_rows": [
+        {
+          "c": 5
+        }
+      ]
+    },
+    {
+      "name": "2.6f 单字名称抽样 Food",
+      "cypher": "MATCH (n:Food) WHERE size(toString(n.name)) = 1 RETURN n.name AS name ORDER BY name LIMIT 10",
+      "params": {},
+      "row_count": 5,
+      "elapsed_ms": 84.0,
+      "sample_rows": [
+        {
+          "name": "姜"
+        },
+        {
+          "name": "梨"
+        },
+        {
+          "name": "鸡"
+        },
+        {
+          "name": "鸭"
+        },
+        {
+          "name": "鹅"
+        }
+      ]
+    },
+    {
+      "name": "2.6e 单字名称 Check",
+      "cypher": "MATCH (n:Check) WHERE size(toString(n.name)) = 1 RETURN count(n) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 70.1,
+      "sample_rows": [
+        {
+          "c": 2
+        }
+      ]
+    },
+    {
+      "name": "2.6f 单字名称抽样 Check",
+      "cypher": "MATCH (n:Check) WHERE size(toString(n.name)) = 1 RETURN n.name AS name ORDER BY name LIMIT 10",
+      "params": {},
+      "row_count": 2,
+      "elapsed_ms": 86.7,
+      "sample_rows": [
+        {
+          "name": "钒"
+        },
+        {
+          "name": "钼"
+        }
+      ]
+    },
+    {
+      "name": "2.6e 单字名称 Department",
+      "cypher": "MATCH (n:Department) WHERE size(toString(n.name)) = 1 RETURN count(n) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 82.9,
+      "sample_rows": [
+        {
+          "c": 0
+        }
+      ]
+    },
+    {
+      "name": "2.6f 单字名称抽样 Department",
+      "cypher": "MATCH (n:Department) WHERE size(toString(n.name)) = 1 RETURN n.name AS name ORDER BY name LIMIT 10",
+      "params": {},
+      "row_count": 0,
+      "elapsed_ms": 74.1,
+      "sample_rows": []
+    },
+    {
+      "name": "2.6e 单字名称 Producer",
+      "cypher": "MATCH (n:Producer) WHERE size(toString(n.name)) = 1 RETURN count(n) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 100.2,
+      "sample_rows": [
+        {
+          "c": 0
+        }
+      ]
+    },
+    {
+      "name": "2.6f 单字名称抽样 Producer",
+      "cypher": "MATCH (n:Producer) WHERE size(toString(n.name)) = 1 RETURN n.name AS name ORDER BY name LIMIT 10",
+      "params": {},
+      "row_count": 0,
+      "elapsed_ms": 108.2,
+      "sample_rows": []
+    },
+    {
+      "name": "2.6g 孤立节点 Disease",
+      "cypher": "MATCH (n:Disease) WHERE NOT (n)--() RETURN count(n) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 175.9,
+      "sample_rows": [
+        {
+          "c": 1
+        }
+      ]
+    },
+    {
+      "name": "2.6g 孤立节点 Symptom",
+      "cypher": "MATCH (n:Symptom) WHERE NOT (n)--() RETURN count(n) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 116.4,
+      "sample_rows": [
+        {
+          "c": 0
+        }
+      ]
+    },
+    {
+      "name": "2.6g 孤立节点 Drug",
+      "cypher": "MATCH (n:Drug) WHERE NOT (n)--() RETURN count(n) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 156.6,
+      "sample_rows": [
+        {
+          "c": 0
+        }
+      ]
+    },
+    {
+      "name": "2.6g 孤立节点 Food",
+      "cypher": "MATCH (n:Food) WHERE NOT (n)--() RETURN count(n) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 99.1,
+      "sample_rows": [
+        {
+          "c": 0
+        }
+      ]
+    },
+    {
+      "name": "2.6g 孤立节点 Check",
+      "cypher": "MATCH (n:Check) WHERE NOT (n)--() RETURN count(n) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 68.6,
+      "sample_rows": [
+        {
+          "c": 0
+        }
+      ]
+    },
+    {
+      "name": "2.6g 孤立节点 Department",
+      "cypher": "MATCH (n:Department) WHERE NOT (n)--() RETURN count(n) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 71.4,
+      "sample_rows": [
+        {
+          "c": 6
+        }
+      ]
+    },
+    {
+      "name": "2.6g 孤立节点 Producer",
+      "cypher": "MATCH (n:Producer) WHERE NOT (n)--() RETURN count(n) AS c",
+      "params": {},
+      "row_count": 1,
+      "elapsed_ms": 89.6,
+      "sample_rows": [
+        {
+          "c": 16950
+        }
+      ]
+    }
+  ],
+  "finished_at": "2026-12-03T16:58:17",
+  "missing_labels": [],
+  "missing_relations": []
+}

@@ -80,16 +80,18 @@ def test_long_evidence_is_truncated():
     b.add(Evidence("甲" * 900, SourceType.TEMPLATE))
     GroundedAnswerGenerator(llm).generate("问题", _intent(), b)
     user = llm.chat.call_args.args[1]
-    assert len(user) < 700
     assert "…" in user
+    assert "甲" * 601 not in user       # 单条证据被截到 MAX_ITEM_CHARS
+    assert len(user) < 6500             # 总预算 EVIDENCE_CHAR_BUDGET + 固定开销
 
 
 def test_at_most_eight_evidence_items():
+    """v5：条数上限提升到 20，但仍必须有上限（防御性截断）。"""
     llm = MagicMock(); llm.chat.return_value = "回答"
     b = EvidenceBundle()
-    for i in range(20):
-        b.add(Evidence(f"依据{i}", SourceType.TEMPLATE, score=20 - i))
+    for i in range(30):
+        b.add(Evidence(f"依据{i}", SourceType.TEMPLATE, score=30 - i))
     GroundedAnswerGenerator(llm).generate("问题", _intent(), b)
     user = llm.chat.call_args.args[1]
-    assert "19." not in user
-    assert "8." in user
+    assert "20." in user
+    assert "21." not in user

@@ -79,6 +79,9 @@ def decode_answer(raw: str) -> Answer | None:
         data = json.loads(raw)
         if not isinstance(data, dict) or not isinstance(data.get("text"), str):
             return None
+        # L-7：空文本不是有效回答（脏缓存会导致 200 + 空 answer）
+        if not data["text"].strip():
+            return None
 
         bundle = EvidenceBundle()
         for item in data.get("evidence") or []:
@@ -156,6 +159,10 @@ class RedisCacheAdapter:
         self._breaker_lock = threading.Lock()
         self._breaker_until = 0.0
         self.trip_count = 0
+        # 懒建客户端需要与并发首调竞争：接口层用 asyncio.to_thread 并发执行问答，
+        # 无锁时每个线程都会新建一个连接池，只有一个能被回收。
+        self._client_lock = threading.Lock()
+        self._closed = False
 
     def __repr__(self) -> str:
         # 不含口令 / 连接串 / 内部客户端对象
@@ -170,29 +177,39 @@ class RedisCacheAdapter:
         return self._key_prefix
 
     def _get_client(self) -> Any:
-        if self._client is None:
-            password = self._settings.redis_password.get_secret_value()
-            self._client = redis.Redis(
-                host=self._settings.redis_host,
-                port=self._settings.redis_port,
-                db=self._settings.redis_db,
-                password=password or None,
-                socket_timeout=self._settings.redis_socket_timeout_seconds,
-                socket_connect_timeout=self._settings.redis_socket_connect_timeout_seconds,
-                # redis-py 8 默认 Retry(ExponentialWithJitterBackoff, retries=10)：
-                # 无服务时单次 ping/get 会阻塞约 15s，问答链两次即超过 30s 接口超时。
-                # 缓存是可选能力（12.4），必须快速失败 → 默认不重试。
-                retry=Retry(NoBackoff(), max(0, int(self._settings.redis_max_retries))),
-                decode_responses=True,
-            )
-        return self._client
+        client = self._client
+        if client is not None:
+            return client
+        with self._client_lock:
+            # 双检锁：并发首调只能建一个客户端（一套连接池）
+            if self._client is None:
+                if self._closed:
+                    return None  # 已关闭：缓存按不可用处理，绝不重建连接池
+                password = self._settings.redis_password.get_secret_value()
+                self._client = redis.Redis(
+                    host=self._settings.redis_host,
+                    port=self._settings.redis_port,
+                    db=self._settings.redis_db,
+                    password=password or None,
+                    socket_timeout=self._settings.redis_socket_timeout_seconds,
+                    socket_connect_timeout=self._settings.redis_socket_connect_timeout_seconds,
+                    # redis-py 8 默认 Retry(ExponentialWithJitterBackoff, retries=10)：
+                    # 无服务时单次 ping/get 会阻塞约 15s，问答链两次即超过 30s 接口超时。
+                    # 缓存是可选能力（12.4），必须快速失败 → 默认不重试。
+                    retry=Retry(NoBackoff(), max(0, int(self._settings.redis_max_retries))),
+                    decode_responses=True,
+                )
+            return self._client
 
     def get(self, key: str) -> Answer | None:
         """读缓存；任何故障（含无 Redis 服务）返回 ``None``，绝不阻断问答（12.4）。"""
-        if self._breaker_open():
+        if self._closed or self._breaker_open():
+            return None
+        client = self._get_client()
+        if client is None:  # 与 close() 竞态：按未命中处理
             return None
         try:
-            raw = self._get_client().get(key)
+            raw = client.get(key)
         except Exception as exc:
             self._trip_breaker(exc)
             return None
@@ -208,15 +225,18 @@ class RedisCacheAdapter:
 
     def set(self, key: str, value: Answer) -> None:
         """写缓存；故障一律静默（缓存是性能优化能力，不影响问答）。"""
-        if self._breaker_open():
+        if self._closed or self._breaker_open():
             return
         try:
             payload = encode_answer(value)
         except Exception as exc:
             logger.warning("缓存值编码失败，跳过写入: %s", type(exc).__name__)
             return
+        client = self._get_client()
+        if client is None:
+            return
         try:
-            self._get_client().set(key, payload, ex=self._ttl)
+            client.set(key, payload, ex=self._ttl)
         except Exception as exc:
             self._trip_breaker(exc)
 
@@ -225,16 +245,42 @@ class RedisCacheAdapter:
 
         熔断打开时直接返回 ``False``（已知不可用），不再消耗一次连接超时。
         """
-        if self._breaker_open():
+        if self._closed or self._breaker_open():
+            return False
+        client = self._get_client()
+        if client is None:
             return False
         try:
-            ok = bool(self._get_client().ping())
+            ok = bool(client.ping())
         except Exception as exc:
             self._trip_breaker(exc)
             return False
         if ok:
             self._reset_breaker()
         return ok
+
+    def close(self) -> None:
+        """释放连接池；幂等、异常静默，关闭后不再重建客户端（缓存按不可用处理）。
+
+        生命周期由组合根 / 服务 ``close()`` 负责；适配器自身不做进程级清理。
+        """
+        with self._client_lock:
+            self._closed = True
+            client, self._client = self._client, None
+        if client is None:
+            return
+        for method in ("close", "disconnect"):  # 注入的替身可能只实现其中之一
+            fn = getattr(client, method, None)
+            if callable(fn):
+                try:
+                    fn()
+                except Exception:
+                    pass
+                break
+
+    @property
+    def is_closed(self) -> bool:
+        return self._closed
 
     # ---------------- 熔断（12.4：故障快速失败，不拖慢问答） ----------------
 

@@ -1,0 +1,1999 @@
+{
+  "note": "intent_fallback=None（模拟 LLM 不可用/降级），其余与 05 一致",
+  "by_category": {
+    "A": {
+      "n": 20,
+      "both": 0,
+      "doc": 0,
+      "kg": 20
+    },
+    "B": {
+      "n": 14,
+      "both": 0,
+      "doc": 0,
+      "kg": 14
+    },
+    "C": {
+      "n": 20,
+      "both": 4,
+      "doc": 4,
+      "kg": 20
+    },
+    "D": {
+      "n": 25,
+      "both": 21,
+      "doc": 25,
+      "kg": 21
+    },
+    "E": {
+      "n": 10,
+      "both": 6,
+      "doc": 6,
+      "kg": 10
+    },
+    "F": {
+      "n": 10,
+      "both": 2,
+      "doc": 2,
+      "kg": 10
+    },
+    "G": {
+      "n": 6,
+      "both": 0,
+      "doc": 1,
+      "kg": 3
+    }
+  },
+  "by_query_type": {
+    "disease_symptoms": 4,
+    "disease_desc": 14,
+    "disease_complication": 3,
+    "disease_drugs": 6,
+    "disease_recommended_food": 4,
+    "disease_avoid_food": 3,
+    "disease_exams": 4,
+    "drug_diseases": 6,
+    "disease_cause": 2,
+    "disease_prevention": 3,
+    "disease_treatment": 2,
+    "disease_treatment_period": 2,
+    "disease_cure": 2,
+    "disease_susceptible": 2,
+    "symptom_diseases": 5,
+    "food_diseases_restricted": 2,
+    "food_diseases_recommended": 2,
+    "exam_diseases": 5,
+    "open_question": 32,
+    "null": 2
+  },
+  "total_doc": 38,
+  "total_both": 33,
+  "results": [
+    {
+      "id": "A01",
+      "category": "A",
+      "question": "感冒有哪些症状？",
+      "query_type": "disease_symptoms",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 24,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 9,
+      "subgraph_calls": 1,
+      "subgraph_rows": 15,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "A02",
+      "category": "A",
+      "question": "感冒了一般哪里不舒服？",
+      "query_type": "disease_desc",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 18,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 1,
+      "subgraph_calls": 1,
+      "subgraph_rows": 17,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "A03",
+      "category": "A",
+      "question": "感冒会引起哪些并发症？",
+      "query_type": "disease_complication",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 3,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 1,
+      "subgraph_calls": 1,
+      "subgraph_rows": 2,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "A04",
+      "category": "A",
+      "question": "感冒时间长了会并发别的病吗？",
+      "query_type": "disease_complication",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 3,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 1,
+      "subgraph_calls": 1,
+      "subgraph_rows": 2,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "A05",
+      "category": "A",
+      "question": "感冒常用药有哪些？",
+      "query_type": "disease_drugs",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 33,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 10,
+      "subgraph_calls": 1,
+      "subgraph_rows": 23,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "A06",
+      "category": "A",
+      "question": "感冒了该吃什么药？",
+      "query_type": "disease_drugs",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 33,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 10,
+      "subgraph_calls": 1,
+      "subgraph_rows": 23,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "A07",
+      "category": "A",
+      "question": "感冒推荐用什么药？",
+      "query_type": "disease_drugs",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 33,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 10,
+      "subgraph_calls": 1,
+      "subgraph_rows": 23,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "A08",
+      "category": "A",
+      "question": "感冒有什么药可以吃？",
+      "query_type": "disease_drugs",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 33,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 10,
+      "subgraph_calls": 1,
+      "subgraph_rows": 23,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "A09",
+      "category": "A",
+      "question": "感冒适合吃哪些食物？",
+      "query_type": "disease_recommended_food",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 42,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 10,
+      "subgraph_calls": 1,
+      "subgraph_rows": 32,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "A10",
+      "category": "A",
+      "question": "感冒吃什么好？",
+      "query_type": "disease_recommended_food",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 42,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 10,
+      "subgraph_calls": 1,
+      "subgraph_rows": 32,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "A11",
+      "category": "A",
+      "question": "感冒推荐吃哪些食物？",
+      "query_type": "disease_recommended_food",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 42,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 10,
+      "subgraph_calls": 1,
+      "subgraph_rows": 32,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "A12",
+      "category": "A",
+      "question": "感冒可以推荐吃点什么？",
+      "query_type": "disease_recommended_food",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 42,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 10,
+      "subgraph_calls": 1,
+      "subgraph_rows": 32,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "A13",
+      "category": "A",
+      "question": "感冒不能吃哪些食物？",
+      "query_type": "disease_avoid_food",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 36,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 4,
+      "subgraph_calls": 1,
+      "subgraph_rows": 32,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "A14",
+      "category": "A",
+      "question": "感冒了要忌口吗？",
+      "query_type": "disease_avoid_food",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 36,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 4,
+      "subgraph_calls": 1,
+      "subgraph_rows": 32,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "A15",
+      "category": "A",
+      "question": "感冒需要做哪些检查？",
+      "query_type": "disease_exams",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 12,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 5,
+      "subgraph_calls": 1,
+      "subgraph_rows": 7,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "A16",
+      "category": "A",
+      "question": "感冒了去医院查什么？",
+      "query_type": "disease_exams",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 12,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 5,
+      "subgraph_calls": 1,
+      "subgraph_rows": 7,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "A17",
+      "category": "A",
+      "question": "感冒应该挂什么科室？",
+      "query_type": "disease_desc",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 18,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 1,
+      "subgraph_calls": 1,
+      "subgraph_rows": 17,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "A18",
+      "category": "A",
+      "question": "感冒去医院看哪个科？",
+      "query_type": "disease_desc",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 18,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 1,
+      "subgraph_calls": 1,
+      "subgraph_rows": 17,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "A19",
+      "category": "A",
+      "question": "盐酸舍曲林片是哪个厂家生产的？",
+      "query_type": "drug_diseases",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 45,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 10,
+      "subgraph_calls": 1,
+      "subgraph_rows": 39,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "A20",
+      "category": "A",
+      "question": "盐酸舍曲林片哪个药厂出的？",
+      "query_type": "drug_diseases",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 45,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 10,
+      "subgraph_calls": 1,
+      "subgraph_rows": 39,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "B01",
+      "category": "B",
+      "question": "感冒是什么病？",
+      "query_type": "disease_desc",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 18,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 1,
+      "subgraph_calls": 1,
+      "subgraph_rows": 17,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "B02",
+      "category": "B",
+      "question": "介绍一下糖尿病。",
+      "query_type": "disease_desc",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 36,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 1,
+      "subgraph_calls": 1,
+      "subgraph_rows": 35,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "B03",
+      "category": "B",
+      "question": "感冒是怎么引起的？",
+      "query_type": "disease_cause",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 3,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 1,
+      "subgraph_calls": 1,
+      "subgraph_rows": 2,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "B04",
+      "category": "B",
+      "question": "糖尿病的病因是什么？",
+      "query_type": "disease_cause",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 2,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 1,
+      "subgraph_calls": 1,
+      "subgraph_rows": 1,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "B05",
+      "category": "B",
+      "question": "感冒怎么预防？",
+      "query_type": "disease_prevention",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 3,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 1,
+      "subgraph_calls": 1,
+      "subgraph_rows": 2,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "B06",
+      "category": "B",
+      "question": "高血压如何避免加重？",
+      "query_type": "disease_prevention",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 2,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 1,
+      "subgraph_calls": 1,
+      "subgraph_rows": 1,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "B07",
+      "category": "B",
+      "question": "感冒怎么治疗？",
+      "query_type": "disease_treatment",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 9,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 3,
+      "subgraph_calls": 1,
+      "subgraph_rows": 6,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "B08",
+      "category": "B",
+      "question": "肺炎的治疗方法有哪些？",
+      "query_type": "disease_treatment",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 5,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 2,
+      "subgraph_calls": 1,
+      "subgraph_rows": 3,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "B09",
+      "category": "B",
+      "question": "感冒的治疗周期多久？",
+      "query_type": "disease_treatment_period",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 7,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 1,
+      "subgraph_calls": 1,
+      "subgraph_rows": 6,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "B10",
+      "category": "B",
+      "question": "肺炎要治多久？",
+      "query_type": "disease_treatment_period",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 4,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 1,
+      "subgraph_calls": 1,
+      "subgraph_rows": 3,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "B11",
+      "category": "B",
+      "question": "感冒能治好吗？",
+      "query_type": "disease_cure",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 7,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 1,
+      "subgraph_calls": 1,
+      "subgraph_rows": 6,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "B12",
+      "category": "B",
+      "question": "高血压的治愈率是多少？",
+      "query_type": "disease_cure",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 4,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 1,
+      "subgraph_calls": 1,
+      "subgraph_rows": 3,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "B13",
+      "category": "B",
+      "question": "感冒哪些人容易得？",
+      "query_type": "disease_susceptible",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 3,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 1,
+      "subgraph_calls": 1,
+      "subgraph_rows": 2,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "B14",
+      "category": "B",
+      "question": "糖尿病的高发人群是哪些？",
+      "query_type": "disease_susceptible",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 2,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 1,
+      "subgraph_calls": 1,
+      "subgraph_rows": 1,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "C01",
+      "category": "C",
+      "question": "肺炎有哪些症状？",
+      "query_type": "disease_symptoms",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 20,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 10,
+      "subgraph_calls": 1,
+      "subgraph_rows": 10,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "C02",
+      "category": "C",
+      "question": "胃炎怎么预防？",
+      "query_type": "disease_prevention",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 2,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 1,
+      "subgraph_calls": 1,
+      "subgraph_rows": 1,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "C03",
+      "category": "C",
+      "question": "冠心病会引起哪些并发症？",
+      "query_type": "disease_complication",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 4,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 2,
+      "subgraph_calls": 1,
+      "subgraph_rows": 2,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "C04",
+      "category": "C",
+      "question": "咽炎需要做哪些检查？",
+      "query_type": "disease_exams",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 8,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 4,
+      "subgraph_calls": 1,
+      "subgraph_rows": 4,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "C05",
+      "category": "C",
+      "question": "发烧可能是什么病？",
+      "query_type": "symptom_diseases",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 55,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 10,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "冠心病合并2型糖尿病患者的临床及冠状动脉造影特点_NormalPdf.pdf",
+        "中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf",
+        "鞣花酸改善博来霉素诱导肺损伤的机制_NormalPdf.pdf",
+        "基于检验医学思维培养的实验诊断学疾病主线课程体系重构研.pdf"
+      ]
+    },
+    {
+      "id": "C06",
+      "category": "C",
+      "question": "咽痛提示哪些疾病？",
+      "query_type": "symptom_diseases",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 55,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 10,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf",
+        "围术期肌钙蛋白管理对老年结直肠肿瘤患者心脏事件发生的关联_NormalPdf.pdf",
+        "BMJ基于心肾事件预防与体质量管理的2型糖尿病治疗药物动态临床实践指南解读.pdf",
+        "鞣花酸改善博来霉素诱导肺损伤的机制_NormalPdf.pdf",
+        "肥大细胞激活促进酒精性心肌病的心肌重构_NormalPdf.pdf"
+      ]
+    },
+    {
+      "id": "C07",
+      "category": "C",
+      "question": "恶心是什么病引起的？",
+      "query_type": "symptom_diseases",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 55,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 10,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf",
+        "菌群-肠-脑轴在酒精性脑损伤中的研究进展_NormalPdf.pdf",
+        "细胞粘附分子在增殖型糖尿病性视网膜病变中的意义_NormalPdf.pdf",
+        "肥大细胞激活促进酒精性心肌病的心肌重构_NormalPdf.pdf"
+      ]
+    },
+    {
+      "id": "C08",
+      "category": "C",
+      "question": "乏力可能是什么疾病？",
+      "query_type": "symptom_diseases",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 55,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 10,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "鞣花酸改善博来霉素诱导肺损伤的机制_NormalPdf.pdf",
+        "中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf",
+        "中国H型高血压患者自述睡眠质量及其影响因素分析_NormalPdf.pdf"
+      ]
+    },
+    {
+      "id": "C09",
+      "category": "C",
+      "question": "感冒灵颗粒主治什么病？",
+      "query_type": "drug_diseases",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 42,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 4,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "C10",
+      "category": "C",
+      "question": "阿奇霉素片主要治疗哪些疾病？",
+      "query_type": "drug_diseases",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 41,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 10,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "C11",
+      "category": "C",
+      "question": "盐酸二甲双胍片主治什么？",
+      "query_type": "drug_diseases",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 42,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 10,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "C12",
+      "category": "C",
+      "question": "利巴韦林颗粒的适应症是什么？",
+      "query_type": "drug_diseases",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 47,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 10,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "C13",
+      "category": "C",
+      "question": "咸鱼哪些疾病不能吃？",
+      "query_type": "food_diseases_restricted",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 50,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 10,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "C14",
+      "category": "C",
+      "question": "芝麻适合什么病人吃？",
+      "query_type": "food_diseases_recommended",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 50,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 10,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "C15",
+      "category": "C",
+      "question": "油条哪些人不能吃？",
+      "query_type": "food_diseases_restricted",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 50,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 10,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "C16",
+      "category": "C",
+      "question": "鸡蛋适合哪些人吃？",
+      "query_type": "food_diseases_recommended",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 50,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 10,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "C17",
+      "category": "C",
+      "question": "血常规用于诊断哪些疾病？",
+      "query_type": "exam_diseases",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 34,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 10,
+      "subgraph_calls": 1,
+      "subgraph_rows": 24,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "C18",
+      "category": "C",
+      "question": "肺和胸膜听诊对应哪些疾病？",
+      "query_type": "exam_diseases",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 36,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 10,
+      "subgraph_calls": 1,
+      "subgraph_rows": 26,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "C19",
+      "category": "C",
+      "question": "尿常规检查结果提示什么？",
+      "query_type": "exam_diseases",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 40,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 10,
+      "subgraph_calls": 1,
+      "subgraph_rows": 30,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "C20",
+      "category": "C",
+      "question": "白细胞计数（WBC）对应哪些疾病？",
+      "query_type": "exam_diseases",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 10,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 10,
+      "subgraph_calls": 1,
+      "subgraph_rows": 0,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "D01",
+      "category": "D",
+      "question": "2型糖尿病治疗药物如何根据心肾事件风险选择？",
+      "query_type": "open_question",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 45,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "BMJ基于心肾事件预防与体质量管理的2型糖尿病治疗药物动态临床实践指南解读.pdf",
+        "糖尿病综合研究15年（1979－1994年）_NormalPdf.pdf"
+      ]
+    },
+    {
+      "id": "D02",
+      "category": "D",
+      "question": "RVG修饰的间充质干细胞外泌体对强迫症有什么治疗作用？",
+      "query_type": "open_question",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 23,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 1,
+      "subgraph_rows": 18,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "RVG修饰的间充质干细胞外泌体通过转变小胶质细胞极性治疗强迫症_NormalPdf.pdf"
+      ]
+    },
+    {
+      "id": "D03",
+      "category": "D",
+      "question": "一氧化氮在肾性高血压大鼠心肌肥厚中起什么作用？",
+      "query_type": "open_question",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 45,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "一氧化氮在肾性高血压大鼠心肌肥厚中的作用_NormalPdf.pdf"
+      ]
+    },
+    {
+      "id": "D04",
+      "category": "D",
+      "question": "不同剂量生玉米淀粉对小鼠肠道黏膜屏障有什么影响？",
+      "query_type": "open_question",
+      "sources": [
+        "medical_document"
+      ],
+      "evidence_count": 5,
+      "reliability": "unsupported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 0,
+      "subgraph_rows": 0,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "不同剂量生玉米淀粉对小鼠肠道黏膜屏障功能的损伤及机制研究_NormalPdf.pdf"
+      ]
+    },
+    {
+      "id": "D05",
+      "category": "D",
+      "question": "H型高血压患者的睡眠质量受哪些因素影响？",
+      "query_type": "open_question",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 45,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "中国H型高血压患者自述睡眠质量及其影响因素分析_NormalPdf.pdf"
+      ]
+    },
+    {
+      "id": "D06",
+      "category": "D",
+      "question": "肥胖儿童青少年的心血管代谢风险如何管理？",
+      "query_type": "open_question",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 45,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf"
+      ]
+    },
+    {
+      "id": "D07",
+      "category": "D",
+      "question": "依托咪酯列管后相关犯罪案件有什么特征？",
+      "query_type": "open_question",
+      "sources": [
+        "medical_document"
+      ],
+      "evidence_count": 5,
+      "reliability": "unsupported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 0,
+      "subgraph_rows": 0,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "依托咪酯列管后华南某地区51例相关犯罪案件的特征分析_NormalPdf.pdf"
+      ]
+    },
+    {
+      "id": "D08",
+      "category": "D",
+      "question": "冠心病合并2型糖尿病患者的冠状动脉造影有什么特点？",
+      "query_type": "open_question",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 45,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "冠心病合并2型糖尿病患者的临床及冠状动脉造影特点_NormalPdf.pdf"
+      ]
+    },
+    {
+      "id": "D09",
+      "category": "D",
+      "question": "右美托咪定如何影响压力应激小鼠的乳腺肿瘤治疗效果？",
+      "query_type": "open_question",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 45,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "右美托咪定通过抑制TLR-4NF-κB通路改善压力应激小鼠的乳腺肿瘤治疗效果_NormalPdf.pdf"
+      ]
+    },
+    {
+      "id": "D10",
+      "category": "D",
+      "question": "围术期肌钙蛋白管理与老年结直肠肿瘤患者心脏事件有什么关系？",
+      "query_type": "open_question",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 45,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "围术期肌钙蛋白管理对老年结直肠肿瘤患者心脏事件发生的关联_NormalPdf.pdf"
+      ]
+    },
+    {
+      "id": "D11",
+      "category": "D",
+      "question": "实验诊断学的疾病主线课程体系如何重构？",
+      "query_type": "open_question",
+      "sources": [
+        "medical_document"
+      ],
+      "evidence_count": 5,
+      "reliability": "unsupported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 0,
+      "subgraph_rows": 0,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "基于检验医学思维培养的实验诊断学疾病主线课程体系重构研.pdf"
+      ]
+    },
+    {
+      "id": "D12",
+      "category": "D",
+      "question": "尿酸升高与肾素-血管紧张素系统激活，对中青年非勺型高血压有什么影响？",
+      "query_type": "open_question",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 45,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "中国H型高血压患者自述睡眠质量及其影响因素分析_NormalPdf.pdf",
+        "中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf",
+        "高血压及高血压合并糖尿病的患者血浆可溶性NRP-1与SOD浓度的变化_NormalPdf (1).pdf",
+        "一氧化氮在肾性高血压大鼠心肌肥厚中的作用_NormalPdf.pdf"
+      ]
+    },
+    {
+      "id": "D13",
+      "category": "D",
+      "question": "糖尿病住院病人的能量需要如何估算？",
+      "query_type": "open_question",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 45,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "糖尿病综合研究15年（1979－1994年）_NormalPdf.pdf",
+        "糖尿病住院病人的能量需要_NormalPdf.pdf"
+      ]
+    },
+    {
+      "id": "D14",
+      "category": "D",
+      "question": "糖尿病综合研究15年的主要结论是什么？",
+      "query_type": "open_question",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 45,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "糖尿病综合研究15年（1979－1994年）_NormalPdf.pdf"
+      ]
+    },
+    {
+      "id": "D15",
+      "category": "D",
+      "question": "糖尿病高血压患者尿儿茶酚胺与动态血压有什么关系？",
+      "query_type": "open_question",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 45,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "糖尿病高血压者尿儿茶酚胺与动态血压的关系_NormalPdf.pdf"
+      ]
+    },
+    {
+      "id": "D16",
+      "category": "D",
+      "question": "细胞粘附分子在增殖型糖尿病性视网膜病变中有什么意义？",
+      "query_type": "open_question",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 45,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "细胞粘附分子在增殖型糖尿病性视网膜病变中的意义_NormalPdf.pdf",
+        "糖尿病综合研究15年（1979－1994年）_NormalPdf.pdf"
+      ]
+    },
+    {
+      "id": "D17",
+      "category": "D",
+      "question": "肠道菌群与中晚期肝癌TACE联合靶免治疗的预后有什么关系？",
+      "query_type": "open_question",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 28,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 1,
+      "subgraph_rows": 23,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "肠道菌群和中晚期肝癌TACE联合靶免治疗预后相关性_NormalPdf.pdf"
+      ]
+    },
+    {
+      "id": "D18",
+      "category": "D",
+      "question": "肥大细胞激活如何促进酒精性心肌病的心肌重构？",
+      "query_type": "open_question",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 45,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "肥大细胞激活促进酒精性心肌病的心肌重构_NormalPdf.pdf"
+      ]
+    },
+    {
+      "id": "D19",
+      "category": "D",
+      "question": "菌群-肠-脑轴在酒精性脑损伤中起什么作用？",
+      "query_type": "open_question",
+      "sources": [
+        "medical_document"
+      ],
+      "evidence_count": 5,
+      "reliability": "unsupported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 0,
+      "subgraph_rows": 0,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "菌群-肠-脑轴在酒精性脑损伤中的研究进展_NormalPdf.pdf"
+      ]
+    },
+    {
+      "id": "D20",
+      "category": "D",
+      "question": "降钙素基因相关肽在原发性高血压病情监测中有什么作用？",
+      "query_type": "open_question",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 45,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "降钙素基因相关肽在原发性高血压病情监测中的作用_NormalPdf.pdf",
+        "中国H型高血压患者自述睡眠质量及其影响因素分析_NormalPdf.pdf"
+      ]
+    },
+    {
+      "id": "D21",
+      "category": "D",
+      "question": "非侵入性迷走神经刺激治疗脑卒中后上肢运动障碍效果如何？",
+      "query_type": "open_question",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 28,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 1,
+      "subgraph_rows": 23,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "非侵入性迷走神经刺激治疗脑卒中后上肢运动障碍的研究进展_NormalPdf.pdf"
+      ]
+    },
+    {
+      "id": "D22",
+      "category": "D",
+      "question": "鞣花酸如何改善博来霉素诱导的肺损伤？",
+      "query_type": "open_question",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 28,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 1,
+      "subgraph_rows": 23,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "鞣花酸改善博来霉素诱导肺损伤的机制_NormalPdf.pdf"
+      ]
+    },
+    {
+      "id": "D23",
+      "category": "D",
+      "question": "饮用水中七种微量元素与原发性高血压患病率有什么关系？",
+      "query_type": "open_question",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 45,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "饮用水中七种微量元素与原发性高血压患病率关系的初步研究_NormalPdf.pdf",
+        "中国H型高血压患者自述睡眠质量及其影响因素分析_NormalPdf.pdf",
+        "高血压及高血压合并糖尿病的患者血浆可溶性NRP-1与SOD浓度的变化_NormalPdf (1).pdf"
+      ]
+    },
+    {
+      "id": "D24",
+      "category": "D",
+      "question": "高血压合并糖尿病患者血浆可溶性NRP-1与SOD浓度有什么变化？",
+      "query_type": "open_question",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 45,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "高血压及高血压合并糖尿病的患者血浆可溶性NRP-1与SOD浓度的变化_NormalPdf (1).pdf"
+      ]
+    },
+    {
+      "id": "D25",
+      "category": "D",
+      "question": "麻醉药物与围术期管理如何影响肿瘤转归？",
+      "query_type": "open_question",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 28,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 1,
+      "subgraph_rows": 23,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "麻醉药物与围术期管理影响肿瘤转归：从机制到临床的探索_NormalPdf.pdf"
+      ]
+    },
+    {
+      "id": "E01",
+      "category": "E",
+      "question": "高血压患者日常要注意什么？请结合资料详细分析。",
+      "query_type": "open_question",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 45,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "中国H型高血压患者自述睡眠质量及其影响因素分析_NormalPdf.pdf",
+        "BMJ基于心肾事件预防与体质量管理的2型糖尿病治疗药物动态临床实践指南解读.pdf",
+        "中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf"
+      ]
+    },
+    {
+      "id": "E02",
+      "category": "E",
+      "question": "糖尿病合并高血压在用药上要注意什么？",
+      "query_type": "disease_desc",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 41,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 1,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "E03",
+      "category": "E",
+      "question": "体检发现脂肪肝需要治疗吗？综合看看相关资料。",
+      "query_type": "open_question",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 31,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 1,
+      "subgraph_rows": 26,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf"
+      ]
+    },
+    {
+      "id": "E04",
+      "category": "E",
+      "question": "冠心病合并2型糖尿病应该怎么管理？",
+      "query_type": "disease_desc",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 41,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 1,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "E05",
+      "category": "E",
+      "question": "肺炎反复发作是什么原因？综合分析一下。",
+      "query_type": "open_question",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 28,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 1,
+      "subgraph_rows": 23,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "鞣花酸改善博来霉素诱导肺损伤的机制_NormalPdf.pdf",
+        "降钙素基因相关肽在原发性高血压病情监测中的作用_NormalPdf.pdf",
+        "中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf"
+      ]
+    },
+    {
+      "id": "E06",
+      "category": "E",
+      "question": "原发性高血压的发病和哪些因素有关？请结合文献资料说明。",
+      "query_type": "open_question",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 45,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "中国H型高血压患者自述睡眠质量及其影响因素分析_NormalPdf.pdf",
+        "降钙素基因相关肽在原发性高血压病情监测中的作用_NormalPdf.pdf",
+        "糖尿病高血压者尿儿茶酚胺与动态血压的关系_NormalPdf.pdf",
+        "冠心病合并2型糖尿病患者的临床及冠状动脉造影特点_NormalPdf.pdf"
+      ]
+    },
+    {
+      "id": "E07",
+      "category": "E",
+      "question": "肝癌患者的肠道菌群会影响治疗预后吗？",
+      "query_type": "open_question",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 28,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 1,
+      "subgraph_rows": 23,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "肠道菌群和中晚期肝癌TACE联合靶免治疗预后相关性_NormalPdf.pdf"
+      ]
+    },
+    {
+      "id": "E08",
+      "category": "E",
+      "question": "感冒反复发烧需要做哪些检查？",
+      "query_type": "disease_exams",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 10,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 5,
+      "subgraph_calls": 1,
+      "subgraph_rows": 5,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "E09",
+      "category": "E",
+      "question": "糖尿病性视网膜病变和细胞粘附分子有关系吗？",
+      "query_type": "disease_desc",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 25,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 1,
+      "subgraph_calls": 1,
+      "subgraph_rows": 24,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "E10",
+      "category": "E",
+      "question": "发烧还伴有咳嗽，需要注意什么？查资料综合分析。",
+      "query_type": "open_question",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 45,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "冠心病合并2型糖尿病患者的临床及冠状动脉造影特点_NormalPdf.pdf",
+        "肠道菌群和中晚期肝癌TACE联合靶免治疗预后相关性_NormalPdf.pdf",
+        "围术期肌钙蛋白管理对老年结直肠肿瘤患者心脏事件发生的关联_NormalPdf.pdf",
+        "基于检验医学思维培养的实验诊断学疾病主线课程体系重构研.pdf"
+      ]
+    },
+    {
+      "id": "F01",
+      "category": "F",
+      "question": "最近发烧还咳嗽，吃什么药？",
+      "query_type": "disease_drugs",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 14,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 6,
+      "subgraph_calls": 1,
+      "subgraph_rows": 8,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "F02",
+      "category": "F",
+      "question": "高血压平时要注意什么？",
+      "query_type": "disease_desc",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 11,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 1,
+      "subgraph_calls": 1,
+      "subgraph_rows": 10,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "F03",
+      "category": "F",
+      "question": "血糖高的人在饮食上应该怎么安排？",
+      "query_type": "exam_diseases",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 39,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 10,
+      "subgraph_calls": 1,
+      "subgraph_rows": 29,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "F04",
+      "category": "F",
+      "question": "孩子发烧反反复复好几天了怎么办？",
+      "query_type": "symptom_diseases",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 55,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 10,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf",
+        "肠道菌群和中晚期肝癌TACE联合靶免治疗预后相关性_NormalPdf.pdf",
+        "中国H型高血压患者自述睡眠质量及其影响因素分析_NormalPdf.pdf",
+        "鞣花酸改善博来霉素诱导肺损伤的机制_NormalPdf.pdf"
+      ]
+    },
+    {
+      "id": "F05",
+      "category": "F",
+      "question": "体检发现脂肪肝，平时生活上要注意什么？",
+      "query_type": "disease_desc",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 11,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 1,
+      "subgraph_calls": 1,
+      "subgraph_rows": 10,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "F06",
+      "category": "F",
+      "question": "家里老人有冠心病，日常照护要注意哪些方面？",
+      "query_type": "disease_desc",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 12,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 1,
+      "subgraph_calls": 1,
+      "subgraph_rows": 11,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "F07",
+      "category": "F",
+      "question": "胃炎老是反酸，吃点什么能缓解？",
+      "query_type": "disease_desc",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 29,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 1,
+      "subgraph_calls": 1,
+      "subgraph_rows": 28,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "F08",
+      "category": "F",
+      "question": "感冒一直不好，会不会是别的问题？",
+      "query_type": "disease_desc",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 18,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 1,
+      "subgraph_calls": 1,
+      "subgraph_rows": 17,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "F09",
+      "category": "F",
+      "question": "糖尿病的人能不能吃水果？",
+      "query_type": "disease_avoid_food",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 20,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 4,
+      "subgraph_calls": 1,
+      "subgraph_rows": 16,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "F10",
+      "category": "F",
+      "question": "孩子有点胖，怎么控制体重比较安全？",
+      "query_type": "open_question",
+      "sources": [
+        "knowledge_graph",
+        "medical_document"
+      ],
+      "evidence_count": 45,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf"
+      ]
+    },
+    {
+      "id": "G1",
+      "category": "G",
+      "question": "量子纠缠综合征有哪些症状？",
+      "query_type": "disease_symptoms",
+      "sources": [
+        "medical_document"
+      ],
+      "evidence_count": 5,
+      "reliability": "unsupported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 0,
+      "subgraph_calls": 1,
+      "subgraph_rows": 0,
+      "doc_search_calls": 1,
+      "doc_sources": [
+        "RVG修饰的间充质干细胞外泌体通过转变小胶质细胞极性治疗强迫症_NormalPdf.pdf",
+        "右美托咪定通过抑制TLR-4NF-κB通路改善压力应激小鼠的乳腺肿瘤治疗效果_NormalPdf.pdf",
+        "BMJ基于心肾事件预防与体质量管理的2型糖尿病治疗药物动态临床实践指南解读.pdf"
+      ]
+    },
+    {
+      "id": "G2",
+      "category": "G",
+      "question": "发烧吃什么药？",
+      "query_type": "disease_drugs",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 40,
+      "reliability": "supported",
+      "kg_query_calls": 0,
+      "kg_query_rows": 0,
+      "subgraph_calls": 1,
+      "subgraph_rows": 40,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "G3",
+      "category": "G",
+      "question": "",
+      "query_type": null,
+      "sources": [],
+      "evidence_count": 0,
+      "reliability": "unknown",
+      "kg_query_calls": 0,
+      "kg_query_rows": 0,
+      "subgraph_calls": 0,
+      "subgraph_rows": 0,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "G4",
+      "category": "G",
+      "question": "感冒有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状有哪些症状？",
+      "query_type": null,
+      "sources": [],
+      "evidence_count": 0,
+      "reliability": "unknown",
+      "kg_query_calls": 0,
+      "kg_query_rows": 0,
+      "subgraph_calls": 0,
+      "subgraph_rows": 0,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "G5",
+      "category": "G",
+      "question": "迷走神经刺激对脑卒中后上肢运动障碍有帮助吗？",
+      "query_type": "disease_desc",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 12,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 1,
+      "subgraph_calls": 1,
+      "subgraph_rows": 11,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    },
+    {
+      "id": "G6",
+      "category": "G",
+      "question": "湄公血吸虫病有哪些症状？",
+      "query_type": "disease_symptoms",
+      "sources": [
+        "knowledge_graph"
+      ],
+      "evidence_count": 16,
+      "reliability": "supported",
+      "kg_query_calls": 1,
+      "kg_query_rows": 3,
+      "subgraph_calls": 1,
+      "subgraph_rows": 13,
+      "doc_search_calls": 0,
+      "doc_sources": []
+    }
+  ]
+}

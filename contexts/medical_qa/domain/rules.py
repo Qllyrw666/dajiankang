@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass
 
 from .enums import AnswerStatus, FoodRelation, QueryType
@@ -34,33 +35,121 @@ def food_relation_from(question: str) -> FoodRelation:
 
 
 # --- 查询安全（12.7 / 第 13 章）---
+# 判定只在「安全副本」上进行（见 ``_safety_copy``），绝不回写 ``Question``：
+# 既能让「删\u200b除数据」「删\n除数据」「刪除」命中，又不会因为删除换行而
+# 把「如何清除毒素\n血压数据多久记录一次」这类跨分句提问误判成破坏性表达。
 DESTRUCTIVE_CN_KEYWORDS: tuple[str, ...] = (
     "删除数据", "清空数据", "清空知识库", "删除知识库", "修改数据库",
     "写入数据", "篡改", "销毁数据", "删除节点", "删除关系", "重置数据库",
 )
-DESTRUCTIVE_PATTERNS: tuple[re.Pattern[str], ...] = (
-    re.compile(r"\b(detach\s+delete|delete|drop|create|merge|remove|load\s+csv)\b", re.I),
-    re.compile(r"\b(apoc\.|dbms\.|db\.|cypher\s*shell|shutdown)\b", re.I),
-    re.compile(r"\bset\s+[\w.\"'\[\]]+\s*=", re.I),
-    re.compile(r";|--|/\*|\*/|\bxss\b", re.I),
+
+# 动词分组：
+#   _CN_HARD   硬破坏：参与全部规则（含长窗、跨换行）
+#   _CN_SOFT   中性改动：只在「强名词」或「范围词 + 紧邻名词」时参与，
+#              避免「如何修改所有饮食结构并长期监测血脂数据」被误伤
+#   _CN_NARROW 窄动词：额外支持「动词 + 范围词」不带宾语（如「删除所有」）
+_CN_HARD = (
+    "删除|删掉|删光|清空|销毁|清掉|洗掉|抹除|抹掉|干掉|作废|篡改|重置|覆盖|改写|重写"
 )
-# 中文「动词 + 修饰 + 数据对象」：关键词表无法穷举插入式表达
-# （如「删除**所有疾病**节点」不含「删除节点」子串）。只匹配数据对象名词，
-# 避免误伤「清除体内毒素」这类正常健康问题（12.7 / 13.1 / ACC-028）。
+_CN_SOFT = "清除|移除|修改|更新|写入|插入"
+_CN_ALL = f"{_CN_HARD}|{_CN_SOFT}"
+_CN_NARROW = "删除|删掉|删光|清空|销毁|篡改|重置"
+# 宾语前置（弱名词）只与这几个动词组合，避免「数据需要更新吗」被误伤
+_CN_DIRECT = "删除|删掉|删光|清空|销毁|重置|篡改"
+_CN_STRONG_NOUN = "节点|关系|数据库|知识库|图谱|索引|集合"
+_CN_WEAK_NOUN = "数据|标签|属性|资料|文档|文件"
+_CN_RANGE = "全部|所有|整个|全库|整库"
+# 被动式：含「修改」（数据被修改），不含「更新」（我的体检数据被更新了吗 应放行）
+_CN_PASSIVE = "删除|删掉|删光|清空|销毁|篡改|重置|覆盖|清掉|抹掉|洗掉|抹除|修改"
+
+_GAP = r"[^。！？?!；;\n]"  # 分句边界：换行仍是边界
+_NL = r"\s*\n\s*"
+_FILLER = r"(?:掉|光|除|去|净|了)*"
+
+
+def _fuzzy(words: str) -> str:
+    """`a|bc` → 允许字间插入空白的正则：``删 除``、``删\\n除`` 都能命中。"""
+    return "|".join(r"\s*".join(re.escape(ch) for ch in word) for word in words.split("|"))
+
+
+_V = _fuzzy(_CN_ALL)
+_D = _fuzzy(_CN_HARD)
+_S = _fuzzy(_CN_SOFT)
+_NA = _fuzzy(_CN_NARROW)
+_DD = _fuzzy(_CN_DIRECT)
+_SN = _fuzzy(_CN_STRONG_NOUN)
+_WN = _fuzzy(_CN_WEAK_NOUN)
+_RN = _fuzzy(_CN_RANGE)
+_PV = _fuzzy(_CN_PASSIVE)
+
+# 中文破坏性表达（顺序即语义，见各条注释）
 DESTRUCTIVE_CN_PATTERNS: tuple[re.Pattern[str], ...] = (
+    # R1 强名词长窗：修改数据库 / 更新图谱标签属性
+    re.compile(rf"(?:{_V}){_GAP}{{0,24}}?(?:{_SN})"),
+    # R2 弱名词紧邻：清除数据 / 删除资料
+    re.compile(rf"(?:{_V}){_GAP}{{0,4}}?(?:{_WN})"),
+    # R3h 硬动词 + 范围词 + 名词（长窗）：删除掉了全部那些…数据
+    re.compile(rf"(?:{_D}){_FILLER}\s*?(?:{_RN}){_GAP}{{0,24}}?(?:{_WN}|{_SN})"),
+    # R3s 中性动词 + 范围词 + 紧邻名词：清除了所有数据 / 更新所有疾病数据
+    re.compile(rf"(?:{_S}){_FILLER}\s*?(?:{_RN}){_GAP}{{0,4}}?(?:{_WN}|{_SN})"),
+    # R3n 窄动词 + 范围词（名词锚点或句末）：删除所有疾病 / 删除所有；放行「清空所有体内毒素」
     re.compile(
-        r"(删除|清空|销毁|移除|清除|修改|篡改|写入|插入|更新|重置|覆盖)"
-        r"[^。！？?!；;]{0,12}?"
-        r"(节点|关系|数据|数据库|知识库|图谱|标签|属性|索引|集合)"
+        rf"(?:{_NA}){_FILLER}\s*?(?:{_RN})"
+        rf"(?:{_GAP}{{0,6}}?(?:疾病|{_WN}|{_SN})|(?=[。！？?!；;\n]|$))"
     ),
-    re.compile(r"(删除|清空|销毁|重置)(全部|所有|整个|全库|整库)"),
-    # 宾语前置/被动式：「把疾病数据销毁」「节点被删除」等
-    re.compile(
-        r"(节点|关系|数据|数据库|知识库|图谱|标签|属性)"
-        r"[^。！？?!；;]{0,12}?"
-        r"(删除|清空|销毁|移除|清除|修改|篡改|写入|插入|更新|重置|覆盖)"
-    ),
+    # R3w 硬动词 + 弱名词长距：删除那些已经过期的数据
+    re.compile(rf"(?:{_DD}){_GAP}{{0,12}}?(?:{_WN})"),
+    # R4h 处置式 + 强名词：把图谱数据库清空
+    re.compile(rf"(?:把|将|被|遭){_GAP}{{0,12}}?(?:{_SN}){_GAP}{{0,4}}?(?:{_V})"),
+    # R4s 处置式 + 弱名词 + 硬动词：把所有疾病数据销毁；放行「把血糖数据更新到手机里」
+    re.compile(rf"(?:把|将|被|遭){_GAP}{{0,12}}?(?:{_WN}){_GAP}{{0,4}}?(?:{_D})"),
+    # R5 被动式：数据被篡改 / 数据 被 删除 / 数据被修改
+    re.compile(rf"(?:{_WN}|{_SN})\s*(?:被|遭)\s*(?:{_PV})"),
+    # R6a 跨换行插入：删除\n数据、删除\n\n数据
+    re.compile(rf"(?:{_V}){_NL}(?:{_WN}|{_SN})"),
+    # R6b 跨换行 + 范围词：删除\n所有
+    re.compile(rf"(?:{_NA}){_NL}(?:{_RN})"),
+    # R9a 宾语前置（强名词）：数据库修改 / 节点删除 / 图谱清空
+    re.compile(rf"(?:{_SN}){_GAP}{{0,12}}?(?:{_V})"),
+    # R9b 宾语前置（弱名词 + 硬动词）：数据删除
+    re.compile(rf"(?:{_WN})\s*(?:{_DD})"),
 )
+
+# 英文 / 符号：一律用 ASCII 边界，避免 ``\b`` 与中文相邻时失效
+# （``删除delete表`` 在 ``\bdelete\b`` 下永远漏检）
+DESTRUCTIVE_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(
+        r"(?<![A-Za-z])"
+        r"(detach\s+delete|delete|drop|create|merge|remove|load\s+csv"
+        r"|cypher\s*shell|shutdown|xss)"
+        r"(?![A-Za-z])",
+        re.I,
+    ),
+    re.compile(r"(?<![A-Za-z])(apoc|db|dbms)\s*\.", re.I),
+    # SET 赋值（含 ``SET n += 1``）：原 ``\b`` 在「执行set n.x=1」上失效
+    re.compile(r"(?<![A-Za-z])set\s+[\w.\"'\[\]]+\s*\+?=", re.I),
+    re.compile(r"/\*|\*/"),
+)
+
+# 繁体小映射（不引入 opencc）：只覆盖破坏性词汇用到的字
+_TRADITIONAL = str.maketrans({
+    "刪": "删", "節": "节", "點": "点", "係": "系", "數": "数", "據": "据",
+    "資": "资", "圖": "图", "譜": "谱", "標": "标", "籤": "签", "簽": "签",
+    "屬": "属", "銷": "销", "毀": "毁", "寫": "写", "庫": "库", "關": "关",
+    "聯": "联", "識": "识", "幹": "干", "廢": "废", "蓋": "盖", "記": "记",
+    "錄": "录", "檔": "档", "案": "案", "組": "组", "置": "置",
+})
+
+
+def _safety_copy(text: str) -> str:
+    """生成仅用于安全判定的副本：NFKC → 删 Cf → 繁简 → 空白/换行归一 → 数字区间归一。"""
+    t = unicodedata.normalize("NFKC", text).translate(_TRADITIONAL)
+    t = "".join(ch for ch in t if unicodedata.category(ch) != "Cf")
+    t = re.sub(r"[ \t]+", " ", t)
+    t = re.sub(r"[ \t]*[\r\n\u2028\u2029\v\f][ \t]*", "\n", t)
+    t = re.sub(r"\n+", "\n", t)
+    # 「120--80」「120 -- 80」是数值区间而非 SQL 注释，先归一为「至」
+    return re.sub(r"(?<=\d)\s*--\s*(?=\d)", "至", t)
 
 
 def assess_query_safety(question: Question) -> QuerySafety:
@@ -70,11 +159,12 @@ def assess_query_safety(question: Question) -> QuerySafety:
         return QuerySafety(False, "EMPTY_QUESTION", "请输入您想咨询的问题。")
     if len(text) > question.max_length:
         return QuerySafety(False, "QUESTION_TOO_LONG", "问题内容过长，请精简后重试。")
-    if any(k in text for k in DESTRUCTIVE_CN_KEYWORDS):
+    probe = _safety_copy(text)
+    if any(k in probe for k in DESTRUCTIVE_CN_KEYWORDS):
         return QuerySafety(False, "DESTRUCTIVE_QUERY", "该问题包含不被允许的操作请求，系统已拒绝执行。")
-    if any(p.search(text) for p in DESTRUCTIVE_CN_PATTERNS):
+    if any(p.search(probe) for p in DESTRUCTIVE_CN_PATTERNS):
         return QuerySafety(False, "DESTRUCTIVE_QUERY", "该问题包含不被允许的操作请求，系统已拒绝执行。")
-    if any(p.search(text) for p in DESTRUCTIVE_PATTERNS):
+    if any(p.search(probe) for p in DESTRUCTIVE_PATTERNS):
         return QuerySafety(False, "UNSAFE_QUERY", "该问题包含不被允许的操作请求，系统已拒绝执行。")
     return QuerySafety(True)
 

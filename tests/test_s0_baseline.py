@@ -8,6 +8,7 @@ from __future__ import annotations
 import importlib
 import importlib.util
 import logging
+import sys
 from pathlib import Path
 
 import pytest
@@ -155,11 +156,48 @@ def test_setup_logging_installs_filter() -> None:
     setup_logging("INFO", log_settings)
     root = logging.getLogger()
     assert root.handlers
-    assert any(
-        isinstance(f, SecretRedactingFilter)
+
+    filters = [
+        f
         for handler in root.handlers
         for f in handler.filters
+        if isinstance(f, SecretRedactingFilter)
+    ]
+    assert filters, "root handler 必须挂载脱敏过滤器"
+
+    # 断言行为而非类型存在：已安装的过滤器必须知道**当前**配置里的密钥
+    secret = "sk-log-secret-123456"
+    record = logging.LogRecord(
+        name="s0", level=logging.INFO, pathname=__file__, lineno=1,
+        msg="key=%s", args=(secret,), exc_info=None,
     )
+    for f in filters:
+        f.filter(record)
+    assert secret not in record.getMessage()
+    assert "***REDACTED***" in record.getMessage()
+
+
+@pytest.mark.unit
+def test_formatter_redacts_traceback_text() -> None:
+    """M-2：异常堆栈（exc_text）也必须脱敏——旧过滤器只处理 record.msg。"""
+    from config.logging_config import RedactingFormatter, add_secrets
+
+    secret = "sk-traceback-secret-999"
+    add_secrets([secret])
+
+    try:
+        raise RuntimeError(f"connect failed: password={secret}")
+    except RuntimeError:
+        exc_info = sys.exc_info()
+
+    record = logging.LogRecord(
+        name="s0", level=logging.ERROR, pathname=__file__, lineno=1,
+        msg="boom", args=(), exc_info=exc_info,
+    )
+    text = RedactingFormatter("%(message)s").format(record)
+    assert secret not in text
+    assert "***REDACTED***" in text
+    assert "Traceback" in text  # 堆栈本身仍然保留，便于排障
 
 
 @pytest.mark.unit

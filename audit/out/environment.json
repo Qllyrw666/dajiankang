@@ -1,0 +1,196 @@
+{
+  "started_at": "2026-12-03T16:56:05",
+  "project_root": "D:\\大健康",
+  "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "versions": {
+    "neo4j_driver": "6.4.1",
+    "pymilvus": "3.0.3",
+    "langgraph": "?"
+  },
+  "neo4j": {
+    "uri": "neo4j://127.0.0.1:7687",
+    "database": "ai0923",
+    "ping": true,
+    "connect_ms": 8.4,
+    "zero_state_before": {
+      "node_count": 44112,
+      "relationship_count": 274066,
+      "label_count": 7,
+      "labels": [
+        "Check",
+        "Department",
+        "Disease",
+        "Drug",
+        "Food",
+        "Producer",
+        "Symptom"
+      ]
+    }
+  },
+  "milvus_dir_before": {
+    "root": "D:\\大健康\\milvus_medical.db",
+    "file_count": 6,
+    "total_bytes": 7557736,
+    "digest": "6d266f706f5682a8e157480b3fe583b90046f3eb091a1368f6db1975b87d8564",
+    "files": [
+      {
+        "rel": "collections/medical_documents/manifest.json",
+        "size": 346,
+        "sha256": "94c55309461eb4a8ec518f75cac6e78794a044d06f0962fc067a91a6cec662fd"
+      },
+      {
+        "rel": "collections/medical_documents/manifest.json.prev",
+        "size": 301,
+        "sha256": "dda4c805da6819b98039007c341f76c77330edc560ac0f0da8890ad3ea609606"
+      },
+      {
+        "rel": "collections/medical_documents/partitions/_default/data/data_000001_000197.parquet",
+        "size": 1354874,
+        "sha256": "fe3dc53778bbe92f519a21cad7e13a63403ad08c9effb4cf3bba2786a850a36b"
+      },
+      {
+        "rel": "collections/medical_documents/partitions/_default/data/data_000203_001432.parquet",
+        "size": 6200368,
+        "sha256": "e4cf90b147e1901fb6bc185e11e6d9e4576788ac7eacab5c8d54772aeeb2828c"
+      },
+      {
+        "rel": "collections/medical_documents/schema.json",
+        "size": 1847,
+        "sha256": "d7ad8c6eabab90f7b6755013b6a6a3a453e8aae947042ae5f9fcb35c864701ee"
+      },
+      {
+        "rel": "LOCK",
+        "size": 0,
+        "sha256": "LOCKED:0:1796128771981787800"
+      }
+    ]
+  },
+  "milvus": {
+    "original_path": "D:\\大健康\\milvus_medical.db",
+    "snapshot_path": "D:\\大健康\\audit\\milvus_snapshot.db",
+    "note": "原始目录被 127.0.0.1:8000 上的运行中服务独占（Milvus Lite 单进程锁），只读操作在目录快照上进行",
+    "collection": "medical_documents",
+    "has_collection": true,
+    "row_count": 1230,
+    "schema": {
+      "collection_name": "medical_documents",
+      "auto_id": false,
+      "num_shards": 1,
+      "description": "",
+      "fields": [
+        {
+          "field_id": 0,
+          "name": "id",
+          "description": "",
+          "type": 21,
+          "params": {
+            "max_length": 64
+          },
+          "is_primary": true
+        },
+        {
+          "field_id": 0,
+          "name": "content",
+          "description": "",
+          "type": 21,
+          "params": {
+            "max_length": 8192
+          }
+        },
+        {
+          "field_id": 0,
+          "name": "source_name",
+          "description": "",
+          "type": 21,
+          "params": {
+            "max_length": 512
+          }
+        },
+        {
+          "field_id": 0,
+          "name": "page",
+          "description": "",
+          "type": 5,
+          "params": {}
+        },
+        {
+          "field_id": 0,
+          "name": "chunk_id",
+          "description": "",
+          "type": 5,
+          "params": {}
+        },
+        {
+          "field_id": 0,
+          "name": "vector",
+          "description": "",
+          "type": 101,
+          "params": {
+            "dim": 1024
+          }
+        }
+      ],
+      "functions": [],
+      "aliases": [],
+      "collection_id": 0,
+      "consistency_level": 0,
+      "consistency_level_name": "Strong",
+      "properties": {},
+      "num_partitions": 1,
+      "enable_dynamic_field": true,
+      "enable_namespace": false,
+      "schema_version": 0
+    }
+  },
+  "manifest": {
+    "kb_version": "05a3b0726ef2866c",
+    "document_count": 25,
+    "chunk_count": 1230,
+    "store_document_count": 25,
+    "store_chunk_count": 1230,
+    "chunk_size": 500,
+    "chunk_overlap": 80,
+    "embedding_model": "D:\\大健康\\models\\bge-m3",
+    "retrieval": {
+      "dense": "bge-m3",
+      "sparse": "bm25(app-layer)",
+      "fusion": "rrf",
+      "rrf_k": 60,
+      "top_k": 5
+    },
+    "documents_listed": 25,
+    "sum_of_doc_chunks": 1230,
+    "milvus_row_count_matches": true
+  },
+  "llm": {
+    "api_base": "https://api.deepseek.com",
+    "model": "deepseek-chat",
+    "api_key_configured": true,
+    "api_key_len": 35
+  },
+  "http_health": {
+    "reachable": true,
+    "http_status": 200,
+    "body": {
+      "status": "degraded",
+      "service": "杏林大健康 AI 问答系统",
+      "env": "dev",
+      "dependencies": {
+        "knowledge_graph": true,
+        "documents": true,
+        "llm": true,
+        "cache": false
+      },
+      "request_id": "6e2ba65cf61c49c1a9d99550dc7fc995"
+    }
+  },
+  "pipeline_flags": {
+    "enable_subgraph": true,
+    "enable_doc_multi_query": false,
+    "retrieval_top_k": 5,
+    "kg_limit": 10,
+    "subgraph_limit": 40,
+    "retrieval_budget_seconds": 2.5,
+    "llm_confidence_threshold": 0.7
+  }
+}

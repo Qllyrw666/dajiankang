@@ -1,0 +1,114 @@
+{
+  "v1_baseline": {
+    "感冒": {
+      "definition": 1,
+      "cause": 1,
+      "symptoms": 9,
+      "drugs": 14,
+      "food": 12,
+      "treatment": 3
+    },
+    "高血压": {
+      "definition": 1,
+      "cause": 1,
+      "symptoms": 9,
+      "drugs": 14,
+      "food": 12,
+      "treatment": 2
+    },
+    "糖尿病": {
+      "definition": 1,
+      "cause": 1,
+      "symptoms": 10,
+      "drugs": 12,
+      "food": 12,
+      "treatment": 3
+    }
+  },
+  "rows": [
+    {
+      "entity": "感冒",
+      "total": 40,
+      "now": {
+        "definition": 1,
+        "cause": 1,
+        "treatment": 3,
+        "department": 1,
+        "complications": 1,
+        "checks": 2,
+        "drugs": 12,
+        "food": 11,
+        "symptoms": 8
+      },
+      "reserved": {
+        "department": 1,
+        "complications": 1,
+        "checks": 2
+      },
+      "ratio": {
+        "definition": 1.0,
+        "cause": 1.0,
+        "symptoms": 0.889,
+        "drugs": 0.857,
+        "food": 0.917,
+        "treatment": 1.0
+      }
+    },
+    {
+      "entity": "高血压",
+      "total": 40,
+      "now": {
+        "definition": 1,
+        "cause": 1,
+        "treatment": 3,
+        "department": 1,
+        "complications": 1,
+        "checks": 2,
+        "drugs": 12,
+        "food": 11,
+        "symptoms": 8
+      },
+      "reserved": {
+        "department": 1,
+        "complications": 1,
+        "checks": 2
+      },
+      "ratio": {
+        "definition": 1.0,
+        "cause": 1.0,
+        "symptoms": 0.889,
+        "drugs": 0.857,
+        "food": 0.917,
+        "treatment": 1.5
+      }
+    },
+    {
+      "entity": "糖尿病",
+      "total": 40,
+      "now": {
+        "definition": 1,
+        "cause": 1,
+        "treatment": 3,
+        "department": 1,
+        "complications": 2,
+        "checks": 2,
+        "drugs": 12,
+        "food": 10,
+        "symptoms": 8
+      },
+      "reserved": {
+        "department": 1,
+        "complications": 2,
+        "checks": 2
+      },
+      "ratio": {
+        "definition": 1.0,
+        "cause": 1.0,
+        "symptoms": 0.8,
+        "drugs": 1.0,
+        "food": 0.833,
+        "treatment": 1.0
+      }
+    }
+  ]
+}

@@ -13,7 +13,6 @@
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -26,51 +25,30 @@ from contexts.medical_qa.composition import build_dependencies, build_service, k
 from contexts.medical_qa.domain.enums import ReliabilityLevel, SourceType
 from contexts.medical_qa.domain.value_objects import Evidence, EvidenceBundle
 from contexts.medical_qa.infrastructure.kb_manifest import DEFAULT_MANIFEST_PATH
+from tests.support.layer_guard import MIN_FILES, scan
 
 pytestmark = pytest.mark.unit
 
-_ROOT = PROJECT_ROOT / "contexts" / "medical_qa"
 
-# 只检测 **import 语句**（避免把文档字符串、健康检查字典键等误判为依赖）
-_INFRA_IMPORT = re.compile(
-    r"^\s*(?:from\s+contexts\.medical_qa\.infrastructure\b"
-    r"|from\s+(?:redis|neo4j|pymilvus|fakeredis|langchain_openai)\b"
-    r"|import\s+(?:redis|neo4j|pymilvus|fakeredis)\b)",
-    re.M,
-)
-_EXTERNAL_IMPORT = re.compile(
-    r"^\s*(?:from|import)\s+"
-    r"(?:redis|fakeredis|langgraph|langchain|neo4j|pymilvus|fastapi|scripts)\b",
-    re.M,
-)
-
-
-def _layer_sources(dirs: tuple[str, ...]) -> list[tuple[Path, str]]:
-    out = []
-    for d in dirs:
-        for path in sorted((_ROOT / d).glob("*.py")):
-            out.append((path, path.read_text(encoding="utf-8")))
-    return out
+def _assert_layers_clean(layers: tuple[str, ...]) -> None:
+    """AST 扫描 + 计数下限断言（扫描为空/目录改名会直接红，不会空转）。"""
+    for layer in layers:
+        count, violations = scan(layer, PROJECT_ROOT)
+        assert count >= MIN_FILES[layer], f"{layer} 只扫描到 {count} 个模块"
+        assert not violations, "；".join(str(v) for v in violations)
 
 
 def test_application_and_fallback_do_not_import_infrastructure_implementations():
-    for path, source in _layer_sources(("application", "fallback")):
-        match = _INFRA_IMPORT.search(source)
-        assert match is None, (
-            f"{path.relative_to(PROJECT_ROOT)} 不应 import 基础设施实现: {match.group(0).strip()}"
-        )
+    _assert_layers_clean(("application", "fallback"))
 
 
 def test_application_and_domain_never_import_scripts():
-    pattern = re.compile(r"^\s*(from\s+scripts\b|import\s+scripts\b)", re.M)
-    for path, source in _layer_sources(("application", "domain")):
-        assert not pattern.search(source), f"{path.name} 出现对 scripts 的反向依赖"
+    # scripts 已列入 FORBIDDEN；本用例保留独立语义，便于失败时定位
+    _assert_layers_clean(("application", "domain"))
 
 
 def test_domain_layer_has_no_external_framework_dependencies():
-    for path, source in _layer_sources(("domain",)):
-        match = _EXTERNAL_IMPORT.search(source)
-        assert match is None, f"{path.name} 出现外部依赖: {match.group(0).strip()}"
+    _assert_layers_clean(("domain",))
 
 
 def test_composition_root_is_the_only_assembly_point():

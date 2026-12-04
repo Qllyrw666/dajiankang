@@ -23,9 +23,9 @@
     "top_k": 5
   },
   "document_count": 25,
-  "chunk_count": 1230,
+  "chunk_count": 617,
   "store_document_count": 25,
-  "store_chunk_count": 1230,
+  "store_chunk_count": 617,
   "duplicates_skipped": [
     "高血压及高血压合并糖尿病的患者血浆可溶性NRP-1与SOD浓度的变化_NormalPdf.pdf"
   ],
@@ -35,7 +35,7 @@
       "sha256": "6679cd1a7bbc9494ad9025e00d46975be2ce4b45f2d90d0110f7d382a09accfd",
       "size_bytes": 1341034,
       "pages": 7,
-      "chunks": 59,
+      "chunks": 16,
       "has_text": true
     },
     {
@@ -43,7 +43,7 @@
       "sha256": "68b03e0a87ed5d12626fca6af3dd94d1c64820cb95a8105ddbcc3bd0f3d22dcb",
       "size_bytes": 2697824,
       "pages": 14,
-      "chunks": 71,
+      "chunks": 47,
       "has_text": true
     },
     {
@@ -51,7 +51,7 @@
       "sha256": "67c9d9c983ee351f1a2ec1ff4a764422ed05716ff9892c069a9488301da48185",
       "size_bytes": 147826,
       "pages": 4,
-      "chunks": 25,
+      "chunks": 19,
       "has_text": true
     },
     {
@@ -59,7 +59,7 @@
       "sha256": "436171b75b616f8dbbea227e71a356a7b5ca730c29d996a8e3ee37af21fbc8dc",
       "size_bytes": 5352599,
       "pages": 10,
-      "chunks": 57,
+      "chunks": 33,
       "has_text": true
     },
     {
@@ -67,7 +67,7 @@
       "sha256": "0b9782b4a6bf51ab46d9a943608dfe840a10c79d7775e857007206a85e8bd0e0",
       "size_bytes": 877482,
       "pages": 12,
-      "chunks": 67,
+      "chunks": 27,
       "has_text": true
     },
     {
@@ -75,7 +75,7 @@
       "sha256": "29e3eed7d3345e2847dcebe518d542a4b705ae965b2f2b0c6b2b18eed4ba0186",
       "size_bytes": 1449051,
       "pages": 9,
-      "chunks": 72,
+      "chunks": 23,
       "has_text": true
     },
     {
@@ -83,7 +83,7 @@
       "sha256": "22ee6bf70f09269847b05ce70beda9b5b42caa1b9acc104c20458d6fecd3decf",
       "size_bytes": 627693,
       "pages": 9,
-      "chunks": 55,
+      "chunks": 30,
       "has_text": true
     },
     {
@@ -91,7 +91,7 @@
       "sha256": "d88d418de75aea27368be19c4a37016ea19542ac9e32009bb0c008d88834ba7a",
       "size_bytes": 305267,
       "pages": 5,
-      "chunks": 33,
+      "chunks": 23,
       "has_text": true
     },
     {
@@ -99,7 +99,7 @@
       "sha256": "298584a5dc04ea56838ffcb3319bea581d25c9c998f404c1fa5d76192dced74b",
       "size_bytes": 2074458,
       "pages": 12,
-      "chunks": 69,
+      "chunks": 36,
       "has_text": true
     },
     {
@@ -107,7 +107,7 @@
       "sha256": "87a5fbdd1625273508780444cebddaa325e83a39e68666437e08f4ed7da3e451",
       "size_bytes": 403259,
       "pages": 7,
-      "chunks": 44,
+      "chunks": 23,
       "has_text": true
     },
     {
@@ -115,7 +115,7 @@
       "sha256": "10c8e88d29257decfa85fae6281e02e6ca80200b685c2310bf85ccf9a1ff06f6",
       "size_bytes": 293039,
       "pages": 5,
-      "chunks": 22,
+      "chunks": 17,
       "has_text": true
     },
     {
@@ -123,7 +123,7 @@
       "sha256": "0cc4e112cb0227c0e4278d1594e706b7ee72cf116fe8394966e7e076e5885ad3",
       "size_bytes": 697853,
       "pages": 5,
-      "chunks": 35,
+      "chunks": 18,
       "has_text": true
     },
     {
@@ -131,7 +131,7 @@
       "sha256": "04decc437d291af27594d9fa0265faedb09829afa37edf77289f1cce87803dd5",
       "size_bytes": 317787,
       "pages": 4,
-      "chunks": 19,
+      "chunks": 14,
       "has_text": true
     },
     {
@@ -139,7 +139,7 @@
       "sha256": "73ffafa1ad83726018ea3744d6d4c59bc3556df846094113a3419a37957153a4",
       "size_bytes": 786430,
       "pages": 8,
-      "chunks": 45,
+      "chunks": 20,
       "has_text": true
     },
     {
@@ -147,7 +147,7 @@
       "sha256": "35720f2ff54506c3e88fad583b7e68e61b1b6a5519cc4fce865b8c7e0ab732d7",
       "size_bytes": 166595,
       "pages": 5,
-      "chunks": 30,
+      "chunks": 22,
       "has_text": true
     },
     {
@@ -155,7 +155,7 @@
       "sha256": "f9726d7428313667db7f32689cac24969a1f2ee70d3b6c40a059fcab564fa97b",
       "size_bytes": 429941,
       "pages": 5,
-      "chunks": 26,
+      "chunks": 17,
       "has_text": true
     },
     {
@@ -163,7 +163,7 @@
       "sha256": "e60e45c067c1c658dbb6c5f8bdbadf3ef888c58619022f62dbb330e7c68a2f22",
       "size_bytes": 7043030,
       "pages": 12,
-      "chunks": 61,
+      "chunks": 43,
       "has_text": true
     },
     {
@@ -171,7 +171,7 @@
       "sha256": "727f4f193d7e93dad888a41d0e68f6f26da8691303b3fd8b153a24e04881bf83",
       "size_bytes": 1449230,
       "pages": 8,
-      "chunks": 50,
+      "chunks": 29,
       "has_text": true
     },
     {
@@ -179,7 +179,7 @@
       "sha256": "b5a570fe0ca1dee12bf3c1d5f2b21da7c23ce331b78782cadd9dd0864b19e83a",
       "size_bytes": 510346,
       "pages": 10,
-      "chunks": 82,
+      "chunks": 22,
       "has_text": true
     },
     {
@@ -187,7 +187,7 @@
       "sha256": "d6dd08f741614825225c1965ed15a993a1a33450a20ae8fab053f0b5f3e11fc8",
       "size_bytes": 112058,
       "pages": 3,
-      "chunks": 19,
+      "chunks": 13,
       "has_text": true
     },
     {
@@ -195,7 +195,7 @@
       "sha256": "a3ab32c99247c896cc00b72bd03847e35d8f30edddf638231da1a6273051d1d4",
       "size_bytes": 507337,
       "pages": 11,
-      "chunks": 81,
+      "chunks": 26,
       "has_text": true
     },
     {
@@ -203,7 +203,7 @@
       "sha256": "4a0670166e706c03c99edf93a9ade3d4da0c258661195ee1de8214fb49774a0d",
       "size_bytes": 3023246,
       "pages": 13,
-      "chunks": 67,
+      "chunks": 44,
       "has_text": true
     },
     {
@@ -211,7 +211,7 @@
       "sha256": "54e262826037136fe4e0f3679a91a790fbaa81a3bc5b28cb030a69d185246171",
       "size_bytes": 319835,
       "pages": 4,
-      "chunks": 17,
+      "chunks": 10,
       "has_text": true
     },
     {
@@ -219,7 +219,7 @@
       "sha256": "9e81e64ec5706319839b218dda43a31a501b4915e3ceaff6635f970f080ca0ab",
       "size_bytes": 434480,
       "pages": 6,
-      "chunks": 39,
+      "chunks": 19,
       "has_text": true
     },
     {
@@ -227,7 +227,7 @@
       "sha256": "4891d0426a6f3adb4638ff8a60fefb0a9f9ea9fc15c274bcd2d72b80258010e7",
       "size_bytes": 730139,
       "pages": 11,
-      "chunks": 85,
+      "chunks": 26,
       "has_text": true
     }
   ]

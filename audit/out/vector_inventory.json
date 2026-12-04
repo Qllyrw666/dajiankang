@@ -1,0 +1,1162 @@
+{
+  "started_at": "2026-12-03T16:59:35",
+  "collection": {
+    "name": "medical_documents",
+    "snapshot_path": "D:\\大健康\\audit\\milvus_snapshot.db",
+    "row_count": 1230,
+    "describe": {
+      "collection_name": "medical_documents",
+      "auto_id": false,
+      "num_shards": 1,
+      "description": "",
+      "fields": [
+        {
+          "field_id": 0,
+          "name": "id",
+          "description": "",
+          "type": 21,
+          "params": {
+            "max_length": 64
+          },
+          "is_primary": true
+        },
+        {
+          "field_id": 0,
+          "name": "content",
+          "description": "",
+          "type": 21,
+          "params": {
+            "max_length": 8192
+          }
+        },
+        {
+          "field_id": 0,
+          "name": "source_name",
+          "description": "",
+          "type": 21,
+          "params": {
+            "max_length": 512
+          }
+        },
+        {
+          "field_id": 0,
+          "name": "page",
+          "description": "",
+          "type": 5,
+          "params": {}
+        },
+        {
+          "field_id": 0,
+          "name": "chunk_id",
+          "description": "",
+          "type": 5,
+          "params": {}
+        },
+        {
+          "field_id": 0,
+          "name": "vector",
+          "description": "",
+          "type": 101,
+          "params": {
+            "dim": 1024
+          }
+        }
+      ],
+      "functions": [],
+      "aliases": [],
+      "collection_id": 0,
+      "consistency_level": 0,
+      "consistency_level_name": "Strong",
+      "properties": {},
+      "num_partitions": 1,
+      "enable_dynamic_field": true,
+      "enable_namespace": false,
+      "schema_version": 0
+    },
+    "stats": {
+      "row_count": 1230
+    },
+    "fetched_rows": 1230
+  },
+  "sources": [
+    {
+      "source_name": "BMJ基于心肾事件预防与体质量管理的2型糖尿病治疗药物动态临床实践指南解读.pdf",
+      "chunks": 59,
+      "page_min": 1,
+      "page_max": 7,
+      "chunk_id_min": 0,
+      "chunk_id_max": 58
+    },
+    {
+      "source_name": "RVG修饰的间充质干细胞外泌体通过转变小胶质细胞极性治疗强迫症_NormalPdf.pdf",
+      "chunks": 71,
+      "page_min": 1,
+      "page_max": 14,
+      "chunk_id_min": 0,
+      "chunk_id_max": 70
+    },
+    {
+      "source_name": "一氧化氮在肾性高血压大鼠心肌肥厚中的作用_NormalPdf.pdf",
+      "chunks": 25,
+      "page_min": 1,
+      "page_max": 4,
+      "chunk_id_min": 0,
+      "chunk_id_max": 24
+    },
+    {
+      "source_name": "不同剂量生玉米淀粉对小鼠肠道黏膜屏障功能的损伤及机制研究_NormalPdf.pdf",
+      "chunks": 57,
+      "page_min": 1,
+      "page_max": 10,
+      "chunk_id_min": 0,
+      "chunk_id_max": 56
+    },
+    {
+      "source_name": "中国H型高血压患者自述睡眠质量及其影响因素分析_NormalPdf.pdf",
+      "chunks": 67,
+      "page_min": 1,
+      "page_max": 12,
+      "chunk_id_min": 0,
+      "chunk_id_max": 66
+    },
+    {
+      "source_name": "中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf",
+      "chunks": 72,
+      "page_min": 1,
+      "page_max": 9,
+      "chunk_id_min": 0,
+      "chunk_id_max": 71
+    },
+    {
+      "source_name": "依托咪酯列管后华南某地区51例相关犯罪案件的特征分析_NormalPdf.pdf",
+      "chunks": 55,
+      "page_min": 1,
+      "page_max": 9,
+      "chunk_id_min": 0,
+      "chunk_id_max": 54
+    },
+    {
+      "source_name": "冠心病合并2型糖尿病患者的临床及冠状动脉造影特点_NormalPdf.pdf",
+      "chunks": 33,
+      "page_min": 1,
+      "page_max": 5,
+      "chunk_id_min": 0,
+      "chunk_id_max": 32
+    },
+    {
+      "source_name": "右美托咪定通过抑制TLR-4NF-κB通路改善压力应激小鼠的乳腺肿瘤治疗效果_NormalPdf.pdf",
+      "chunks": 69,
+      "page_min": 1,
+      "page_max": 12,
+      "chunk_id_min": 0,
+      "chunk_id_max": 68
+    },
+    {
+      "source_name": "围术期肌钙蛋白管理对老年结直肠肿瘤患者心脏事件发生的关联_NormalPdf.pdf",
+      "chunks": 44,
+      "page_min": 1,
+      "page_max": 7,
+      "chunk_id_min": 0,
+      "chunk_id_max": 43
+    },
+    {
+      "source_name": "基于检验医学思维培养的实验诊断学疾病主线课程体系重构研.pdf",
+      "chunks": 22,
+      "page_min": 1,
+      "page_max": 5,
+      "chunk_id_min": 0,
+      "chunk_id_max": 21
+    },
+    {
+      "source_name": "尿酸与肾素-血管紧张素系统激活和中青年非勺型高血压关系_NormalPdf.pdf",
+      "chunks": 35,
+      "page_min": 1,
+      "page_max": 5,
+      "chunk_id_min": 0,
+      "chunk_id_max": 34
+    },
+    {
+      "source_name": "糖尿病住院病人的能量需要_NormalPdf.pdf",
+      "chunks": 19,
+      "page_min": 1,
+      "page_max": 4,
+      "chunk_id_min": 0,
+      "chunk_id_max": 18
+    },
+    {
+      "source_name": "糖尿病综合研究15年（1979－1994年）_NormalPdf.pdf",
+      "chunks": 45,
+      "page_min": 1,
+      "page_max": 8,
+      "chunk_id_min": 0,
+      "chunk_id_max": 44
+    },
+    {
+      "source_name": "糖尿病高血压者尿儿茶酚胺与动态血压的关系_NormalPdf.pdf",
+      "chunks": 30,
+      "page_min": 1,
+      "page_max": 5,
+      "chunk_id_min": 0,
+      "chunk_id_max": 29
+    },
+    {
+      "source_name": "细胞粘附分子在增殖型糖尿病性视网膜病变中的意义_NormalPdf.pdf",
+      "chunks": 26,
+      "page_min": 1,
+      "page_max": 5,
+      "chunk_id_min": 0,
+      "chunk_id_max": 25
+    },
+    {
+      "source_name": "肠道菌群和中晚期肝癌TACE联合靶免治疗预后相关性_NormalPdf.pdf",
+      "chunks": 61,
+      "page_min": 1,
+      "page_max": 12,
+      "chunk_id_min": 0,
+      "chunk_id_max": 60
+    },
+    {
+      "source_name": "肥大细胞激活促进酒精性心肌病的心肌重构_NormalPdf.pdf",
+      "chunks": 50,
+      "page_min": 1,
+      "page_max": 8,
+      "chunk_id_min": 0,
+      "chunk_id_max": 49
+    },
+    {
+      "source_name": "菌群-肠-脑轴在酒精性脑损伤中的研究进展_NormalPdf.pdf",
+      "chunks": 82,
+      "page_min": 1,
+      "page_max": 10,
+      "chunk_id_min": 0,
+      "chunk_id_max": 81
+    },
+    {
+      "source_name": "降钙素基因相关肽在原发性高血压病情监测中的作用_NormalPdf.pdf",
+      "chunks": 19,
+      "page_min": 1,
+      "page_max": 3,
+      "chunk_id_min": 0,
+      "chunk_id_max": 18
+    },
+    {
+      "source_name": "非侵入性迷走神经刺激治疗脑卒中后上肢运动障碍的研究进展_NormalPdf.pdf",
+      "chunks": 81,
+      "page_min": 1,
+      "page_max": 11,
+      "chunk_id_min": 0,
+      "chunk_id_max": 80
+    },
+    {
+      "source_name": "鞣花酸改善博来霉素诱导肺损伤的机制_NormalPdf.pdf",
+      "chunks": 67,
+      "page_min": 1,
+      "page_max": 13,
+      "chunk_id_min": 0,
+      "chunk_id_max": 66
+    },
+    {
+      "source_name": "饮用水中七种微量元素与原发性高血压患病率关系的初步研究_NormalPdf.pdf",
+      "chunks": 17,
+      "page_min": 1,
+      "page_max": 4,
+      "chunk_id_min": 0,
+      "chunk_id_max": 16
+    },
+    {
+      "source_name": "高血压及高血压合并糖尿病的患者血浆可溶性NRP-1与SOD浓度的变化_NormalPdf (1).pdf",
+      "chunks": 39,
+      "page_min": 1,
+      "page_max": 6,
+      "chunk_id_min": 0,
+      "chunk_id_max": 38
+    },
+    {
+      "source_name": "麻醉药物与围术期管理影响肿瘤转归：从机制到临床的探索_NormalPdf.pdf",
+      "chunks": 85,
+      "page_min": 1,
+      "page_max": 11,
+      "chunk_id_min": 0,
+      "chunk_id_max": 84
+    }
+  ],
+  "source_count": 25,
+  "length_stats": {
+    "count": 1230,
+    "min": 40,
+    "max": 500,
+    "mean": 434.6,
+    "median": 466.0,
+    "p90": 495,
+    "p99": 499,
+    "over_chunk_size": 0,
+    "chunk_size_config": 500,
+    "under_50": 3,
+    "empty": 0,
+    "histogram": {
+      "[0,50)": 3,
+      "[50,100)": 6,
+      "[100,200)": 54,
+      "[200,300)": 49,
+      "[300,400)": 109,
+      "[400,500)": 1003,
+      "[500,600)": 6,
+      "[600,1000)": 0,
+      "[1000,1000000000)": 0
+    },
+    "longest_samples": [
+      {
+        "id": "chk_961959d6a1b341834fbda6082fea2e36",
+        "source_name": "BMJ基于心肾事件预防与体质量管理的2型糖尿病治疗药物动态临床实践指南解读.pdf",
+        "page": 2,
+        "length": 500,
+        "head": "·3874· https://www.chinagp.net E-mail: zgqkyx@chinagp.net.cn"
+      },
+      {
+        "id": "chk_05dff9ca40087e79d00567070bf109c0",
+        "source_name": "中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf",
+        "page": 4,
+        "length": 500,
+        "head": "·3882· https://www.chinagp.net E-mail: zgqkyx@chinagp.net.cn"
+      },
+      {
+        "id": "chk_c3d981448134c7980c6269787516b56d",
+        "source_name": "中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf",
+        "page": 6,
+        "length": 500,
+        "head": "·3884· https://www.chinagp.net E-mail: zgqkyx@chinagp.net.cn"
+      },
+      {
+        "id": "chk_7fa3e99410f052632b138c19caa6422f",
+        "source_name": "中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf",
+        "page": 7,
+        "length": 500,
+        "head": "·3885· https://www.chinagp.net E-mail:zgqkyx@chinagp.net.cn "
+      },
+      {
+        "id": "chk_f390a140509d3ee972dcbca5b51b1020",
+        "source_name": "细胞粘附分子在增殖型糖尿病性视网膜病变中的意义_NormalPdf.pdf",
+        "page": 3,
+        "length": 500,
+        "head": "第3 期唐仕波 . 细胞粘附分子在增殖型糖尿病性视网膜病变中的意义 1 87 IC A M 一1 的表达 。 与组织学检"
+      }
+    ],
+    "shortest_samples": [
+      {
+        "id": "chk_4b5fce743e328ea696cfbb5d69aaa6ca",
+        "source_name": "鞣花酸改善博来霉素诱导肺损伤的机制_NormalPdf.pdf",
+        "length": 40,
+        "head": "Toxicol rep, 2021, 8:44-52. (编辑 孙慧兰) 508"
+      },
+      {
+        "id": "chk_c6fa725e88cbde8fbbc7bf203d86e56a",
+        "source_name": "高血压及高血压合并糖尿病的患者血浆可溶性NRP-1与SOD浓度的变化_NormalPdf (1).pdf",
+        "length": 45,
+        "head": "[J]. J Pathol,2020,250(4):387-396. (编辑孙慧兰) 86"
+      },
+      {
+        "id": "chk_235f6547b07fb3b6f5d701703e979427",
+        "source_name": "中国H型高血压患者自述睡眠质量及其影响因素分析_NormalPdf.pdf",
+        "length": 48,
+        "head": "H型高血压患者的睡眠质量,进而改善其生活质量。 本研究发现H 型高血压患者睡眠质量差的比 412"
+      },
+      {
+        "id": "chk_53500fd0292d690ea62cffc06cabb000",
+        "source_name": "基于检验医学思维培养的实验诊断学疾病主线课程体系重构研.pdf",
+        "length": 74,
+        "head": "GMS J Med Educ, 2017, 34(5): Doc69. [2] DORNAN T, LITTLEWOOD"
+      },
+      {
+        "id": "chk_03ed56863ba93a083ac2d16951fcc18a",
+        "source_name": "尿酸与肾素-血管紧张素系统激活和中青年非勺型高血压关系_NormalPdf.pdf",
+        "length": 79,
+        "head": "6/123D18 W21+ DC7&/H 73D/H PFDI12CD’X(= X 436+7CH% 5@@A% 5:!"
+      }
+    ]
+  },
+  "samples": {
+    "per_source": [
+      {
+        "source_name": "BMJ基于心肾事件预防与体质量管理的2型糖尿病治疗药物动态临床实践指南解读.pdf",
+        "page": 1,
+        "chunk_id": 0,
+        "length": 461,
+        "summary": "·3873· https://www.chinagp.net E-mail:zgqkyx@chinagp.net.cn 2026年9月 第29卷 第27期中国全"
+      },
+      {
+        "source_name": "BMJ基于心肾事件预防与体质量管理的2型糖尿病治疗药物动态临床实践指南解读.pdf",
+        "page": 5,
+        "chunk_id": 29,
+        "length": 447,
+        "summary": "[29]。 3.4 特殊人群中药物不良反应风险的考虑指南和系统综述提供的是总体人群中的平均净获益,而在临床上,某一具体患者的实际获益和发生不良反应的风险是各不相"
+      },
+      {
+        "source_name": "BMJ基于心肾事件预防与体质量管理的2型糖尿病治疗药物动态临床实践指南解读.pdf",
+        "page": 7,
+        "chunk_id": 58,
+        "length": 379,
+        "summary": "10.1001/jama.2023.19574. [35]Løvsletten P O, Hunskaar B S, Heen A F, et al. Phys"
+      },
+      {
+        "source_name": "RVG修饰的间充质干细胞外泌体通过转变小胶质细胞极性治疗强迫症_NormalPdf.pdf",
+        "page": 1,
+        "chunk_id": 0,
+        "length": 409,
+        "summary": "第 47卷 第3期 2026 年 5月 Vol.47 No.3 May 2026 中山大学学报(医学科学版) JOURNAL OF SUN YAT‐SEN UN"
+      },
+      {
+        "source_name": "RVG修饰的间充质干细胞外泌体通过转变小胶质细胞极性治疗强迫症_NormalPdf.pdf",
+        "page": 7,
+        "chunk_id": 35,
+        "length": 477,
+        "summary": "cells were induced to differentiate into adipocytes (200×), scale bar =50 μm. I:"
+      },
+      {
+        "source_name": "RVG修饰的间充质干细胞外泌体通过转变小胶质细胞极性治疗强迫症_NormalPdf.pdf",
+        "page": 14,
+        "chunk_id": 70,
+        "length": 437,
+        "summary": "(41): 2401355. [35] Beattie EC, Stellwagen D, Morishita W, et al. Control of syn"
+      },
+      {
+        "source_name": "一氧化氮在肾性高血压大鼠心肌肥厚中的作用_NormalPdf.pdf",
+        "page": 1,
+        "chunk_id": 0,
+        "length": 180,
+        "summary": "一氧化氮在肾性高血压大鼠心肌肥厚中的作用 1 郭益民2 朱小南 潘敬运 (中山医科大学生理教研室;广州, 510089) 摘 要 目的:研究一氧化氮在二肾一夹("
+      },
+      {
+        "source_name": "一氧化氮在肾性高血压大鼠心肌肥厚中的作用_NormalPdf.pdf",
+        "page": 3,
+        "chunk_id": 12,
+        "length": 452,
+        "summary": "cGMP capt)=(204 ±20)nmol/g , P <0.05 。 NAME 组大鼠心肌的cGMP 质量摩尔浓b (my- ocardial cGMP"
+      },
+      {
+        "source_name": "一氧化氮在肾性高血压大鼠心肌肥厚中的作用_NormalPdf.pdf",
+        "page": 4,
+        "chunk_id": 24,
+        "length": 458,
+        "summary": "hibitor-treated rats.Proc Natl Acad Sci USA, 1993, 90:9191 10 Shibiki K, Okada D"
+      },
+      {
+        "source_name": "不同剂量生玉米淀粉对小鼠肠道黏膜屏障功能的损伤及机制研究_NormalPdf.pdf",
+        "page": 1,
+        "chunk_id": 0,
+        "length": 422,
+        "summary": "第 47卷 第3期 2026 年 5月 Vol.47 No.3 May 2026 中山大学学报(医学科学版) JOURNAL OF SUN YAT‐SEN UN"
+      },
+      {
+        "source_name": "不同剂量生玉米淀粉对小鼠肠道黏膜屏障功能的损伤及机制研究_NormalPdf.pdf",
+        "page": 6,
+        "chunk_id": 28,
+        "length": 479,
+        "summary": "(图3A)。粪便钙卫蛋白水平在UCCS干预早期(1~ 2 周)显著升高,而在后期(4~8 周)恢复至基线水平 (图3B)。第1 周时,各UCCS 组钙卫蛋白水平"
+      },
+      {
+        "source_name": "不同剂量生玉米淀粉对小鼠肠道黏膜屏障功能的损伤及机制研究_NormalPdf.pdf",
+        "page": 10,
+        "chunk_id": 56,
+        "length": 296,
+        "summary": "[31] Hageman JH, Heinz MC, Kretzschmar K, et al. Intestinal regeneration: regula"
+      },
+      {
+        "source_name": "中国H型高血压患者自述睡眠质量及其影响因素分析_NormalPdf.pdf",
+        "page": 1,
+        "chunk_id": 0,
+        "length": 477,
+        "summary": "第42卷第3期 2021 年 5月 Vol.42 No.3 May 2021 中山大学学报(医学科学版) JOURNAL OF SUN YAT⁃SEN UNIV"
+      },
+      {
+        "source_name": "中国H型高血压患者自述睡眠质量及其影响因素分析_NormalPdf.pdf",
+        "page": 7,
+        "chunk_id": 33,
+        "length": 491,
+        "summary": "0.008;95% CI 为(0.005,0.014),P<0.001]、目前不吸烟者:1.0(对照)、目前吸烟者: [OR=0.586;95% CI 为(0."
+      },
+      {
+        "source_name": "中国H型高血压患者自述睡眠质量及其影响因素分析_NormalPdf.pdf",
+        "page": 12,
+        "chunk_id": 66,
+        "length": 135,
+        "summary": "treatment of obstructive sleep apnea hypopnea syn⁃ drome(basic version)[J]. Chin"
+      },
+      {
+        "source_name": "中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf",
+        "page": 1,
+        "chunk_id": 0,
+        "length": 442,
+        "summary": "·3879· https://www.chinagp.net E-mail:zgqkyx@chinagp.net.cn 2026年9月 第29卷 第27期中国全"
+      },
+      {
+        "source_name": "中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf",
+        "page": 6,
+        "chunk_id": 36,
+        "length": 417,
+        "summary": "多学科治疗和长期监测。减重治疗可同时降低心血管风险。全面的体重管理需结合综合生活方式干预(行为干预、饮食、运动)、药物治疗和代谢/ 减肥手术 [44]。 其中生"
+      },
+      {
+        "source_name": "中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf",
+        "page": 9,
+        "chunk_id": 71,
+        "length": 379,
+        "summary": "10.1001/jama.2023.19574. [35]Løvsletten P O, Hunskaar B S, Heen A F, et al. Phys"
+      },
+      {
+        "source_name": "依托咪酯列管后华南某地区51例相关犯罪案件的特征分析_NormalPdf.pdf",
+        "page": 1,
+        "chunk_id": 0,
+        "length": 389,
+        "summary": "第 47卷 第3期 2026 年 5月 Vol.47 No.3 May 2026 中山大学学报(医学科学版) JOURNAL OF SUN YAT⁃SEN UN"
+      },
+      {
+        "source_name": "依托咪酯列管后华南某地区51例相关犯罪案件的特征分析_NormalPdf.pdf",
+        "page": 5,
+        "chunk_id": 27,
+        "length": 477,
+        "summary": "“初中及以下”与“高中/专科及以上”2组,就业状况分为“就业”与“失业”2 组。性别和民族未纳入本次分组比较,主要考虑以下原因:性别方面,女性罪犯仅4 人,样本"
+      },
+      {
+        "source_name": "依托咪酯列管后华南某地区51例相关犯罪案件的特征分析_NormalPdf.pdf",
+        "page": 9,
+        "chunk_id": 54,
+        "length": 309,
+        "summary": "84be214&chksm=8a0e7b8458484b217a2f25dce479a8703a44 be17631e1501c2cffad593b709d08"
+      },
+      {
+        "source_name": "冠心病合并2型糖尿病患者的临床及冠状动脉造影特点_NormalPdf.pdf",
+        "page": 1,
+        "chunk_id": 0,
+        "length": 439,
+        "summary": "!!!!!!糖尿病是冠心病的独立危险因素之一!近年来更加认为糖尿病是冠心病的等危症\" ! 型糖尿病聚集了多种心血管危险因素!凝血纤溶系统#炎症#内皮细胞功能损伤"
+      },
+      {
+        "source_name": "冠心病合并2型糖尿病患者的临床及冠状动脉造影特点_NormalPdf.pdf",
+        "page": 3,
+        "chunk_id": 16,
+        "length": 494,
+        "summary": "G0+X&.0+0,+4’.2 7 < G0+X&.0+0,+4’.2 G9 H,.) $).- !\"8+& < W\" :,’$4.2.2’ !\"8+& < W"
+      },
+      {
+        "source_name": "冠心病合并2型糖尿病患者的临床及冠状动脉造影特点_NormalPdf.pdf",
+        "page": 5,
+        "chunk_id": 32,
+        "length": 207,
+        "summary": "<AB7+’<) ’&8<@&%<8* A<’<C)% @& @7)@ &$ 8&86<)E+@<B ()@<+8@A \"F#? M<%BIC)@<&8& \"#"
+      },
+      {
+        "source_name": "右美托咪定通过抑制TLR-4NF-κB通路改善压力应激小鼠的乳腺肿瘤治疗效果_NormalPdf.pdf",
+        "page": 1,
+        "chunk_id": 0,
+        "length": 386,
+        "summary": "第 47卷 第4期 2026 年 7月 Vol.47 No.4 July 2026 中山大学学报(医学科学版) JOURNAL OF SUN YAT⁃SEN U"
+      },
+      {
+        "source_name": "右美托咪定通过抑制TLR-4NF-κB通路改善压力应激小鼠的乳腺肿瘤治疗效果_NormalPdf.pdf",
+        "page": 7,
+        "chunk_id": 34,
+        "length": 439,
+        "summary": "CMS+Tumor+Dex groups in the open field test. C: Quantitative analysis of open fi"
+      },
+      {
+        "source_name": "右美托咪定通过抑制TLR-4NF-κB通路改善压力应激小鼠的乳腺肿瘤治疗效果_NormalPdf.pdf",
+        "page": 12,
+        "chunk_id": 68,
+        "length": 170,
+        "summary": "exacerbates atrial fibrillation and neutrophil extracellular traps formation thr"
+      },
+      {
+        "source_name": "围术期肌钙蛋白管理对老年结直肠肿瘤患者心脏事件发生的关联_NormalPdf.pdf",
+        "page": 1,
+        "chunk_id": 0,
+        "length": 464,
+        "summary": "第 47卷 第4期 2026 年 7月 Vol.47 No.4 July 2026 中山大学学报(医学科学版) JOURNAL OF SUN YAT⁃SEN U"
+      },
+      {
+        "source_name": "围术期肌钙蛋白管理对老年结直肠肿瘤患者心脏事件发生的关联_NormalPdf.pdf",
+        "page": 4,
+        "chunk_id": 22,
+        "length": 182,
+        "summary": "1(1.1) 7(8.0) Group 2 (n=181) 8(4.4) 15(8.3) χ 2 FET 0.005 P 0.279 0.946 Group 1"
+      },
+      {
+        "source_name": "围术期肌钙蛋白管理对老年结直肠肿瘤患者心脏事件发生的关联_NormalPdf.pdf",
+        "page": 7,
+        "chunk_id": 43,
+        "length": 147,
+        "summary": "consensus on precision diagnosis and surgical treatment of colorectal cancer (20"
+      },
+      {
+        "source_name": "基于检验医学思维培养的实验诊断学疾病主线课程体系重构研.pdf",
+        "page": 1,
+        "chunk_id": 0,
+        "length": 443,
+        "summary": "临床医药循证研究杂志2026 年第2 卷第03 期 15 DOI: 10.65140/ebcm202603.27 通讯作者:Gongchu63529@163.c"
+      },
+      {
+        "source_name": "基于检验医学思维培养的实验诊断学疾病主线课程体系重构研.pdf",
+        "page": 3,
+        "chunk_id": 11,
+        "length": 404,
+        "summary": "铁代谢及维生素相关检测,围绕感染整合炎症指标、病原学检测及相关生化指标。通过上述方式, 原有分散的知识体系被重构为贴合临床需求的整体框架。 该结构调整使学生始终"
+      },
+      {
+        "source_name": "基于检验医学思维培养的实验诊断学疾病主线课程体系重构研.pdf",
+        "page": 5,
+        "chunk_id": 21,
+        "length": 355,
+        "summary": "competency in medical education: the art of medicine [J]. Med Humanit, 2026. [9]"
+      },
+      {
+        "source_name": "尿酸与肾素-血管紧张素系统激活和中青年非勺型高血压关系_NormalPdf.pdf",
+        "page": 1,
+        "chunk_id": 0,
+        "length": 465,
+        "summary": "!\"#$%!&’()%*+,-./01 2345&67* !\"# !! $%& \"! ’() \"! *+, !! - . \"!/01 !! \"!# 234567"
+      },
+      {
+        "source_name": "尿酸与肾素-血管紧张素系统激活和中青年非勺型高血压关系_NormalPdf.pdf",
+        "page": 3,
+        "chunk_id": 17,
+        "length": 495,
+        "summary": "\"#$%& ! ’&(&)#% *(+,)-#.*,( #(/ %#$,)#.,)0 1#)#-&.&)2 ,+ /*11&)2 #(/ (,(/*11&)2 "
+      },
+      {
+        "source_name": "尿酸与肾素-血管紧张素系统激活和中青年非勺型高血压关系_NormalPdf.pdf",
+        "page": 5,
+        "chunk_id": 34,
+        "length": 304,
+        "summary": "<= 7>& 9/>E 5:B<C-C/4<./7 /0E-4<A F7A1410A=C/4=/10 70E .7/0=7/0A @>1.<C->7C 5:B<"
+      },
+      {
+        "source_name": "糖尿病住院病人的能量需要_NormalPdf.pdf",
+        "page": 1,
+        "chunk_id": 0,
+        "length": 491,
+        "summary": "中山医科大学学报 1 989年第10 卷第3 期糖尿病住院病人的能量需要王身药何志谦签营养与食品卫生教研室 ) 陈寅余斌杰务附属第一医院内分泌科) 提要用间接测"
+      },
+      {
+        "source_name": "糖尿病住院病人的能量需要_NormalPdf.pdf",
+        "page": 3,
+        "chunk_id": 9,
+        "length": 487,
+        "summary": "` 表糖尿病人各种活动的能量消耗 ca 分男女糖尿病患者参考对照者 . g 参考对照者 . g ) 在床上睡眠或休息安静地坐安静地站走路上一厂楼梯气 。分弋 J"
+      },
+      {
+        "source_name": "糖尿病住院病人的能量需要_NormalPdf.pdf",
+        "page": 4,
+        "chunk_id": 18,
+        "length": 263,
+        "summary": "D M p a t i e n t s i n e n e r s y i e . 30 k ca l / 盆5 b o d y w e jhg t / d a"
+      },
+      {
+        "source_name": "糖尿病综合研究15年（1979－1994年）_NormalPdf.pdf",
+        "page": 1,
+        "chunk_id": 0,
+        "length": 481,
+        "summary": "中山医科大学学报A ( e a d J S U M S ) 1 9 9 5 , 1 6 ( l ) : 1 ~ 8 研究综述 · 糖尿病综合研究15 年 1( "
+      },
+      {
+        "source_name": "糖尿病综合研究15年（1979－1994年）_NormalPdf.pdf",
+        "page": 5,
+        "chunk_id": 22,
+        "length": 485,
+        "summary": ", 因而需进一步寻找抗血小板聚集的药物来治疗糖尿病血小板功能异常 。 磺脉类降糖药继发性失效过去解决的方法是改用胰岛素治疗 。 但这对仍存在较好胰岛p 细胞功能"
+      },
+      {
+        "source_name": "糖尿病综合研究15年（1979－1994年）_NormalPdf.pdf",
+        "page": 8,
+        "chunk_id": 44,
+        "length": 402,
+        "summary": ", 指导治疗选择 。 5 . 在国内外首创用含抗肿瘤药骨水泥及骨水泥现场制作假体修复肿瘤截除或刮除后骨缺损 , 现已在全国应用 。并收入美国生物学文献 ; 并在"
+      },
+      {
+        "source_name": "糖尿病高血压者尿儿茶酚胺与动态血压的关系_NormalPdf.pdf",
+        "page": 1,
+        "chunk_id": 0,
+        "length": 425,
+        "summary": "·临床研究· 糖尿病高血压者尿儿茶酚胺与动态血压的关系 1 肖海鹏 廖 瑛 单济川 余斌杰 (中山医科大学附属第一医院内分泌研究室;广州, 510080) 摘 "
+      },
+      {
+        "source_name": "糖尿病高血压者尿儿茶酚胺与动态血压的关系_NormalPdf.pdf",
+        "page": 3,
+        "chunk_id": 15,
+        "length": 492,
+        "summary": "0.17 ±0.12 0 .9916 nDA 0 .92 ±0.39 0.87 ±0.42 0 .6542 24 h TNE 0 .44 ±0.33 0.33 "
+      },
+      {
+        "source_name": "糖尿病高血压者尿儿茶酚胺与动态血压的关系_NormalPdf.pdf",
+        "page": 5,
+        "chunk_id": 29,
+        "length": 275,
+        "summary": "12(3):157 (1997-08-07 收稿 1997-12-03 修回) ·简 讯· 中山三院许庚教授获1997 年度国家杰出青年科学基金资助继1996 "
+      },
+      {
+        "source_name": "细胞粘附分子在增殖型糖尿病性视网膜病变中的意义_NormalPdf.pdf",
+        "page": 1,
+        "chunk_id": 0,
+        "length": 472,
+        "summary": "中山医科大学学报( A e a d J S U M S ) 1 9 9 6 , 1 7 ( 3 ) , 1 8 5~ 1 8 9 1 8 5 细胞粘附分子在增殖"
+      },
+      {
+        "source_name": "细胞粘附分子在增殖型糖尿病性视网膜病变中的意义_NormalPdf.pdf",
+        "page": 4,
+        "chunk_id": 13,
+        "length": 499,
+        "summary": "18 8 中J[- 医科大学学报( A e a d J S U M S ) 1 9 9 6 , 1 7 ( s ) 细胞和淋巴细胞之间的相互作用需要细胞间粘附分"
+      },
+      {
+        "source_name": "细胞粘附分子在增殖型糖尿病性视网膜病变中的意义_NormalPdf.pdf",
+        "page": 5,
+        "chunk_id": 25,
+        "length": 400,
+        "summary": "t h a t e e ll t o e e ll i n t e r a e t io n s a n d im m u n e r e s p o n s "
+      },
+      {
+        "source_name": "肠道菌群和中晚期肝癌TACE联合靶免治疗预后相关性_NormalPdf.pdf",
+        "page": 1,
+        "chunk_id": 0,
+        "length": 475,
+        "summary": "第 47卷 第3期 2026 年 5月 Vol.47 No.3 May 2026 中山大学学报(医学科学版) JOURNAL OF SUN YAT‐SEN UN"
+      },
+      {
+        "source_name": "肠道菌群和中晚期肝癌TACE联合靶免治疗预后相关性_NormalPdf.pdf",
+        "page": 5,
+        "chunk_id": 30,
+        "length": 404,
+        "summary": "显著减少肠道细菌易位及其诱导的全身炎症;其代谢产物还可激活肠道树突状细胞,进而增强全身抗肿瘤免疫应答 [27]。此外,某些双歧杆菌也能够增强肠道屏障功能、调节局"
+      },
+      {
+        "source_name": "肠道菌群和中晚期肝癌TACE联合靶免治疗预后相关性_NormalPdf.pdf",
+        "page": 12,
+        "chunk_id": 60,
+        "length": 223,
+        "summary": "[34] Derosa L, Routy B, Thomas AM, et al. Intestinal akkermansia muciniphila pre"
+      },
+      {
+        "source_name": "肥大细胞激活促进酒精性心肌病的心肌重构_NormalPdf.pdf",
+        "page": 1,
+        "chunk_id": 0,
+        "length": 478,
+        "summary": "第 47卷 第3期 2026 年 5月 Vol.47 No.3 May 2026 中山大学学报(医学科学版) JOURNAL OF SUN YAT⁃SEN UN"
+      },
+      {
+        "source_name": "肥大细胞激活促进酒精性心肌病的心肌重构_NormalPdf.pdf",
+        "page": 5,
+        "chunk_id": 25,
+        "length": 486,
+        "summary": "第3期李庆朗,等.肥大细胞激活促进酒精性心肌病的心肌重构 2.3 肥大细胞颗粒通过PAR2-PKCβ1-NOX2/ NOX4途径加剧酒精诱导的心肌细胞凋亡动物实"
+      },
+      {
+        "source_name": "肥大细胞激活促进酒精性心肌病的心肌重构_NormalPdf.pdf",
+        "page": 8,
+        "chunk_id": 49,
+        "length": 356,
+        "summary": "nicotinamide adenine dinucleotide phosphate oxidase- dependent manner[J]. J Am C"
+      },
+      {
+        "source_name": "菌群-肠-脑轴在酒精性脑损伤中的研究进展_NormalPdf.pdf",
+        "page": 1,
+        "chunk_id": 0,
+        "length": 163,
+        "summary": "第 47卷 第3期 2026 年 5月 Vol.47 No.3 May 2026 中山大学学报(医学科学版) JOURNAL OF SUN YAT‐SEN UN"
+      },
+      {
+        "source_name": "菌群-肠-脑轴在酒精性脑损伤中的研究进展_NormalPdf.pdf",
+        "page": 7,
+        "chunk_id": 41,
+        "length": 480,
+        "summary": "[23] Sciuto M, Catanzaro R. Composition of gut microbiota and its correlations w"
+      },
+      {
+        "source_name": "菌群-肠-脑轴在酒精性脑损伤中的研究进展_NormalPdf.pdf",
+        "page": 10,
+        "chunk_id": 81,
+        "length": 201,
+        "summary": "[107] Zhang C, Zhang M, Wang S, et al. Interactions between gut microbiota, host"
+      },
+      {
+        "source_name": "降钙素基因相关肽在原发性高血压病情监测中的作用_NormalPdf.pdf",
+        "page": 1,
+        "chunk_id": 0,
+        "length": 477,
+        "summary": "降钙素基因相关肽在原发性高血压病情监测中的作用 收稿日期:2000-10-13 作者简介:何 清(1970-), 女, 广东中山人, 硕士, 主治医师. 何 清"
+      },
+      {
+        "source_name": "降钙素基因相关肽在原发性高血压病情监测中的作用_NormalPdf.pdf",
+        "page": 2,
+        "chunk_id": 9,
+        "length": 498,
+        "summary": "(28.5 ±9.6)ng/L ,与治疗前相比有显著性升高(P <0.001),但仍明显低于对照组(P <0.01)。 3 讨 论 EH 的发病机制比较复杂,至"
+      },
+      {
+        "source_name": "降钙素基因相关肽在原发性高血压病情监测中的作用_NormalPdf.pdf",
+        "page": 3,
+        "chunk_id": 18,
+        "length": 297,
+        "summary": "[ 7] 陈光义, 吴振铎.心脏排异反应的病理学.见:夏求明主编.现代心脏移植[ M] .北京:人民卫生出版社, 1998.46 ~52 . [ 8] Livi"
+      },
+      {
+        "source_name": "非侵入性迷走神经刺激治疗脑卒中后上肢运动障碍的研究进展_NormalPdf.pdf",
+        "page": 1,
+        "chunk_id": 0,
+        "length": 213,
+        "summary": "第 47卷 第3期 2026 年 5月 Vol.47 No.3 May 2026 中山大学学报(医学科学版) JOURNAL OF SUN YAT⁃SEN UN"
+      },
+      {
+        "source_name": "非侵入性迷走神经刺激治疗脑卒中后上肢运动障碍的研究进展_NormalPdf.pdf",
+        "page": 8,
+        "chunk_id": 40,
+        "length": 455,
+        "summary": "已具备显著的应用潜力与良好的安全性,尤其在联合康复训练时表现出明确的疗效趋势。但由于目前现有临床试验普遍存在样本量小、长期数据缺乏、参数未标准化等不足,其总体临"
+      },
+      {
+        "source_name": "非侵入性迷走神经刺激治疗脑卒中后上肢运动障碍的研究进展_NormalPdf.pdf",
+        "page": 11,
+        "chunk_id": 80,
+        "length": 123,
+        "summary": "limb training on upper limb motor function after stroke[J]. Chin J Rehabil Theor"
+      },
+      {
+        "source_name": "鞣花酸改善博来霉素诱导肺损伤的机制_NormalPdf.pdf",
+        "page": 1,
+        "chunk_id": 0,
+        "length": 446,
+        "summary": "第 47卷 第3期 2026 年 5月 Vol.47 No.3 May 2026 中山大学学报(医学科学版) JOURNAL OF SUN YAT⁃SEN UN"
+      },
+      {
+        "source_name": "鞣花酸改善博来霉素诱导肺损伤的机制_NormalPdf.pdf",
+        "page": 8,
+        "chunk_id": 33,
+        "length": 493,
+        "summary": "κB/MMP9 信号通路减轻肺纤维化,进而改善BLM 诱导的肺功能障碍与病理改变。 3 讨 论肺纤维化是一种慢性进行性肺部疾病,常导致 A-C: The mRN"
+      },
+      {
+        "source_name": "鞣花酸改善博来霉素诱导肺损伤的机制_NormalPdf.pdf",
+        "page": 13,
+        "chunk_id": 66,
+        "length": 40,
+        "summary": "Toxicol rep, 2021, 8:44-52. (编辑 孙慧兰) 508"
+      },
+      {
+        "source_name": "饮用水中七种微量元素与原发性高血压患病率关系的初步研究_NormalPdf.pdf",
+        "page": 1,
+        "chunk_id": 0,
+        "length": 496,
+        "summary": "第3 卷第3 期 1982 年中山医学院学报 v lo . 3 , N o . 3 A C T A A C A D E M IA E M E D ICI N A"
+      },
+      {
+        "source_name": "饮用水中七种微量元素与原发性高血压患病率关系的初步研究_NormalPdf.pdf",
+        "page": 3,
+        "chunk_id": 8,
+        "length": 492,
+        "summary": "197 8 [ 5 〕B o st r o m H N 以 a l: A e t a S e a n d M e d 18 1 : 4 65 , 196 7 ["
+      },
+      {
+        "source_name": "饮用水中七种微量元素与原发性高血压患病率关系的初步研究_NormalPdf.pdf",
+        "page": 4,
+        "chunk_id": 16,
+        "length": 160,
+        "summary": "o n e a r d i a e m u s e l e s . T h i s s e m s t o be e o n t r ar y t o w h "
+      },
+      {
+        "source_name": "高血压及高血压合并糖尿病的患者血浆可溶性NRP-1与SOD浓度的变化_NormalPdf (1).pdf",
+        "page": 1,
+        "chunk_id": 0,
+        "length": 484,
+        "summary": "第42卷第1期 2021 年 1月 Vol.42 No.1 January 2021 中山大学学报(医学科学版) JOURNAL OF SUN YAT⁃SEN "
+      },
+      {
+        "source_name": "高血压及高血压合并糖尿病的患者血浆可溶性NRP-1与SOD浓度的变化_NormalPdf (1).pdf",
+        "page": 4,
+        "chunk_id": 19,
+        "length": 487,
+        "summary": "HDL-C/(mmol/L) TG/(mmol/L) SOD/(U/mL) NRP-1/(ng/mL) Control(n=26) 14/12 65.3±8.3"
+      },
+      {
+        "source_name": "高血压及高血压合并糖尿病的患者血浆可溶性NRP-1与SOD浓度的变化_NormalPdf (1).pdf",
+        "page": 6,
+        "chunk_id": 38,
+        "length": 45,
+        "summary": "[J]. J Pathol,2020,250(4):387-396. (编辑孙慧兰) 86"
+      },
+      {
+        "source_name": "麻醉药物与围术期管理影响肿瘤转归：从机制到临床的探索_NormalPdf.pdf",
+        "page": 1,
+        "chunk_id": 0,
+        "length": 496,
+        "summary": "第 47卷 第4期 2026 年 7月 Vol.47 No.4 July 2026 中山大学学报(医学科学版) JOURNAL OF SUN YAT‐SEN U"
+      },
+      {
+        "source_name": "麻醉药物与围术期管理影响肿瘤转归：从机制到临床的探索_NormalPdf.pdf",
+        "page": 8,
+        "chunk_id": 42,
+        "length": 499,
+        "summary": "展望未来,很有必要推动麻醉学、肿瘤学、免疫学与生物信息学的深度交叉融合,设计并实施更加严谨的大样本、多中心、前瞻性随机对照临床试验, 并结合生物标志物进行人群分"
+      },
+      {
+        "source_name": "麻醉药物与围术期管理影响肿瘤转归：从机制到临床的探索_NormalPdf.pdf",
+        "page": 11,
+        "chunk_id": 84,
+        "length": 317,
+        "summary": "androgen deprivation: a systematic review and meta-analysis [J]. Clin Genitourin"
+      }
+    ],
+    "total": 75
+  },
+  "retrieval_check": {
+    "ping": true,
+    "ping_seconds": 0.0,
+    "cases": [
+      {
+        "query": "肾性高血压大鼠心肌肥厚 一氧化氮",
+        "expected_source": "一氧化氮在肾性高血压大鼠心肌肥厚中的作用_NormalPdf.pdf",
+        "elapsed_seconds": 35.63,
+        "dense_hits": 20,
+        "bm25_hits": 20,
+        "dense_top1_source": "一氧化氮在肾性高血压大鼠心肌肥厚中的作用_NormalPdf.pdf",
+        "bm25_top1_source": "一氧化氮在肾性高血压大鼠心肌肥厚中的作用_NormalPdf.pdf",
+        "rrf_top3": [
+          {
+            "chunk_pk": "chk_cca05c9afc082c4d4e787f9d0a90f5db",
+            "rrf_score": 0.032787,
+            "source_name": "一氧化氮在肾性高血压大鼠心肌肥厚中的作用_NormalPdf.pdf",
+            "page": 1,
+            "chunk_id": 0
+          },
+          {
+            "chunk_pk": "chk_44b1de038260cf01132f3447929a16e9",
+            "rrf_score": 0.032258,
+            "source_name": "一氧化氮在肾性高血压大鼠心肌肥厚中的作用_NormalPdf.pdf",
+            "page": 3,
+            "chunk_id": 16
+          },
+          {
+            "chunk_pk": "chk_77743d1c0f028b51d4f1a5ef57fb4ed2",
+            "rrf_score": 0.03125,
+            "source_name": "一氧化氮在肾性高血压大鼠心肌肥厚中的作用_NormalPdf.pdf",
+            "page": 1,
+            "chunk_id": 5
+          }
+        ],
+        "production_evidence": [
+          {
+            "rank": 1,
+            "source_name": "一氧化氮在肾性高血压大鼠心肌肥厚中的作用_NormalPdf.pdf",
+            "locator": "第1页/块0",
+            "rrf_score": 0.032787,
+            "dense_rank": 1,
+            "bm25_rank": 1,
+            "summary": "一氧化氮在肾性高血压大鼠心肌肥厚中的作用 1 郭益民2 朱小南 潘敬运 (中山医科大学生理教研室;广州, 510089)"
+          },
+          {
+            "rank": 2,
+            "source_name": "一氧化氮在肾性高血压大鼠心肌肥厚中的作用_NormalPdf.pdf",
+            "locator": "第3页/块16",
+            "rrf_score": 0.032258,
+            "dense_rank": 2,
+            "bm25_rank": 2,
+            "summary": "我们首次观察到,2K1C 肾性高血压大鼠长期口服 L -精氨酸虽不能改变高血压的水平,但可减轻心肌肥厚。这些结果与SHR"
+          },
+          {
+            "rank": 3,
+            "source_name": "一氧化氮在肾性高血压大鼠心肌肥厚中的作用_NormalPdf.pdf",
+            "locator": "第1页/块5",
+            "rrf_score": 0.03125,
+            "dense_rank": 4,
+            "bm25_rank": 4,
+            "summary": "nitric oxide from myocardium may prevent myocardial hypertro"
+          },
+          {
+            "rank": 4,
+            "source_name": "一氧化氮在肾性高血压大鼠心肌肥厚中的作用_NormalPdf.pdf",
+            "locator": "第1页/块1",
+            "rrf_score": 0.031025,
+            "dense_rank": 6,
+            "bm25_rank": 3,
+            "summary": "pa )、左心室质量/ 体质量和左心室心肌的环鸟苷酸(cGMP)的质量摩尔浓度。结果:在2K1C 组大鼠, 手术后4 周"
+          },
+          {
+            "rank": 5,
+            "source_name": "一氧化氮在肾性高血压大鼠心肌肥厚中的作用_NormalPdf.pdf",
+            "locator": "第2页/块7",
+            "rrf_score": 0.030579,
+            "dense_rank": 3,
+            "bm25_rank": 8,
+            "summary": "目的是,探讨NO 在2K1C 肾性高血压大鼠心肌肥厚中的作用及其作用机制。 1 方 法 1 .1 实验动物及分组实验用雄"
+          }
+        ]
+      },
+      {
+        "query": "迷走神经刺激 脑卒中后上肢运动障碍",
+        "expected_source": "非侵入性迷走神经刺激治疗脑卒中后上肢运动障碍的研究进展_NormalPdf.pdf",
+        "elapsed_seconds": 0.41,
+        "dense_hits": 20,
+        "bm25_hits": 20,
+        "dense_top1_source": "非侵入性迷走神经刺激治疗脑卒中后上肢运动障碍的研究进展_NormalPdf.pdf",
+        "bm25_top1_source": "非侵入性迷走神经刺激治疗脑卒中后上肢运动障碍的研究进展_NormalPdf.pdf",
+        "rrf_top3": [
+          {
+            "chunk_pk": "chk_6392e0248365d9bc455dce385ab5c78e",
+            "rrf_score": 0.032787,
+            "source_name": "非侵入性迷走神经刺激治疗脑卒中后上肢运动障碍的研究进展_NormalPdf.pdf",
+            "page": 11,
+            "chunk_id": 72
+          },
+          {
+            "chunk_pk": "chk_b9e97c32391aaf267586d3a38f26db75",
+            "rrf_score": 0.031025,
+            "source_name": "非侵入性迷走神经刺激治疗脑卒中后上肢运动障碍的研究进展_NormalPdf.pdf",
+            "page": 1,
+            "chunk_id": 0
+          },
+          {
+            "chunk_pk": "chk_3c13792a876b77f3968270f7e4145682",
+            "rrf_score": 0.03101,
+            "source_name": "非侵入性迷走神经刺激治疗脑卒中后上肢运动障碍的研究进展_NormalPdf.pdf",
+            "page": 2,
+            "chunk_id": 10
+          }
+        ],
+        "production_evidence": [
+          {
+            "rank": 1,
+            "source_name": "非侵入性迷走神经刺激治疗脑卒中后上肢运动障碍的研究进展_NormalPdf.pdf",
+            "locator": "第11页/块72",
+            "rrf_score": 0.032787,
+            "dense_rank": 1,
+            "bm25_rank": 1,
+            "summary": "第3期谷佳妮,等.非侵入性迷走神经刺激治疗脑卒中后上肢运动障碍的研究进展 outcomes of vagus nerve"
+          },
+          {
+            "rank": 2,
+            "source_name": "非侵入性迷走神经刺激治疗脑卒中后上肢运动障碍的研究进展_NormalPdf.pdf",
+            "locator": "第1页/块0",
+            "rrf_score": 0.031025,
+            "dense_rank": 6,
+            "bm25_rank": 3,
+            "summary": "第 47卷 第3期 2026 年 5月 Vol.47 No.3 May 2026 中山大学学报(医学科学版) JOURN"
+          },
+          {
+            "rank": 3,
+            "source_name": "非侵入性迷走神经刺激治疗脑卒中后上肢运动障碍的研究进展_NormalPdf.pdf",
+            "locator": "第2页/块10",
+            "rrf_score": 0.03101,
+            "dense_rank": 4,
+            "bm25_rank": 5,
+            "summary": "[10]; 长周期的康复训练主要依赖于医院或专业的康复机构及人员,在社区和家庭中难以持续规范的开展,导致治疗效果差 [1"
+          },
+          {
+            "rank": 4,
+            "source_name": "非侵入性迷走神经刺激治疗脑卒中后上肢运动障碍的研究进展_NormalPdf.pdf",
+            "locator": "第4页/块22",
+            "rrf_score": 0.030835,
+            "dense_rank": 8,
+            "bm25_rank": 2,
+            "summary": "[50-51]。与脑损伤康复患者相比,正常肢体的 VNS 刺激主要是为了优化神经系统的学习效率与自适应能力;而脑损伤患者"
+          },
+          {
+            "rank": 5,
+            "source_name": "非侵入性迷走神经刺激治疗脑卒中后上肢运动障碍的研究进展_NormalPdf.pdf",
+            "locator": "第7页/块33",
+            "rrf_score": 0.030579,
+            "dense_rank": 3,
+            "bm25_rank": 8,
+            "summary": "第3期谷佳妮,等.非侵入性迷走神经刺激治疗脑卒中后上肢运动障碍的研究进展数量较多,刺激右耳可能引起心动过缓,虽然Ay 等"
+          }
+        ]
+      },
+      {
+        "query": "肠道菌群 肝癌 TACE 联合靶免治疗 预后",
+        "expected_source": "肠道菌群和中晚期肝癌TACE联合靶免治疗预后相关性_NormalPdf.pdf",
+        "elapsed_seconds": 0.43,
+        "dense_hits": 20,
+        "bm25_hits": 20,
+        "dense_top1_source": "肠道菌群和中晚期肝癌TACE联合靶免治疗预后相关性_NormalPdf.pdf",
+        "bm25_top1_source": "肠道菌群和中晚期肝癌TACE联合靶免治疗预后相关性_NormalPdf.pdf",
+        "rrf_top3": [
+          {
+            "chunk_pk": "chk_8d0673d80167f975191c5e814565b1c0",
+            "rrf_score": 0.032787,
+            "source_name": "肠道菌群和中晚期肝癌TACE联合靶免治疗预后相关性_NormalPdf.pdf",
+            "page": 1,
+            "chunk_id": 0
+          },
+          {
+            "chunk_pk": "chk_1c145d8c2766f7878edc3398122214b6",
+            "rrf_score": 0.031754,
+            "source_name": "肠道菌群和中晚期肝癌TACE联合靶免治疗预后相关性_NormalPdf.pdf",
+            "page": 3,
+            "chunk_id": 14
+          },
+          {
+            "chunk_pk": "chk_c158bb68c2874400c75f8c7097870a29",
+            "rrf_score": 0.031746,
+            "source_name": "肠道菌群和中晚期肝癌TACE联合靶免治疗预后相关性_NormalPdf.pdf",
+            "page": 11,
+            "chunk_id": 43
+          }
+        ],
+        "production_evidence": [
+          {
+            "rank": 1,
+            "source_name": "肠道菌群和中晚期肝癌TACE联合靶免治疗预后相关性_NormalPdf.pdf",
+            "locator": "第1页/块0",
+            "rrf_score": 0.032787,
+            "dense_rank": 1,
+            "bm25_rank": 1,
+            "summary": "第 47卷 第3期 2026 年 5月 Vol.47 No.3 May 2026 中山大学学报(医学科学版) JOURN"
+          },
+          {
+            "rank": 2,
+            "source_name": "肠道菌群和中晚期肝癌TACE联合靶免治疗预后相关性_NormalPdf.pdf",
+            "locator": "第3页/块14",
+            "rrf_score": 0.031754,
+            "dense_rank": 2,
+            "bm25_rank": 4,
+            "summary": "第3期刘航,等.肠道菌群和中晚期肝癌TACE联合靶免治疗预后相关性 1 材料与方法 1.1 研究对象本研究为一项回顾性研"
+          },
+          {
+            "rank": 3,
+            "source_name": "肠道菌群和中晚期肝癌TACE联合靶免治疗预后相关性_NormalPdf.pdf",
+            "locator": "第11页/块43",
+            "rrf_score": 0.031746,
+            "dense_rank": 3,
+            "bm25_rank": 3,
+            "summary": "第3期刘航,等.肠道菌群和中晚期肝癌TACE联合靶免治疗预后相关性后方面可能优于部分传统指标,为临床预后评估体系提供了新"
+          },
+          {
+            "rank": 4,
+            "source_name": "肠道菌群和中晚期肝癌TACE联合靶免治疗预后相关性_NormalPdf.pdf",
+            "locator": "第5页/块28",
+            "rrf_score": 0.03101,
+            "dense_rank": 4,
+            "bm25_rank": 5,
+            "summary": "6E-H)。 3 讨 论 3.1 整体菌群多样性并非动脉化疗栓塞联合靶免治疗疗效的敏感预测指标本研究系统分析了接受TAC"
+          },
+          {
+            "rank": 5,
+            "source_name": "肠道菌群和中晚期肝癌TACE联合靶免治疗预后相关性_NormalPdf.pdf",
+            "locator": "第1页/块1",
+            "rrf_score": 0.030835,
+            "dense_rank": 8,
+            "bm25_rank": 2,
+            "summary": "【结果】 共计61 例患者符合标准。α 多样性及β 多样性分析,两种分组方式组间细菌、真菌多样性均无统计学差异(P>0."
+          }
+        ]
+      }
+    ]
+  },
+  "manifest_check": {
+    "kb_version": "05a3b0726ef2866c",
+    "manifest_document_count": 25,
+    "manifest_chunk_count": 1230,
+    "milvus_row_count": 1230,
+    "milvus_source_count": 25,
+    "rows_match": true,
+    "sources_match": true,
+    "missing_in_milvus": [],
+    "extra_in_milvus": []
+  },
+  "finished_at": "2026-12-03T17:00:21"
+}

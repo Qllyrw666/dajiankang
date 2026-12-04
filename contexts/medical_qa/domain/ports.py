@@ -6,10 +6,11 @@ S2~S5 分别提供对应适配器；单元测试可用内存假实现。
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Protocol, runtime_checkable
 
 from .enums import ReliabilityLevel
-from .value_objects import Evidence, EvidenceBundle, Intent, Question
+from .value_objects import Evidence, EvidenceBundle, HealthEntity, Intent, Question
 from .entities import Answer
 
 
@@ -23,6 +24,45 @@ class KnowledgeGraphPort(Protocol):
 
     def ping(self) -> bool:
         """健康检查（FR-030）。"""
+        ...
+
+
+@runtime_checkable
+class SubgraphKnowledgePort(Protocol):
+    """按「实体 + 信息面」查询实体周围子图（可选能力，S4 增强实现）。
+
+    与 ``KnowledgeGraphPort`` **刻意分开**：既有端口只认 18 类 ``Intent``，
+    是冻结契约；本协议是增强层，未注入时应用层按"无此能力"处理，
+    不影响任何既有替身与实现（``runtime_checkable`` 的 isinstance 只查成员存在性）。
+    """
+
+    def query_subgraph(
+        self,
+        *,
+        entities: Sequence[HealthEntity],
+        facets: Sequence[str],
+        hops: int = 2,
+        limit: int = 40,
+        deadline_at: float = 0.0,
+    ) -> list[Evidence]:
+        """返回带三元组语义的证据；空结果返回 ``[]``，不得编造。"""
+        ...
+
+
+@runtime_checkable
+class DocumentMultiQueryPort(Protocol):
+    """一次编码多条查询变体的文献检索（可选能力）。
+
+    编排层只在注入了本能力时调用；未注入时保持"一次 ``search``"的既有行为，
+    因此既有调用次数断言不受影响。
+    """
+
+    def search_many(
+        self,
+        queries: Sequence[str],
+        top_k: int = 8,
+        deadline_at: float = 0.0,
+    ) -> list[Evidence]:
         ...
 
 
@@ -83,7 +123,9 @@ class IntentRecognizerPort(Protocol):
 
 __all__ = [
     "KnowledgeGraphPort",
+    "SubgraphKnowledgePort",
     "DocumentRetrievalPort",
+    "DocumentMultiQueryPort",
     "LlmPort",
     "CachePort",
     "ReliabilityCheckerPort",

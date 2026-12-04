@@ -2,6 +2,17 @@
 
 FR-027 / NFR-USE-04 / ACC-030/031：内部错误、堆栈、密钥不得出现在给用户的响应中；
 日志同样必须脱敏，避免密钥随日志文件泄露。
+
+脱敏分两层（评审 M-2）：
+
+1. :class:`RedactingFormatter` —— 在**最终文本**上脱敏，覆盖 ``message``、
+   异常堆栈（``exc_text``）与 ``stack_info``。旧实现只处理 ``record.msg``，
+   第三方库以 ``exc_info=True`` 记录的异常文本会原样落盘。
+2. :class:`SecretRedactingFilter` —— 兼容既有用法，对 ``record.getMessage()`` 脱敏。
+
+密钥集合是模块级共享注册表：``setup_logging`` 每次调用都会把当前配置并入，
+``add_secrets`` 可在运行期补充，所有 formatter / filter 立即生效（旧实现只在
+第一次调用时快照，之后新增密钥永不生效）。
 """
 
 from __future__ import annotations
@@ -12,60 +23,104 @@ from typing import Iterable
 from .settings import Settings, get_settings
 
 _REDACTED = "***REDACTED***"
+_MIN_SECRET_LEN = 6
+
+# 进程级密钥注册表（只增不减：宁可多脱敏，不可漏脱敏）
+_SECRETS: list[str] = []
 
 
 def redact(text: str, secrets: Iterable[str]) -> str:
     """把明文密钥替换为占位符。"""
     for secret in secrets:
-        if secret and len(secret) >= 6:
+        if secret and len(secret) >= _MIN_SECRET_LEN:
             text = text.replace(secret, _REDACTED)
     return text
 
 
-class SecretRedactingFilter(logging.Filter):
-    """挂载在 handler 上，对最终日志消息做脱敏。"""
+def add_secrets(secrets: Iterable[str]) -> None:
+    """运行期补充密钥（幂等）。供 ``create_app`` 与配置热更新调用。"""
+    for secret in secrets:
+        if secret and len(secret) >= _MIN_SECRET_LEN and secret not in _SECRETS:
+            _SECRETS.append(secret)
 
-    def __init__(self, secrets: Iterable[str]) -> None:
+
+def current_secrets() -> tuple[str, ...]:
+    """当前已登记的密钥（只读快照，供测试与诊断使用）。"""
+    return tuple(_SECRETS)
+
+
+class RedactingFormatter(logging.Formatter):
+    """在格式化结果上脱敏：这是唯一能覆盖 traceback 的位置。"""
+
+    def format(self, record: logging.LogRecord) -> str:
+        return redact(super().format(record), _SECRETS)
+
+
+class SecretRedactingFilter(logging.Filter):
+    """挂载在 handler 上，对 ``record.msg % args`` 做脱敏（兼容层）。"""
+
+    def __init__(self, secrets: Iterable[str] | None = None) -> None:
         super().__init__()
-        self._secrets = [s for s in secrets if s and len(s) >= 6]
+        self._secrets = [s for s in (secrets or ()) if s and len(s) >= _MIN_SECRET_LEN]
 
     def add_secrets(self, secrets: Iterable[str]) -> None:
         for s in secrets:
-            if s and len(s) >= 6 and s not in self._secrets:
+            if s and len(s) >= _MIN_SECRET_LEN and s not in self._secrets:
                 self._secrets.append(s)
+
+    def _effective(self) -> list[str]:
+        merged = list(self._secrets)
+        merged.extend(s for s in _SECRETS if s not in merged)
+        return merged
 
     def filter(self, record: logging.LogRecord) -> bool:
         try:
             message = record.getMessage()
         except Exception:
             return True
-        cleaned = redact(message, self._secrets)
+        cleaned = redact(message, self._effective())
         if cleaned != message:
             record.msg = cleaned
             record.args = ()
         return True
 
 
+# uvicorn / fastapi 自建 handler 默认 propagate=False，会绕过 root 的脱敏链路
+_THIRD_PARTY_LOGGERS = ("uvicorn", "uvicorn.error", "uvicorn.access", "fastapi")
+
+
+def _route_third_party_to_root(fmt: logging.Formatter) -> None:
+    """让第三方 logger 走 root handler，从而复用同一套脱敏 formatter。"""
+    for name in _THIRD_PARTY_LOGGERS:
+        log = logging.getLogger(name)
+        if log.handlers:
+            log.handlers.clear()
+        log.propagate = True
+        for handler in log.handlers:  # pragma: no cover - 清空后不会进入
+            handler.setFormatter(fmt)
+
+
 def setup_logging(level: str | None = None, settings: Settings | None = None) -> None:
-    """配置 root logger；重复调用不会重复添加 handler。"""
+    """配置 root logger；重复调用不会重复添加 handler，且每次刷新密钥集合。"""
     cfg = settings or get_settings()
     root = logging.getLogger()
     root.setLevel(getattr(logging, (level or cfg.log_level).upper(), logging.INFO))
 
-    fmt = logging.Formatter(
+    add_secrets(cfg.secret_values)
+
+    fmt = RedactingFormatter(
         "%(asctime)s | %(levelname)-7s | %(name)s | %(message)s",
         datefmt="%Y-%m-%d %H:%M:%S",
     )
-    filter_ = SecretRedactingFilter(cfg.secret_values)
 
     if not root.handlers:
-        handler = logging.StreamHandler()
-        handler.setFormatter(fmt)
-        root.addHandler(handler)
+        root.addHandler(logging.StreamHandler())
     for handler in root.handlers:
         handler.setFormatter(fmt)
         if not any(isinstance(f, SecretRedactingFilter) for f in handler.filters):
-            handler.addFilter(filter_)
+            handler.addFilter(SecretRedactingFilter(_SECRETS))
+
+    _route_third_party_to_root(fmt)
 
 
 def get_logger(name: str) -> logging.Logger:

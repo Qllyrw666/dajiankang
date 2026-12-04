@@ -199,8 +199,10 @@ def test_normal_questions_allowed(question: str) -> None:
 @pytest.mark.unit
 def test_question_normalization_and_validation() -> None:
     q = Question.of("  感冒　有哪些症状？  ")
-    assert "感冒" in q.normalized
-    assert q.normalized == q.text
+    # 断言具体归一化结果，而不是恒真的 ``q.normalized == q.text``：
+    # NFKC 把 U+3000 → 普通空格、全角「？」→ 半角「?」，首尾空白被 strip。
+    assert q.text == "感冒 有哪些症状?"
+    assert q.normalized == q.text  # normalized 是 text 的别名（契约锁定，非归一化证据）
     with pytest.raises(ValueError):
         Question.of("")
     with pytest.raises(ValueError):

@@ -83,8 +83,10 @@ def _run_step(
             detail = "依赖不可用"
     except Exception as exc:  # 预热失败绝不影响启动 / 问答
         ok = False
-        detail = type(exc).__name__
-        logger.warning("预热阶段 %s 失败: %s", name, type(exc).__name__)
+        # 保留异常文本与堆栈：预热失败是静默降级，只记类型几乎无法定位；
+        # 脱敏由 RedactingFormatter 统一负责（含 traceback）。
+        detail = f"{type(exc).__name__}: {str(exc)[:200]}"
+        logger.warning("预热阶段 %s 失败", name, exc_info=True)
     step = WarmupStep(name=name, seconds=time.perf_counter() - started, ok=ok, detail=detail)
     report.steps.append(step)
     if on_step is not None:
@@ -102,6 +104,8 @@ def warm_service(
     include_graph: bool = True,
     include_llm: bool = False,
     on_step: Callable[[WarmupStep], None] | None = None,
+    document_retry_delay_seconds: float = 2.0,
+    document_retry_attempts: int = 2,
 ) -> WarmupReport:
     """预热一个 ``QAService``（或任何暴露 ``dependencies`` 的等价对象）。幂等。"""
     report = WarmupReport()
@@ -120,12 +124,30 @@ def warm_service(
         _run_step(report, "graph", lambda: deps.kg.ping(), on_step)
 
     # 3) 文献：BGE-M3 加载 → Milvus 打开 → BM25 构建（顺序由 search 内部保证）
+    #
+    # 重试一次是必须的：Milvus Lite 单进程独占，重启窗口内旧进程可能还没释放文件锁，
+    # 首次 ping 会失败；失败会被留到首个文献请求，触发 42s 懒加载 → 30s 超时（实测 504）。
     if include_documents:
+        attempts = max(1, int(document_retry_attempts))
+
         def _warm_documents() -> bool:
-            if not bool(deps.documents.ping()):
-                return False
-            deps.documents.search(_WARMUP_QUERY, top_k=1)
-            return True
+            for attempt in range(attempts):
+                if attempt:
+                    time.sleep(max(0.0, float(document_retry_delay_seconds)))
+                try:
+                    if not bool(deps.documents.ping()):
+                        continue
+                    deps.documents.search(_WARMUP_QUERY, top_k=1)
+                    return True
+                except Exception as exc:  # noqa: BLE001 - 失败留给下一次尝试
+                    if attempt == attempts - 1:
+                        raise
+                    logger.warning(
+                        "文献预热失败，%.0fs 后重试: %s",
+                        float(document_retry_delay_seconds),
+                        type(exc).__name__,
+                    )
+            return False
 
         _run_step(report, "documents", _warm_documents, on_step)
 
@@ -159,8 +181,8 @@ def warm_in_background(
             )
             if on_report is not None:
                 on_report(report)
-        except Exception as exc:
-            logger.warning("后台预热异常结束: %s", type(exc).__name__)
+        except Exception:
+            logger.warning("后台预热异常结束", exc_info=True)
 
     thread = threading.Thread(target=_target, name=name, daemon=True)
     thread.start()

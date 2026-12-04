@@ -161,10 +161,11 @@ CYPHER_TEMPLATES: dict[QueryType, CypherTemplate] = _build_templates()
 FIXED_TEMPLATE_TYPES: frozenset[QueryType] = frozenset(CYPHER_TEMPLATES)
 
 # 模块级完整性守护：18 类必须恰好齐全，不多不少（NFR-MNT-01）
-assert FIXED_TEMPLATE_TYPES == FIXED_QUERY_TYPES, (
-    "Cypher 模板必须覆盖且仅覆盖 18 类固定问答"
-)
-assert all(t.parameter_names == ("name", "limit") for t in CYPHER_TEMPLATES.values())
+# 用 raise 而不是 assert：``python -O`` 会移除 assert，守护不能随优化等级消失（L-8）
+if FIXED_TEMPLATE_TYPES != FIXED_QUERY_TYPES:
+    raise RuntimeError("Cypher 模板必须覆盖且仅覆盖 18 类固定问答")
+if not all(t.parameter_names == ("name", "limit") for t in CYPHER_TEMPLATES.values()):
+    raise RuntimeError("Cypher 模板参数必须恰好是 (name, limit)")
 
 
 def template_for(query_type: QueryType) -> CypherTemplate | None:

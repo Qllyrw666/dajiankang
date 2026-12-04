@@ -46,7 +46,8 @@ class Settings(BaseSettings):
     llm_model: str = "deepseek-chat"
     llm_timeout_seconds: float = 30.0
     llm_temperature: float = 0.1
-    llm_max_tokens: int = 1024
+    # 600 字中文回答约 900~1200 token，1024 会在句中断开
+    llm_max_tokens: int = 1536
 
     # --- Neo4j 知识图谱（只读）---
     # 默认值必须是 IPv4 回环字面量：Windows 上 localhost 优先解析到 ::1，驱动要等
@@ -72,6 +73,21 @@ class Settings(BaseSettings):
     chunk_overlap: int = 80
     retrieval_top_k: int = 5
     rrf_k: int = 60
+
+    # --- 多路召回增强（v5）---
+    # 能力 = 端口是否注入；这两个开关只决定组合根是否构造增强适配器。
+    enable_subgraph: bool = True
+    enable_doc_multi_query: bool = False
+    retrieval_budget_seconds: float = 2.5
+    kg_limit: int = 10
+    subgraph_limit: int = 40
+    subgraph_candidate_limit: int = 5000
+    subgraph_preselect_limit: int = 150
+    subgraph_profile_top_n: int = 3
+    evidence_char_budget: int = 6000
+    evidence_max_item_chars: int = 600
+    evidence_max_items: int = 20
+    answer_max_chars: int = 600
 
     # --- 缓存（S5：Redis 实现 CachePort，domain 层不依赖 redis、端口签名不变）---
     cache_ttl_seconds: int = 300
@@ -107,6 +123,19 @@ class Settings(BaseSettings):
     # --- 接口 ---
     api_prefix: str = "/api/v1"
     max_question_length: int = 200
+
+    # --- P0 多轮会话记忆（docs/多轮会话记忆方案.md v3）---
+    # 默认关闭：不配置即单轮行为——缓存键、响应体字段、单轮耗时都不变；
+    # 记忆端口未装配时 session_id 一律忽略（不读不写、不回显）。
+    enable_conversation_memory: bool = False
+    # 会话库独立于知识库：放 runtime/，不进 data/（语料目录）、不参与 ingest / 备份。
+    memory_db_path: Path = PROJECT_ROOT / "runtime" / "conversation.db"
+    memory_ttl_seconds: int = 1800  # 30 分钟无活动即过期（惰性清理）
+    memory_max_turns: int = 50  # 每会话保留轮数
+    memory_max_sessions: int = 10000  # 全局会话上限，超出按最旧淘汰
+    memory_prompt_turns: int = 3  # 进 prompt 的历史问题条数（P0 只放问题）
+    memory_prompt_char_budget: int = 300  # 历史背景合计字符预算
+    memory_expose_rewrite: bool = False  # 是否回显 X-Resolved-Question（debug 用）
 
     # --- 启动预热 ---
     # 默认关闭：存活探针与单元测试保持"零外部依赖"契约。开启后由 lifespan 在

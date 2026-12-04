@@ -18,11 +18,14 @@
 
 from __future__ import annotations
 
+import threading
+import time
 import unicodedata
 from collections.abc import Mapping
 
 from config.logging_config import get_logger
 
+from contexts.medical_qa.domain.aliases import ENTITY_SYNONYMS
 from contexts.medical_qa.domain.enums import EntityType
 from contexts.medical_qa.domain.value_objects import HealthEntity, Question
 
@@ -35,6 +38,7 @@ __all__ = [
     "GraphEntityResolver",
     "LABEL_ENTITY_TYPES",
     "ALL_NAMES_CYPHERS",
+    "SYMPTOM_SYNONYMS",
 ]
 
 # 只解析 18 类固定问答涉及的 5 类主体；Department / Producer 不在范围内。
@@ -53,8 +57,26 @@ ALL_NAMES_CYPHERS: dict[str, str] = {
     for label in LABEL_ENTITY_TYPES
 }
 
+# 症状口语说法 → 图谱内实际 Symptom 名称（**代码侧查询扩展**，不改图谱数据、不改问题文本）。
+# 仅收录语义确定、且目标名称在库内真实存在的极少量同义词；命中后实体的 aliases 保留
+# 用户说法，供 ``evidence_targets_subject`` 判断「文献说咽痛、用户说嗓子疼」属同一主体。
+# 未收录任何疾病 / 药品 / 食品词，避免扩大实体识别范围造成误命中。
+SYMPTOM_SYNONYMS: dict[str, tuple[str, ...]] = {
+    "嗓子疼": ("咽痛", "喉咙痛"),
+    "嗓子痛": ("咽痛", "喉咙痛"),
+    "嗓子发炎": ("咽痛",),
+    "喉咙疼": ("喉咙痛", "咽痛"),
+    "咽喉疼": ("咽痛", "喉咙痛"),
+    "咽喉痛": ("咽痛", "喉咙痛"),
+    "咽部疼痛": ("咽痛",),
+    "咽部疼": ("咽痛",),
+}
+
 _MIN_NAME_LENGTH = 2
 _DEFAULT_MAX_HITS = 5
+# 名称表读取失败后的冷却：图谱短暂不可用时不要每个问题都重打一次库；
+# 冷却结束再试，图谱恢复后实体识别自动回到可用（不会永久退化成空表）。
+_DEFAULT_FAILURE_COOLDOWN_SECONDS = 30.0
 
 
 def _nfkc(text: str) -> str:
@@ -69,10 +91,16 @@ class GraphEntityResolver:
         client: Neo4jReadOnlyClient | None = None,
         *,
         max_hits: int = _DEFAULT_MAX_HITS,
+        failure_cooldown_seconds: float = _DEFAULT_FAILURE_COOLDOWN_SECONDS,
     ) -> None:
         self._client = client or Neo4jReadOnlyClient()
         self._max_hits = max(1, int(max_hits))
         self._names_cache: dict[str, tuple[str, ...]] | None = None
+        # 并发首调（asyncio.to_thread 多线程问答）会同时触发名称表加载：
+        # 无锁时每个线程都跑一遍 5 条全量 Cypher，白白放大图谱压力。
+        self._lock = threading.Lock()
+        self._failure_cooldown = max(0.0, float(failure_cooldown_seconds))
+        self._retry_at = 0.0
 
     @property
     def client(self) -> Neo4jReadOnlyClient:
@@ -80,23 +108,35 @@ class GraphEntityResolver:
         return self._client
 
     def _all_names(self) -> dict[str, tuple[str, ...]]:
-        """首次读回 5 类名称并缓存；任何失败都退化为空名称表。"""
-        if self._names_cache is not None:
-            return self._names_cache
-        result: dict[str, tuple[str, ...]] = {}
-        try:
-            for label, cypher in ALL_NAMES_CYPHERS.items():
-                rows = self._client.query(cypher)
-                result[label] = tuple(
-                    row["name"]
-                    for row in rows
-                    if isinstance(row, Mapping) and isinstance(row.get("name"), str)
-                )
-        except InfrastructureError:
-            logger.warning("图谱实体名称读取失败，本次不做实体识别增强")
-            result = {label: () for label in ALL_NAMES_CYPHERS}
-        self._names_cache = result
-        return result
+        """首次读回 5 类名称并缓存；失败返回空表并在冷却期内不重试。"""
+        cached = self._names_cache
+        if cached is not None:
+            return cached
+        if self._failure_cooldown and time.monotonic() < self._retry_at:
+            return {label: () for label in ALL_NAMES_CYPHERS}
+        with self._lock:
+            # 双检锁：并发首调只跑一遍全量名称查询
+            if self._names_cache is not None:
+                return self._names_cache
+            if self._failure_cooldown and time.monotonic() < self._retry_at:
+                return {label: () for label in ALL_NAMES_CYPHERS}
+            result: dict[str, tuple[str, ...]] = {}
+            try:
+                for label, cypher in ALL_NAMES_CYPHERS.items():
+                    rows = self._client.query(cypher)
+                    result[label] = tuple(
+                        row["name"]
+                        for row in rows
+                        if isinstance(row, Mapping) and isinstance(row.get("name"), str)
+                    )
+            except InfrastructureError:
+                # 不固化失败结果：冷却结束后自动重试，图谱恢复即恢复增强能力
+                logger.warning("图谱实体名称读取失败，本次不做实体识别增强")
+                self._retry_at = time.monotonic() + self._failure_cooldown
+                return {label: () for label in ALL_NAMES_CYPHERS}
+            self._names_cache = result
+            self._retry_at = 0.0
+            return result
 
     def resolve(self, question: Question | str) -> tuple[HealthEntity, ...]:
         """返回按「匹配名称长度降序 → 标签优先级」排列的实体候选。"""
@@ -104,26 +144,68 @@ class GraphEntityResolver:
         if not text:
             return ()
 
-        hits: list[tuple[int, int, str, EntityType]] = []
+        names = self._all_names()
+        hits: list[tuple[int, int, str, EntityType, tuple[str, ...]]] = []
         for label, (entity_type, priority) in LABEL_ENTITY_TYPES.items():
-            for graph_name in self._all_names().get(label, ()):
+            for graph_name in names.get(label, ()):
                 normalized = _nfkc(graph_name)
                 if len(normalized) >= _MIN_NAME_LENGTH and normalized in text:
-                    hits.append((len(normalized), priority, graph_name, entity_type))
+                    hits.append((len(normalized), priority, graph_name, entity_type, ()))
+
+        # 症状同义词扩展（只读代码侧映射）：把「嗓子疼」这类库外口语说法映射到库内真实
+        # Symptom 名称。目标名称必须确实存在于名称表，否则不产出实体（不凭空造名字）。
+        symptom_names = {_nfkc(n): n for n in names.get("Symptom", ())}
+        symptom_priority = LABEL_ENTITY_TYPES["Symptom"][1]
+        for surface, canonicals in SYMPTOM_SYNONYMS.items():
+            if surface not in text:
+                continue
+            for canonical in canonicals:
+                graph_name = symptom_names.get(_nfkc(canonical))
+                if graph_name is None:
+                    continue
+                hits.append((len(surface), symptom_priority, graph_name, EntityType.SYMPTOM, (surface,)))
 
         hits.sort(key=lambda item: (-item[0], item[1]))
         out: list[HealthEntity] = []
         seen: set[tuple[str, EntityType]] = set()
-        for _, _, graph_name, entity_type in hits:
+        for _, _, graph_name, entity_type, aliases in hits:
             key = (graph_name, entity_type)
             if key in seen:
                 continue
             seen.add(key)
-            out.append(HealthEntity(graph_name, entity_type))
+            out.append(HealthEntity(graph_name, entity_type, aliases=aliases))
             if len(out) >= self._max_hits:
                 break
+
+        # 别名扩展（v5）：口语说法 → 图谱真实名称，**只追加在既有结果之后**。
+        # 不能把别名命中塞进上面的 hits 再排序：别名普遍更短或更长，会改变
+        # 前 5 个的顺序，进而翻转 services.py 里"首个实体类型"的判定。
+        if len(out) < self._max_hits:
+            index_by_type: dict[EntityType, dict[str, str]] = {}
+            for label, (entity_type, _priority) in LABEL_ENTITY_TYPES.items():
+                index_by_type.setdefault(entity_type, {})
+                for graph_name in names.get(label, ()):
+                    index_by_type[entity_type].setdefault(_nfkc(graph_name), graph_name)
+            for surface, (targets, entity_type) in ENTITY_SYNONYMS.items():
+                if surface not in text:
+                    continue
+                index = index_by_type.get(entity_type, {})
+                for target in targets:
+                    graph_name = index.get(_nfkc(target))
+                    if graph_name is None:
+                        continue
+                    key = (graph_name, entity_type)
+                    if key in seen:
+                        break
+                    seen.add(key)
+                    out.append(HealthEntity(graph_name, entity_type, aliases=(surface,)))
+                    break
+                if len(out) >= self._max_hits:
+                    break
         return tuple(out)
 
     def clear_cache(self) -> None:
-        """供测试或图谱名称变更后显式失效（不自动 TTL）。"""
-        self._names_cache = None
+        """供测试或图谱名称变更后显式失效（不自动 TTL，同时清掉失败冷却）。"""
+        with self._lock:
+            self._names_cache = None
+            self._retry_at = 0.0

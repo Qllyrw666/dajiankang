@@ -1,7 +1,11 @@
 """S5：LangGraph 状态图编排（开发计划第 55 行 / 需求第 11 章流程）。
 
-节点链：
-``cache_lookup → understand → route → retrieve → generate → reliability → finalize``
+节点链（P0 多轮会话记忆后）：
+``guard → recall → rewrite → cache_lookup → understand → inherit → route → retrieve
+→ generate → reliability → finalize → remember``
+
+记忆只用于「理解问题」：``rewrite`` 产出独立问题、``inherit`` 继承上一轮的固定类意图，
+其余节点拿到的仍是本轮自己的问题与证据；``remember`` 落库失败静默，绝不进入证据链。
 
 覆盖需求：
 - FR-001~003：自然语言 → 对象识别 → 问题分类（规则优先 + LLM 兜底）；
@@ -21,6 +25,7 @@
 from __future__ import annotations
 
 import hashlib
+import time
 from typing import Any
 
 from langgraph.graph import END, START, StateGraph
@@ -31,16 +36,26 @@ from contexts.medical_qa.application.answer_generator import (
     AnswerGenerationError,
     GroundedAnswerGenerator,
 )
+from contexts.medical_qa.application.conversation import (
+    ConversationContext,
+    ConversationTurn,
+    RuleBasedRewriter,
+    intent_from_payload,
+    last_intent_payload,
+)
+from contexts.medical_qa.application.deadline import Deadline
 from contexts.medical_qa.application.health_probe import probe_all
 from contexts.medical_qa.application.state import QAState, QADependencies
 from contexts.medical_qa.domain.enums import (
     DegradeReason,
     EntityType,
+    FoodRelation,
     QueryType,
     ReliabilityLevel,
 )
 from contexts.medical_qa.domain.entities import Answer
 from contexts.medical_qa.domain.evidence_rules import evidence_targets_subject
+from contexts.medical_qa.domain.facets import facets_for_intent, is_cross_type
 from contexts.medical_qa.domain.value_objects import (
     EvidenceBundle,
     HealthEntity,
@@ -62,14 +77,100 @@ _OPEN_QUESTION_SIGNALS: tuple[str, ...] = (
     "综合分析", "结合资料", "相关资料", "查资料", "文献资料",
     "系统介绍", "详细分析", "多方面", "综合评估", "有哪些资料",
 )
+
+# 文献型问题标记（P0-4）：命中的是"论文里才有的信息面"，18 类模板答不了。
+#
+# 背景：真实文献主题问题会被固定类关键词抢先命中（「治疗药物」→疾病—药品、
+# 「做哪些检查」→疾病—检查、「主要结论」→疾病—描述），而固定类的检索计划
+# 只有 kg，文献永远不参与（审计 D01/D14/D25/E05/E08）。更严重的是：关掉 LLM
+# 意图兜底后，25 条文献用例只剩 6 条能查到文献——文献覆盖有 63% 是靠兜底续命。
+#
+# 处置：这些标记命中时把意图**改判成真正的 OPEN_QUESTION**（不是只往 plan 里
+# 塞 document），这样 query_type、facets、检索计划三者一致。
+# 不修改 domain 的关键词表，因此 18 类固定问答的契约与关键词优先级不变。
+# 注意：一律用**词组**而不是「作用 / 影响 / 关系」这类单词——离线黄金集里
+# 「豆腐与哪些疾病存在限制关系？」「豆腐存在推荐关系的是哪些疾病？」正是用
+# 单词「关系」表达食品—疾病关系，单词级信号会把它们从固定类抢走（实测触发
+# eval C25/C27 失败）。词组只覆盖"论文型提问"，不覆盖"关系型固定问法"。
+_DOC_QUESTION_SIGNALS: tuple[str, ...] = (
+    "研究", "指南", "进展", "机制", "预后", "文献", "证据", "试验", "综述",
+    "系统评价", "荟萃", "meta分析", "队列", "随机对照", "转归", "疗效",
+    "有什么作用", "起什么作用", "治疗作用", "作用机制",
+    "有什么影响", "有何影响", "如何影响", "影响因素", "受哪些因素", "如何根据",
+    "有什么关系", "有何关系", "关系如何",
+    "有什么特点", "有何特点", "有什么特征", "有什么意义", "有何意义",
+    "有什么变化", "有何变化", "效果如何", "疗效如何",
+    "如何管理", "如何选择", "如何改善", "如何促进", "如何估算", "如何重构",
+    "怎么控制",
+)
 _DEFAULT_RULE_CONFIDENCE = 0.6
 
+# 必须**每次**同时查图谱与文献的固定问答类型（用户裁决：症状→疾病）。
+# 图谱侧只返回疾病名裸词条，单源无法回答「是什么情况」；文献侧提供补充/佐证。
+# 其余 17 类保持单源优先（零性能回退），空结果时仍按 12.6 回落文献。
+_MULTI_SOURCE_FIXED_TYPES: frozenset[QueryType] = frozenset({QueryType.SYMPTOM_DISEASES})
 
-def make_cache_key(question: str, kb_version: str, prefix: str = "medical_qa:answer:") -> str:
-    """缓存 key = 前缀 + 知识库版本 + 归一化问题的 SHA256（版本变更即失效）。"""
+
+def _merge_unique(*bundles: EvidenceBundle) -> EvidenceBundle:
+    """合并多路证据并按「来源类型 + 内容」去重（KG 与文献可能重复同一表述）。"""
+    merged = EvidenceBundle()
+    seen: set[tuple[str, str]] = set()
+    for bundle in bundles:
+        for item in bundle.items:
+            key = (item.source_type.value, item.content)
+            if key in seen:
+                continue
+            seen.add(key)
+            merged.add(item)
+    return merged
+
+
+#: P0 规则改写器（无状态，全局复用；无 LLM 成本）
+_REWRITER = RuleBasedRewriter()
+
+
+def _subgraph_entities(state: QAState) -> tuple[HealthEntity, ...]:
+    """子图召回的根实体：问题主体优先，再补实体提示（最多 3 个）。
+
+    主体优先的原因：``entity_hints`` 按名称长度排序，长名字（如"上消化道出血"）
+    可能只是句中修饰，不能反过来盖过真正被问的对象。
+    """
+    intent = state["intent"]
+    subject = intent.subject
+    ordered: list[HealthEntity] = []
+    seen: set[tuple[str, EntityType]] = set()
+    if subject.is_identified and subject.name:
+        ordered.append(subject)
+        seen.add((subject.name, subject.type))
+    for hint in state.get("entity_hints") or ():
+        if not hint.is_identified or not hint.name:
+            continue
+        key = (hint.name, hint.type)
+        if key in seen:
+            continue
+        seen.add(key)
+        ordered.append(hint)
+        if len(ordered) >= 3:
+            break
+    return tuple(ordered)
+
+
+def make_cache_key(
+    question: str,
+    kb_version: str,
+    prefix: str = "medical_qa:answer:",
+    pipeline_version: str = "",
+) -> str:
+    """缓存 key = 前缀 + 知识库版本 +（可选）管线版本 + 归一化问题 SHA256。
+
+    ``pipeline_version`` 为空时**逐字节保持旧格式**（既有断言 ``startswith("p:v1:")``
+    不受影响）；非空时插在 kb_version 之后、hash 之前，改 prompt 即自动失效旧答案。
+    """
     normalized = " ".join((question or "").split())
     digest = hashlib.sha256(normalized.encode("utf-8")).hexdigest()
-    return f"{prefix}{kb_version}:{digest}"
+    version = str(pipeline_version or "")
+    tail = f"{kb_version}:{version}:{digest}" if version else f"{kb_version}:{digest}"
+    return f"{prefix}{tail}"
 
 
 class QAService:
@@ -95,14 +196,46 @@ class QAService:
         """已装配的端口集合（只读用途：启动预热 / 运维观测）。"""
         return self._deps
 
-    def ask(self, raw_question: str) -> Answer:
-        """执行状态图；任何未预期异常都收敛为固定服务提示（FR-027）。"""
+    def __enter__(self) -> "QAService":
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
+
+    def close(self) -> None:
+        """释放组合根登记的底层资源（驱动 / 连接池 / 存储句柄）；幂等、不抛。"""
+        try:
+            self._deps.close()
+        except Exception as exc:  # 关闭失败绝不外泄，进程退出不应因此报错
+            logger.warning("问答服务资源释放异常: %s", type(exc).__name__)
+
+    def ask(
+        self,
+        raw_question: str,
+        session_id: str | None = None,
+        *,
+        trace: dict[str, Any] | None = None,
+    ) -> Answer:
+        """执行状态图；任何未预期异常都收敛为固定服务提示（FR-027）。
+
+        ``session_id`` 为可选参数（P0 多轮会话）：不传 = 现在的单轮行为（逐字节不变）；
+        记忆端口未装配（``deps.memory is None``）时同样按单轮处理。
+        ``trace`` 是可选的**输出字典**（接口层用来写响应头），不改变返回类型，
+        也不参与任何检索/生成决策。
+        """
+        out = trace if trace is not None else {}
+        out["session_id"] = None
+        out["standalone_question"] = ""
+        out["rewrite_applied"] = False
+
         try:
             question = Question.of(raw_question, max_length=200)
         except Exception as exc:
             logger.warning("问题构造失败: %s", type(exc).__name__)
             return self._fallback.rejected()
 
+        # A-3：记忆未启用时，session_id 一律视为未提供（不读不写、不回显）
+        effective_session = session_id if (session_id and self._deps.memory is not None) else None
         try:
             result: dict[str, Any] = self._graph.invoke(
                 {
@@ -118,16 +251,37 @@ class QAService:
                     "cache_key": "",
                     "cache_hit": False,
                     "internal_flags": [],
+                    # --- P0 会话记忆：初始值必须显式给全，避免跨请求串味 ---
+                    "session_id": effective_session,
+                    "memory_context": None,
+                    "raw_hints": None,
+                    "entity_hints": None,
+                    "standalone_question": "",
+                    "rewrite_applied": False,
+                    "rewrite_method": "none",
+                    "new_subject": False,
+                    "bare_new_subject": False,
                 }
             )
             answer = result.get("answer")
             if isinstance(answer, Answer):
+                out["session_id"] = effective_session
+                out["standalone_question"] = str(result.get("standalone_question") or "")
+                out["rewrite_applied"] = bool(result.get("rewrite_applied"))
                 return answer
             return self._fallback.service_unavailable()
         except Exception as exc:
             # 只记异常类型，绝不把堆栈 / 内部错误返回给用户
             logger.error("问答流程异常，返回服务提示: %s", type(exc).__name__)
             return self._fallback.service_unavailable()
+
+    def ask_traced(
+        self, raw_question: str, session_id: str | None = None
+    ) -> tuple[Answer, dict[str, Any]]:
+        """``ask`` 的便捷包装：同时取回本次会话调试信息（是否改写 / 改写后的问题）。"""
+        trace: dict[str, Any] = {}
+        answer = self.ask(raw_question, session_id, trace=trace)
+        return answer, trace
 
     def health(self) -> dict[str, bool]:
         """FR-030：各依赖健康状态；单项失败不影响其他项。
@@ -159,12 +313,117 @@ def build_graph(
 
     # ---------------- 节点 ----------------
 
+    def guard(state: QAState) -> dict:
+        """G1/G2：对**用户原文**做安全判定（改写之前、读库之前）。
+
+        命中破坏性请求时不读记忆、不改写、不查任何数据源：直接把结论写成
+        ``intent = REJECTED`` 并置 ``rejected`` 标记，图会跳到 ``generate`` → 拒答。
+        """
+        question = state["question"]
+        flags: list[str] = list(state.get("internal_flags") or [])
+        safety = deps.recognizer.assess(question)
+        if not safety.is_rejected:
+            return {"safety": safety}
+        return {
+            "safety": safety,
+            "intent": Intent(
+                query_type=QueryType.REJECTED,
+                subject=HealthEntity("", EntityType.UNKNOWN),
+                raw_question=question.normalized,
+            ),
+            "entity_hints": (),
+            "raw_hints": (),
+            "standalone_question": question.normalized,
+            "internal_flags": flags + ["rejected"],
+        }
+
+    def recall(state: QAState) -> dict:
+        """P0 §6.2：按 session_id 读最近 N 轮 + 工作记忆；故障降级为空，不抛。"""
+        if not state.get("session_id") or deps.memory is None:
+            return {"memory_context": ConversationContext()}
+        if "rejected" in (state.get("internal_flags") or []):
+            return {"memory_context": ConversationContext()}
+        try:
+            context = deps.memory.load(
+                str(state["session_id"]), limit=deps.memory_prompt_turns
+            )
+        except Exception as exc:  # noqa: BLE001 - 记忆故障必须降级
+            logger.warning("会话记忆读取失败，按无记忆处理: %s", type(exc).__name__)
+            context = ConversationContext()
+        if not isinstance(context, ConversationContext):
+            context = ConversationContext()
+        return {"memory_context": context}
+
+    def rewrite(state: QAState) -> dict:
+        """P0 §7：指代/省略改写（规则优先）；任何异常都回退原问题（R6）。
+
+        顺带承担「实体识别只做一次」的职责：``raw_hints`` 是**原文**的识别结果，
+        ``entity_hints`` 是**交给 understand** 的结果（改写成功时并入工作记忆主体）。
+        """
+        question = state["question"]
+        try:
+            raw_hints: tuple[HealthEntity, ...] = tuple(deps.entity_hints.resolve(question))
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("实体识别增强不可用，跳过: %s", type(exc).__name__)
+            raw_hints = ()
+
+        baseline = {
+            "raw_hints": raw_hints,
+            "entity_hints": raw_hints,
+            "standalone_question": question.normalized,
+            "rewrite_applied": False,
+            "rewrite_method": "none",
+            "new_subject": False,
+            "bare_new_subject": False,
+        }
+        context = state.get("memory_context")
+        if not state.get("session_id") or deps.memory is None:
+            return baseline
+        if not isinstance(context, ConversationContext) or context.subject is None:
+            return baseline
+        try:
+            outcome = _REWRITER.rewrite(question.normalized, context, raw_hints)
+        except Exception as exc:  # noqa: BLE001 - 改写失败绝不外泄（R6）
+            logger.warning("规则改写异常，回退原问题: %s", type(exc).__name__)
+            return baseline
+
+        entity_hints = raw_hints
+        if outcome.applied:
+            merged: list[HealthEntity] = []
+            seen: set[tuple[str, EntityType]] = set()
+            for hint in (context.subject, *raw_hints):
+                key = (hint.name, hint.type)
+                if key in seen:
+                    continue
+                seen.add(key)
+                merged.append(hint)
+            entity_hints = tuple(merged)
+        return {
+            "question": outcome.question,
+            "raw_hints": raw_hints,
+            "entity_hints": entity_hints,
+            "standalone_question": outcome.standalone,
+            "rewrite_applied": outcome.applied,
+            "rewrite_method": outcome.method,
+            "new_subject": outcome.new_subject,
+            "bare_new_subject": outcome.bare_new_subject,
+        }
+
     def cache_lookup(state: QAState) -> dict:
         """FR-028：命中直接返回；12.4 缓存故障完全不影响问答。"""
+        # G4：有会话时**不查也不写**缓存（同一句话在不同上下文不能命中同一答案）。
+        # 不变量：session_id ⇒ cache_key == ""（finalize 因此不会写缓存）。
+        if state.get("session_id"):
+            return {"cache_key": "", "cache_hit": False, "answer": None}
         question = state["question"]
         try:
             kb_version = str(deps.kb_version_provider() or "")
-            key = make_cache_key(question.normalized, kb_version, deps.cache_key_prefix)
+            key = make_cache_key(
+                question.normalized,
+                kb_version,
+                deps.cache_key_prefix,
+                deps.answer_pipeline_version,
+            )
             cached = deps.cache.get(key)
         except Exception as exc:
             logger.warning("缓存读取异常，跳过缓存: %s", type(exc).__name__)
@@ -174,11 +433,16 @@ def build_graph(
         return {"cache_key": key, "cache_hit": False, "answer": None}
 
     def understand(state: QAState) -> dict:
-        """安全判定 → 实体识别 → 规则意图 → 低置信度时 LLM 兜底。"""
+        """实体提示 → 规则意图 → 低置信度时 LLM 兜底。
+
+        G1/G3：安全结论直接复用 ``guard`` 节点（对**用户原文**做的判定），此处不再
+        对（可能被改写的）文本二次调用 ``assess``；实体提示优先复用 ``rewrite`` 的
+        识别结果，避免同一问题 resolve 两遍（D1）。
+        """
         question = state["question"]
         flags: list[str] = list(state.get("internal_flags") or [])
 
-        safety = deps.recognizer.assess(question)
+        safety = state.get("safety") or deps.recognizer.assess(question)
         if safety.is_rejected:
             return {
                 "safety": safety,
@@ -191,13 +455,23 @@ def build_graph(
                 "internal_flags": flags + ["rejected"],
             }
 
-        try:
-            hints = tuple(deps.entity_hints.resolve(question))
-        except Exception as exc:
-            logger.warning("实体识别增强不可用，跳过: %s", type(exc).__name__)
-            hints = ()
+        hints = state.get("entity_hints")
+        if hints is None:
+            hints = state.get("raw_hints")
+        if hints is None:
+            try:
+                hints = tuple(deps.entity_hints.resolve(question))
+            except Exception as exc:
+                logger.warning("实体识别增强不可用，跳过: %s", type(exc).__name__)
+                hints = ()
+        hints = tuple(hints)
 
         intent = deps.recognizer.recognize(question, hints)
+        # v3.1：记录「规则没有命中关键词、走的是默认判定」。LLM 意图兜底会把
+        # confidence 抬到阈值（0.7）以上，若 ``inherit`` 用 confidence 判断，
+        # 真实服务里「那糖尿病呢」永远继承不到上一轮的 disease_drugs
+        # （e2e 替身返回 None，所以单测看不出来）。
+        default_intent = intent.confidence <= _DEFAULT_RULE_CONFIDENCE
         # FR-024：寒暄/简单问题由规则确定性地判为 DIRECT_ANSWER（默认置信度 0.6），
         # 这类问题不需要也不应该再让 LLM 改写路线——否则真实 LLM 常把它判成
         # open_question，导致多一次模型调用 + 文献检索（ACC-017 退化为慢速检索）。
@@ -219,24 +493,90 @@ def build_graph(
 
         # FR-021/022：开放式信号词命中且是低置信度默认结果时，改为多来源综合。
         # 只影响「规则未命中关键词」的问题，不改 domain 规则、不影响 18 类固定问答。
-        if (
-            intent.query_type.is_fixed
-            and intent.confidence <= _DEFAULT_RULE_CONFIDENCE
-            and any(sig in question.normalized for sig in _OPEN_QUESTION_SIGNALS)
-        ):
-            intent = Intent(
-                query_type=QueryType.OPEN_QUESTION,
-                subject=intent.subject,
-                food_relation=intent.food_relation,
-                confidence=intent.confidence,
-                raw_question=question.normalized,
-            )
+        #
+        # P0-4：文献型问题（研究/指南/机制/预后/疗效…）不受置信度限制——
+        # 它们往往**高置信度**命中固定类关键词（如"治疗药物"→疾病—药品 0.9），
+        # 若继续要求 <=0.6，D01/D14/D25/E05 这几类会永远只查图谱。
+        # 两个分支都产出**真正的 OPEN_QUESTION 意图**，让 query_type / facets /
+        # 检索计划三者一致；只往 plan 里加 "document" 会留下 fixed 的 facets，
+        # 属于"指标变绿但没改对"。
+        lowered = question.normalized.lower()
+        is_doc_question = any(sig in lowered for sig in _DOC_QUESTION_SIGNALS)
+        # 「综合分析 / 结合资料 / 详细分析」是用户的**显式指令**，与规则置信度无关：
+        # 高置信度命中固定类（如「…是什么原因？综合分析一下」0.75）也必须改判开放，
+        # 否则"用户明确要求综合"却被单源固定类吃掉（审计 E05）。
+        is_open_signal = any(sig in question.normalized for sig in _OPEN_QUESTION_SIGNALS)
+        # v3.2：信号标记**与意图类型无关**地打上。原因：LLM 意图兜底可能已经给出
+        # open_question（此时不需要再改判），但 ``inherit`` 仍必须知道「本轮自带信息面」，
+        # 否则「那糖尿病的研究进展呢」会被上一轮的 disease_drugs 覆盖（真机实测 24 条
+        # 证据全来自图谱、文献检索整轮消失）。
+        if is_doc_question or is_open_signal:
+            if intent.query_type.is_fixed:
+                intent = Intent(
+                    query_type=QueryType.OPEN_QUESTION,
+                    subject=intent.subject,
+                    food_relation=intent.food_relation,
+                    confidence=intent.confidence,
+                    raw_question=question.normalized,
+                )
+            flags = flags + (["doc_signal"] if is_doc_question else ["open_signal"])
+        if default_intent:
+            flags = flags + ["default_intent"]
         return {
             "safety": safety,
             "entity_hints": hints,
             "intent": intent,
             "internal_flags": flags,
         }
+
+    def inherit(state: QAState) -> dict:
+        """v3 §8：裸省略句切到**已知实体**时，继承上一轮的固定类意图。
+
+        只继承「查询类型 + 上一轮 food_relation」，主体用本轮的实体；条件缺一不可，
+        否则宁可当疾病—描述（默认行为）也不猜：
+        1. 本轮是裸省略句且切了主体；2. 有上一轮意图；3. 上一轮是固定类；
+        4. 上一轮主体类型与本轮实体类型一致；5. 本轮意图是低置信度默认判定。
+        """
+        if not state.get("bare_new_subject"):
+            return {}
+        flags = list(state.get("internal_flags") or [])
+        # v3.2：本轮命中文献/开放信号时**不得**继承固定类。
+        # 反例（真机实测）：高血压吃什么药 → 那糖尿病的研究进展呢，会被上一轮的
+        # disease_drugs 覆盖，24 条证据全来自图谱、文献检索整轮消失（答非所问）。
+        if "doc_signal" in flags or "open_signal" in flags:
+            return {}
+        context = state.get("memory_context")
+        last_intent = context.last_intent if isinstance(context, ConversationContext) else None
+        parsed = intent_from_payload(last_intent)
+        if parsed is None:
+            return {}
+        last_type, payload = parsed
+        hints = state.get("raw_hints") or ()
+        primary = next((h for h in hints if h.is_identified and h.name), None)
+        if primary is None:
+            return {}
+        last_subject = payload.get("subject")
+        if not isinstance(last_subject, dict):
+            return {}
+        if str(last_subject.get("type") or "") != primary.type.value:
+            return {}
+        intent = state["intent"]
+        # v3.1：不能用 confidence 判断——LLM 意图兜底会把 0.6 抬到 0.7，
+        # 真实服务里裸省略句会因此永远不继承（e2e 替身返回 None，测不出来）。
+        if "default_intent" not in (state.get("internal_flags") or []):
+            return {}
+        try:
+            food_relation = FoodRelation(str(payload.get("food_relation") or "recommended"))
+        except ValueError:
+            food_relation = intent.food_relation
+        inherited = Intent(
+            query_type=last_type,
+            subject=primary,
+            food_relation=food_relation,
+            confidence=float(payload.get("confidence") or 0.75),
+            raw_question=intent.raw_question,
+        )
+        return {"intent": inherited, "internal_flags": flags + ["inherited"]}
 
     def route(state: QAState) -> dict:
         """FR-024：分类 / 路由 / 判断是否需要查资料；简单问题直答、非法查询拒绝。"""
@@ -251,45 +591,96 @@ def build_graph(
         if qt.is_fixed:
             # 18 类固定问答：结构化知识优先；空结果时由 retrieve 尝试文献（12.6）。
             # F2：意图来自 LLM 兜底时补文献，避免「规则没认出 → 固定类 → 只查图谱」。
-            plan = ["kg", "document"] if "llm_intent" in flags else ["kg"]
+            # 症状→疾病：图谱只给裸词条，必须每次同时查文献（多路召回，代价是延迟）。
+            if "llm_intent" in flags or qt in _MULTI_SOURCE_FIXED_TYPES:
+                plan = ["kg", "document"]
+            else:
+                plan = ["kg"]
             return {"retrieval_plan": plan, "internal_flags": flags}
         # 开放式问答：多来源综合 + 多次连续查询（FR-021/022/025）
         return {"retrieval_plan": ["kg", "document"], "internal_flags": flags}
 
     def retrieve(state: QAState) -> dict:
-        """按计划查询；单依赖故障继续用其他来源，绝不伪造结果（12.1/12.2/12.6）。"""
+        """按计划查询；单依赖故障继续用其他来源，绝不伪造结果（12.1/12.2/12.6）。
+
+        v5 增强：
+        - **跨类型短路**：主体类型与问题类型期望不一致时（如"发烧吃什么药"），
+          18 类模板用症状名查 Disease 必然为空，直接跳过，省一次往返与预算；
+        - **子图召回**：注入 ``kg_subgraph`` 时，按「根实体 × 信息面」拉取三元组事实，
+          开放性问题也能拿到图谱证据；
+        - **总预算**：整个检索共享一个 ``Deadline``，超时返回已得证据，不记降级原因。
+        """
         plan: list[str] = list(state.get("retrieval_plan") or [])
         flags = list(state.get("internal_flags") or [])
         if not plan or "rejected" in flags or "direct" in flags:
             return {"evidence": state.get("evidence") or EvidenceBundle()}
 
-        bundle = EvidenceBundle()
+        kg_bundle = EvidenceBundle()
+        doc_bundle = EvidenceBundle()
         reasons: list[DegradeReason] = list(state.get("degrade_reasons") or [])
         intent = state["intent"]
         question = state["question"]
+        deadline = Deadline.after(deps.retrieval_budget_seconds)
+        cross_type = is_cross_type(intent)
 
-        if "kg" in plan:
+        if "kg" in plan and not cross_type:
             try:
-                bundle.extend(deps.kg.query(intent, limit=deps.kg_limit))
+                kg_bundle.extend(deps.kg.query(intent, limit=deps.kg_limit))
             except Exception as exc:
                 logger.warning("知识图谱查询失败，尝试其他来源: %s", type(exc).__name__)
                 reasons.append(DegradeReason.KG_UNAVAILABLE)
 
+        # 子图增强：开放问题、跨类型问题都能拿到实体周围的事实
+        entities = _subgraph_entities(state)
+        if (
+            deps.kg_subgraph is not None
+            and entities
+            and not deadline.expired()
+        ):
+            try:
+                kg_bundle.extend(
+                    deps.kg_subgraph.query_subgraph(
+                        entities=entities,
+                        facets=facets_for_intent(intent),
+                        hops=2,
+                        limit=deps.subgraph_limit,
+                        deadline_at=deadline.at_value,
+                    )
+                )
+            except Exception as exc:
+                logger.warning("子图召回失败，使用已有证据: %s", type(exc).__name__)
+                if DegradeReason.KG_UNAVAILABLE not in reasons:
+                    reasons.append(DegradeReason.KG_UNAVAILABLE)
+
         # FR-025 多次连续查询：图谱命中后，用图谱结论增强文献检索词
         doc_query = question.normalized
-        if "document" in plan and bundle.items:
-            kg_terms = " ".join(e.content for e in bundle.top(2))[:120]
+        if "document" in plan and kg_bundle.items:
+            kg_terms = " ".join(e.content for e in kg_bundle.top(2))[:120]
             doc_query = f"{question.normalized} {kg_terms}".strip()
 
-        # 固定类图谱空结果时也尝试文献（12.6「可以尝试其他可用的信息来源」）
-        need_document = "document" in plan or (intent.query_type.is_fixed and bundle.is_empty)
-        if need_document:
+        # 固定类图谱空结果时也尝试文献（12.6「可以尝试其他可用的信息来源」）；
+        # 症状→疾病在多源计划内即使图谱有结果也照常查文献（用户裁决：接受延迟）。
+        need_document = "document" in plan or (intent.query_type.is_fixed and kg_bundle.is_empty)
+        if need_document and not deadline.expired():
             try:
-                bundle.extend(deps.documents.search(doc_query, top_k=deps.document_top_k))
+                if deps.documents_multi is not None:
+                    doc_bundle.extend(
+                        deps.documents_multi.search_many(
+                            [doc_query],
+                            top_k=deps.document_multi_top_k,
+                            deadline_at=deadline.at_value,
+                        )
+                    )
+                else:
+                    doc_bundle.extend(
+                        deps.documents.search(doc_query, top_k=deps.document_top_k)
+                    )
             except Exception as exc:
                 logger.warning("文献检索失败，使用已有信息: %s", type(exc).__name__)
                 reasons.append(DegradeReason.DOCUMENT_UNAVAILABLE)
 
+        # 多路合并去重；单路返回空不算异常，只有整体为空才记空结果（不伪造、不降阈值）
+        bundle = _merge_unique(kg_bundle, doc_bundle)
         if bundle.is_empty:
             reasons.append(DegradeReason.EMPTY_RESULT)
         return {"evidence": bundle, "degrade_reasons": reasons}
@@ -306,8 +697,16 @@ def build_graph(
         if bundle.is_empty:
             return {"answer_text": ""}
         reasons = list(state.get("degrade_reasons") or [])
+        # T1/T2：只放历史**问题**、不放答案，因此不引入任何新事实（D10/D11）；
+        # 无历史（单轮 / 记忆未启用）时 history 为空，prompt 与改动前逐字节一致。
+        context = state.get("memory_context")
+        history: tuple[str, ...] = ()
+        if isinstance(context, ConversationContext) and context.turns:
+            history = tuple(t.question for t in context.turns[-deps.memory_prompt_turns:])
         try:
-            text = gen.generate(state["question"].normalized, state["intent"], bundle)
+            text = gen.generate(
+                state["question"].normalized, state["intent"], bundle, history=history
+            )
             return {"answer_text": text}
         except AnswerGenerationError:
             if DegradeReason.LLM_FAILED not in reasons:
@@ -369,23 +768,87 @@ def build_graph(
                 logger.warning("缓存写入异常，忽略: %s", type(exc).__name__)
         return {"answer": answer}
 
+    def remember(state: QAState) -> dict:
+        """P0 §6.2：回答后落库（短期记忆 + 工作记忆）；失败静默，不影响本次回答。
+
+        落库白名单（D2）：``ok / insufficient_evidence / no_result`` 都写——
+        「上一轮问过 X 但没查到」对指代同样有用；``degraded`` / ``fallback`` /
+        ``rejected`` 不写，避免把模板文案或非法输入当成上下文。
+        """
+        session_id = state.get("session_id")
+        if not session_id or deps.memory is None:
+            return {}
+        if "rejected" in (state.get("internal_flags") or []):
+            return {}
+        answer = state.get("answer")
+        if not isinstance(answer, Answer) or answer.degraded:
+            return {}
+        if answer.status.value not in {"ok", "insufficient_evidence", "no_result"}:
+            return {}
+        intent = state.get("intent")
+        if not isinstance(intent, Intent):
+            return {}
+
+        # C1：主体以**原文**识别结果为准；只有本轮没有新实体时才沿用意图主体，
+        # 否则「那糖尿病呢」之后的主体永远滚不动。
+        hints = tuple(h for h in (state.get("raw_hints") or ()) if h.is_identified and h.name)
+        subject: HealthEntity | None = hints[0] if hints else None
+        if subject is None and intent.subject.is_identified and intent.subject.name:
+            subject = intent.subject
+
+        turn = ConversationTurn(
+            question=str(state.get("raw_question") or ""),
+            standalone_question=str(
+                state.get("standalone_question") or state["question"].normalized
+            ),
+            answer=answer.text[:300],  # D3：只存正文，不含免责声明 / notices
+            status=answer.status.value,
+            intent=last_intent_payload(intent, subject),
+            entities=hints,
+            created_at=time.time(),
+        )
+        try:
+            deps.memory.append_turn(str(session_id), turn)
+        except Exception as exc:  # noqa: BLE001 - 记忆写失败不影响问答
+            logger.warning("会话记忆写入失败（忽略）: %s", type(exc).__name__)
+        try:
+            deps.memory.update_working(str(session_id), subject, turn.intent)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("工作记忆写入失败（忽略）: %s", type(exc).__name__)
+        return {}
+
     # ---------------- 图结构 ----------------
     builder: StateGraph = StateGraph(QAState)
+    builder.add_node("guard", guard)
+    builder.add_node("recall", recall)
+    builder.add_node("rewrite", rewrite)
     builder.add_node("cache_lookup", cache_lookup)
     builder.add_node("understand", understand)
+    builder.add_node("inherit", inherit)
     builder.add_node("route", route)
     builder.add_node("retrieve", retrieve)
     builder.add_node("generate", generate)
     builder.add_node("reliability", reliability_check)
     builder.add_node("finalize", finalize)
+    builder.add_node("remember", remember)
 
-    builder.add_edge(START, "cache_lookup")
+    builder.add_edge(START, "guard")
+    builder.add_conditional_edges(
+        "guard",
+        lambda s: "rejected" if "rejected" in (s.get("internal_flags") or []) else "ok",
+        {"rejected": "generate", "ok": "recall"},
+    )
+    builder.add_edge("recall", "rewrite")
+    builder.add_edge("rewrite", "cache_lookup")
     builder.add_conditional_edges(
         "cache_lookup",
         lambda s: "hit" if s.get("cache_hit") else "miss",
-        {"hit": END, "miss": "understand"},
+        # B6：命中也要经过 remember（无会话时它是空操作），避免将来放开会话缓存后
+        # 记忆静默不写入。
+        {"hit": "remember", "miss": "understand"},
     )
-    builder.add_edge("understand", "route")
+    builder.add_edge("understand", "inherit")
+    builder.add_edge("inherit", "route")
     builder.add_conditional_edges(
         "route",
         lambda s: "shortcut" if (
@@ -397,5 +860,6 @@ def build_graph(
     builder.add_edge("retrieve", "generate")
     builder.add_edge("generate", "reliability")
     builder.add_edge("reliability", "finalize")
-    builder.add_edge("finalize", END)
+    builder.add_edge("finalize", "remember")
+    builder.add_edge("remember", END)
     return builder.compile()

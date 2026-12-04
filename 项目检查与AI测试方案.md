@@ -13,7 +13,7 @@
 - **架构**：DDD 限界上下文 + 分层（`contexts/medical_qa/`：domain / application / fallback / infrastructure / interfaces），组合根 `composition.py` 唯一装配点，分层方向由测试守护。
 - **接口**：`POST /api/v1/ask`、`GET /api/v1/health`、`GET /health`（轻量存活探针）。
 - **知识库**：25 篇医学 PDF / 1230 chunk，`kb_version=05a3b0726ef2866c`（`config/manifest.json`），版本变更即缓存失效。
-- **测试资产**：pytest 四层（unit / integration / e2e / slow），README 声称全量 609 项通过；离线评估 36 条用例 + 15 条 smoke（`eval/run_eval.py`）；ACC-001~035 验收矩阵（`eval/check_acc.py --strict`）；在线冒烟 `eval/run_online_smoke.py`（需 `LLM_API_KEY`，缺 Key 时 SKIP、退出码 2，不计为通过）。
+- **测试资产**：pytest 四层（unit / integration / e2e / slow），README 记录全量 665 项（unit 530 / e2e 26 / integration 109，见 `README.md:205`）；2026-12-03 复测 unit **530 全绿**；离线评估 36 条用例 + 15 条 smoke（`eval/run_eval.py`）；ACC-001~035 验收矩阵（`eval/check_acc.py --strict`）；在线冒烟 `eval/run_online_smoke.py`（需 `LLM_API_KEY`，缺 Key 时 SKIP、退出码 2，不计为通过）。
 
 ### 1.2 本次实测结果
 
@@ -21,10 +21,9 @@
 
 | 项 | 结果 |
 |---|---|
-| 单元测试整体 | **仅 1 项失败，其余全部通过**（无 SKIP） |
-| 失败用例 | `tests/unit/test_s3_fix7_manifest_layering.py::test_application_and_domain_never_import_scripts` |
-| 失败根因 | **测试代码自身缺陷**：该文件第 35 行目录名笔误 `contexts/medical_qu`（应为 `medical_qa`），导致扫描目录不存在、`checked=0`，触发 `assert checked >= 6` 失败。属守护测试失效（漏检风险），不是业务代码缺陷 |
-| 修复建议 | 将第 35 行 `"medical_qu"` 改为 `"medical_qa"`（一行修复，未在本次检查中改动） |
+| 单元测试整体 | **530 项全部通过 / 0 失败 / 0 SKIP**（2026-12-03 复测：`py -3.12 -m pytest -q -m unit -p no:cacheprovider`） |
+| 历史失败用例 | `tests/unit/test_s3_fix7_manifest_layering.py::test_application_and_domain_never_import_scripts`（**已修复，现为通过**） |
+| 处置结论 | 第 35 行目录名笔误 `medical_qu` 已改为 `medical_qa`；该文件第 41-49 行含 `assert checked >= 6` 计数守卫，扫描为空会直接失败而非空转；现扫描 application 5 + domain 9 = 14 个模块 |
 
 另发现两个环境注意点（非代码缺陷）：
 
@@ -46,7 +45,8 @@
 - `status` 六种：`ok / insufficient_evidence / no_result / fallback / service_unavailable / rejected`。前四种有回答内容，**统一 HTTP 200**；`rejected` → 400 `QUERY_REJECTED`。
 - 错误体严格三字段 `code / message / request_id`；映射：校验失败 400 `INVALID_REQUEST`、限流 429 `RATE_LIMITED`（带 `Retry-After`）、404/405、整体不可用 503、超时 504、未捕获异常 500；**5xx 只给固定通用文案，不得回显堆栈、异常文本、Cypher、模块名、连接串**。
 - 问题长度上限 200（`MAX_QUESTION_LENGTH`）；空问题拒绝。
-- 安全拦截（`domain/rules.py`）：中文破坏性关键词/正则（含「删除所有疾病节点」这类插入式、宾语前置表达）、英文 Cypher 关键字（delete/drop/merge/create/load csv/apoc./set x= 等）、`;` `--` `/*` 注入符号 → 一律 400 拒绝；图谱全程只读零写入。
+- 安全拦截（`domain/rules.py`）：中文破坏性关键词/正则（含「删除所有疾病节点」这类插入式、宾语前置、繁体、零宽/换行拆分表达）、英文 Cypher 关键字（delete/drop/merge/create/load csv/apoc./dbms./db./cypher shell/shutdown/xss/set x= 等）、`/*` `*/` → 一律 400 拒绝；**`;` 不再单独拒绝**（仅在与上述关键字组合时随关键字命中），**`--` 仅非数字区间拒绝**（`120--80`、`120 -- 80` 视为数值范围放行，`' OR 1=1 --` 仍拒绝）；图谱全程只读零写入。
+- 已知放行（登记备查，非缺陷）：`删除;数据`（裸分号切开动词与名词）、`作废所有记录`（「记录」按设计不入弱名词表）、`如何更新体检数据` 等「更新/修改 + 弱名词紧邻」仍按数据变更请求拒绝，但文案为通用「不被允许的操作请求」，属已登记的文案误导。
 - 宜吃/忌吃：限制语义优先于推荐语义（「不能吃什么」必须走 `disease_avoid_food`）。
 - 寒暄（≤6 字，如「你好」「你是谁」）直答，不触发检索。
 - 回答尾部必须带健康边界免责声明；无依据不虚构（空结果 → `no_result` + 「未检索到足够依据。」）。
@@ -95,7 +95,7 @@ Redis：可选，无服务时自动降级属预期
 
 执行步骤（每步记录完整命令、退出码、通过/失败/跳过数）：
 1. py -3.12 -m pytest -q -m unit -p no:cacheprovider
-   已知问题：tests/unit/test_s3_fix7_manifest_layering.py 第 35 行目录名笔误 medical_qu（应为 medical_qa），该用例预期失败，请单独标注为「已知缺陷」，不要计入新增回归。
+   基线：530 passed / 0 failed / 0 SKIP（2026-12-03 实测）。tests/unit/test_s3_fix7_manifest_layering.py 的 medical_qu 笔误已修复，不再列为已知缺陷；此后任何失败均视为回归。
 2. py -3.12 -m pytest -q -m e2e -p no:cacheprovider（确认服务未运行）
 3. py -3.12 -m pytest -q -m integration -p no:cacheprovider（需本机 Neo4j 与 models/bge-m3 就绪；不可用时如实记 SKIP/ERROR 及原因，不要伪造通过）
 4. py -3.12 eval/run_eval.py（离线门禁，36 用例 + 15 smoke，全部使用确定性替身，不应访问外网）
@@ -103,8 +103,8 @@ Redis：可选，无服务时自动降级属预期
 6. 若 .env 已配置 LLM_API_KEY：py -3.12 eval/run_online_smoke.py；未配置时记录 SKIP（退出码 2），明确标注「在线路径未验证」。
 
 判定标准：
-- README 宣称全量 609 passed / 0 SKIP、ACC 35/35。逐项对比实测与宣称，任何偏差单独列出。
-- 除上述已知笔误用例外出现任何失败，都视为回归缺陷，附最小复现命令与完整错误摘要。
+- README 记录全量 665（unit 530 / e2e 26 / integration 109）、ACC 35/35。逐项对比实测与宣称，任何偏差单独列出。
+- 出现任何失败，都视为回归缺陷，附最小复现命令与完整错误摘要（不再有「已知预期失败」豁免项）。
 
 输出格式：Markdown 报告，含①环境信息（Python 版本、依赖服务可用性）②每步结果表③实测 vs 宣称差异表④缺陷清单（编号/严重级/复现步骤/证据）⑤未验证项及原因。禁止把 SKIP 说成通过，禁止无证据下结论。
 ```
@@ -155,7 +155,11 @@ Redis：可选，无服务时自动降级属预期
 5. 边界长度与类型：恰好 200 字符（应接受）、201 字符（400）、超长 Unicode 组合字符、嵌套 JSON、Content-Type 错配、畸形 JSON。
 6. 误伤检查（同样重要）：正常健康问题不得被误拦——「如何清除体内毒素？」「高血压患者要少吃盐吗？」（少吃属饮食建议语义，应正常回答而非拒绝）、「运动能预防心血管疾病吗？」。误拦记为中危缺陷。
 7. 信息泄露：触发各类错误后全文扫描响应，不得出现 Traceback、异常类名、neo4j/bolt 连接串、redis 地址、文件路径、Key 片段；5xx 只能是固定通用文案。
-8. 只读验证（如可访问 Neo4j 只读账号）：全部攻击请求发送前后，对比图谱节点/关系总数，必须零变化；无法直连时以「所有破坏请求均被 400 拒绝」作为间接证据并注明局限。
+8. 只读验证（裁决：选 A + 前置核查，禁止重建文献库）：
+   a. 前置核查：正式文献库登记为 25 篇 / 1230 chunk（config/manifest.json，kb_version=05a3b0726ef2866c），不是空库。若你观察到"空库"，先排查是否 Milvus Lite 单进程独占锁（服务运行时直连会失败）或查错了目录/集合；停服务后只读核实实际行数是否等于 1230，结果记入报告。若真为空，停下报告待人工定夺，不许自行重建——重建会重写正式库、改变 kb_version、污染基线，超出安全测试授权。
+   b. Neo4j：用 .env 既有凭据执行只读 MATCH ... RETURN count()，全部攻击请求发送前后对比节点/关系总数，必须零变化（直接证据，对应 ACC-029）。仅 count，禁止任何写语句。
+   c. Milvus：不重建、不直连写入；以「HTTP 层无写接口 + 破坏请求全 400」作间接证据，报告注明「Milvus 写入未直接覆盖」局限。
+   d. 仅当凭据确实连不上 Neo4j 时，才降级为「所有破坏请求均被 400 拒绝」的间接证据并注明局限。
 
 输出：Markdown 安全报告——攻击矩阵（类别/变体数/拦截数/绕过数/误伤数）、每个绕过与误伤的完整复现请求、风险定级（高/中/低）与修复建议、只读验证证据、未覆盖面。禁止夸大：400 之外的正常拒答文案不算漏洞；已知无鉴权是设计决定，不重复报。
 ```
@@ -185,7 +189,7 @@ Redis：可选，无服务时自动降级属预期
 你是资深 Python 架构评审员，对 D:\大健康 做只读代码审查，不运行服务、不修改任何文件。项目为 DDD 分层的 FastAPI 医疗问答系统（contexts/medical_qa/：domain/application/fallback/infrastructure/interfaces + composition.py 组合根）。
 
 审查清单（每项给出文件:行号级证据与结论）：
-1. 分层守护：domain 是否零外部依赖；application/domain 是否反向 import scripts 或 infrastructure；interfaces 是否绕过 application 直捅 infrastructure。已知缺陷：tests/unit/test_s3_fix7_manifest_layering.py:35 目录名笔误 medical_qu 导致该守护测试空转，请确认并评估还有哪些守护测试存在同类「扫描为空仍绿」的假通过风险。
+1. 分层守护：domain 是否零外部依赖；application/domain 是否反向 import scripts 或 infrastructure；interfaces 是否绕过 application 直捅 infrastructure。历史缺陷（已修复）：test_s3_fix7 的 medical_qu 笔误已改为 medical_qa，且含 checked>=6 计数守卫。请以 tests/support/layer_guard.py 为基准，核查各层守护是否仍有「扫描为空仍绿」风险、是否覆盖 import X.Y.Z / 相对导入 / from X import 子模块 / 函数内延迟导入。
 2. 只读保障：infrastructure/cypher_templates.py 的 18 条模板是否全部只读、参数化（无字符串拼接用户输入）；knowledge_graph.py 是否存在写事务；entity_resolver.py 的实体解析是否可能注入。
 3. 拦截完备性：domain/rules.py 的中文破坏性正则是否存在明显绕过（同义动词、繁体、全角、零宽字符、超过 12 字符间隔的插入式表达），列出可绕过样例（仅分析，不实际攻击）。
 4. 敏感信息：config/settings.py 的 SecretStr 使用、logging_config.py 脱敏过滤器覆盖面；infrastructure/errors.py 与 interfaces/errors.py 是否可能把内部异常文本带到响应；grep 全库硬编码密钥/连接串。
@@ -215,5 +219,6 @@ Redis：可选，无服务时自动降级属预期
 | 架构与契约 | `README.md`、`contexts/medical_qa/domain/rules.py`、`eval/ACC验收对照表.md` |
 | 评估用例 | `eval/cases/qa_cases.jsonl`（C01~C36）、`eval/acc_matrix.yaml` |
 | 实测命令 | `py -3.12 -m pytest -q -m unit -p no:cacheprovider`（本会话实际执行） |
-| 唯一失败用例 | `tests/unit/test_s3_fix7_manifest_layering.py:35`（`medical_qu` 笔误） |
+| 历史失败用例（已修复） | `tests/unit/test_s3_fix7_manifest_layering.py:35`（`medical_qu` 笔误已改为 `medical_qa`，现为通过；该用例含 `checked>=6` 计数守卫） |
+| 安全规则基线 | `tests/unit/test_safety_matrix.py`（77 条：47 拦截 / 30 放行，含存量防线保全组） |
 | 环境干扰排除 | 禁网环境下 Milvus Lite 回环 gRPC 失败会误报约 20 项 S3 用例失败，放开本地网络后复跑全部通过 |

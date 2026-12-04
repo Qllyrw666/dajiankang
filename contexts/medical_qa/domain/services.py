@@ -30,6 +30,26 @@ _FOOD_REVERSE_MAP: dict[QueryType, QueryType] = {
     QueryType.DISEASE_RECOMMENDED_FOOD: QueryType.FOOD_DISEASES_RECOMMENDED,
 }
 
+# 意图—主体类型一致性归一（P0-3）。
+#
+# 起因：「症状—疾病」的关键词「什么病」过于宽泛（审计 B01/C14），会把
+# 「感冒是什么病」「芝麻适合什么病人吃」都判成症状—疾病；此时主体其实是
+# 疾病/食品，用症状模板查图谱必然为空，只能靠子图兜底。
+#
+# 为什么用**已解析主体**而不是 ``entity_hints[0]``：双标签词（「头痛」「便秘」
+# 同时是 Disease 与 Symptom）在 ``_resolve_subject`` 里已按问题类型选出正确
+# 的那一个实体，用 hint[0] 会把它翻错（「头痛可能是什么病」应保持症状—疾病）。
+#
+# 为什么只从 ``SYMPTOM_DISEASES`` 出发：它是唯一被超宽关键词命中的类型，控制
+# 爆炸半径；同时**不碰**跨类型（如「发烧吃什么药」的 DISEASE_DRUGS），
+# 跨类型仍由检索层的症状→疾病二跳处理。
+_SUBJECT_TYPE_FIXUPS: dict[tuple[QueryType, EntityType], QueryType] = {
+    (QueryType.SYMPTOM_DISEASES, EntityType.DISEASE): QueryType.DISEASE_DESC,
+    (QueryType.SYMPTOM_DISEASES, EntityType.FOOD): QueryType.FOOD_DISEASES_RECOMMENDED,
+    (QueryType.SYMPTOM_DISEASES, EntityType.DRUG): QueryType.DRUG_DISEASES,
+    (QueryType.SYMPTOM_DISEASES, EntityType.EXAM): QueryType.EXAM_DISEASES,
+}
+
 
 class RuleBasedIntentRecognizer:
     """规则优先的问题理解服务。"""
@@ -78,6 +98,17 @@ class RuleBasedIntentRecognizer:
         else:
             confidence = 0.9 if entity_hints else 0.75
 
+        # 主体是症状、却被「是什么」类关键词判成疾病—描述（如「嗓子疼是什么情况？」）：
+        # 症状名不可能是 Disease 节点名，按主体类型修正为症状—疾病。
+        # 只对「疾病—描述 + 首要实体为症状」这一组合生效，疾病问题（如「高血压是什么情况」）
+        # 仍走疾病—描述，不受影响。
+        if (
+            query_type is QueryType.DISEASE_DESC
+            and entity_hints
+            and entity_hints[0].type is EntityType.SYMPTOM
+        ):
+            query_type = QueryType.SYMPTOM_DISEASES
+
         # 主体为食品时，把「疾病—忌吃/宜吃食品」翻转为「食品—疾病」反向查询（FR-016）
         if entity_hints and entity_hints[0].type is EntityType.FOOD:
             if query_type in _FOOD_REVERSE_MAP:
@@ -90,6 +121,20 @@ class RuleBasedIntentRecognizer:
                 )
 
         subject = self._resolve_subject(text, matched, query_type, entity_hints)
+
+        # 意图—主体类型一致性归一（P0-3）：见 ``_SUBJECT_TYPE_FIXUPS`` 的说明。
+        # 主体保持已解析的那个实体不变，只把"问题类型"换成主体自己的类型。
+        if entity_hints:
+            fixup = _SUBJECT_TYPE_FIXUPS.get((query_type, subject.type))
+            if fixup is not None:
+                # 食品方向必须按问题里的"能吃/不能吃"语义重算，不能固定成推荐。
+                if (
+                    fixup is QueryType.FOOD_DISEASES_RECOMMENDED
+                    and food_relation_from(text) is FoodRelation.RESTRICTED
+                ):
+                    fixup = QueryType.FOOD_DISEASES_RESTRICTED
+                query_type = fixup
+
         food_relation = FOOD_RELATION_BY_QUERY_TYPE.get(query_type, food_relation_from(text))
 
         return Intent(
@@ -111,6 +156,11 @@ class RuleBasedIntentRecognizer:
         for hint in entity_hints:
             if hint.type is subject_type or subject_type is EntityType.UNKNOWN:
                 return hint
+        # 跨类型（如 "发烧吃什么药" → DISEASE_DRUGS 期望 Disease，但只识别到发热(Symptom)）：
+        # 保留已识别实体的**真实类型**，由检索层走"症状→疾病→药品"二跳；
+        # 绝不按问题类型的期望类型硬造一个 Disease 实体（那样图谱必然查空）。
+        if entity_hints:
+            return entity_hints[0]
         candidate = extract_subject_candidate(text, matched)
         return HealthEntity(candidate, subject_type)
 

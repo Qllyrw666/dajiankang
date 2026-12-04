@@ -41,15 +41,27 @@ async def _lifespan(app: FastAPI):
     """启动/关闭钩子：可选的**后台**预热（默认关闭，见 ``WARMUP_ON_STARTUP``）。
 
     预热在守护线程里做（加载 BGE-M3 需要十几秒），不阻塞端口监听；
-    关闭时不做清理，与既有"进程退出即释放"的行为一致。
+    关闭时释放问答服务登记的底层资源（Neo4j 驱动 / Redis 连接池 / Milvus 句柄），
+    关闭路径幂等且异常静默——进程退出不应因为清理失败而报错。
     """
     if bool(getattr(app.state, "warmup_on_startup", False)):
         from contexts.medical_qa.interfaces.dependencies import ensure_service
         from contexts.medical_qa.warmup import warm_in_background
 
         logger.info("启动预热已开启：后台加载向量模型 / Milvus / BM25 索引")
-        warm_in_background(lambda: ensure_service(app))
+        # 预热结果落 app.state，便于运维在进程内查看（不新增公开 API 契约）
+        warm_in_background(
+            lambda: ensure_service(app),
+            on_report=lambda report: setattr(app.state, "warmup_report", report),
+        )
     yield
+    service = getattr(app.state, "qa_service", None)
+    close = getattr(service, "close", None)
+    if callable(close):
+        try:
+            close()
+        except Exception:  # 清理失败只记录，不再向上抛
+            logger.warning("关闭问答服务资源失败", exc_info=True)
 
 
 def create_app(

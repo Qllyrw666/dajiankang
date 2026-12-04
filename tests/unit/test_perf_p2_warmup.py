@@ -63,11 +63,53 @@ def test_warm_service_runs_cache_graph_documents_in_order():
 
 def test_warm_service_marks_unavailable_documents_without_raising():
     fake = _fake_service(documents_ping=False)
-    report = warm_service(fake.service)
+    report = warm_service(fake.service, document_retry_delay_seconds=0.0)
 
     assert report.ok is False
     assert report.failed == ["documents"]
     assert "documents_search" not in fake.order, "文献库不可用时不得继续检索"
+
+
+def test_warm_service_retries_documents_once_after_transient_failure():
+    """重启窗口内 Milvus 锁未释放：首次 ping 失败要重试，不能留到首个请求（504）。"""
+    attempts: list[int] = []
+
+    def _flaky_ping() -> bool:
+        attempts.append(1)
+        return len(attempts) >= 2  # 第一次不可用，第二次恢复
+
+    searched: list[str] = []
+    service = SimpleNamespace(
+        dependencies=SimpleNamespace(
+            cache=SimpleNamespace(ping=lambda: True),
+            kg=SimpleNamespace(ping=lambda: True),
+            documents=SimpleNamespace(
+                ping=_flaky_ping,
+                search=lambda query, top_k=1: searched.append(query) or [],
+            ),
+            llm=SimpleNamespace(ping=lambda: True),
+        )
+    )
+    report = warm_service(service, document_retry_delay_seconds=0.0)
+
+    step = next(s for s in report.steps if s.name == "documents")
+    assert step.ok is True, "一次重试后应恢复"
+    assert len(attempts) == 2
+    assert searched, "恢复后必须真的触发一次检索（模型/Milvus/BM25 才会加载）"
+
+
+def test_warm_service_documents_fail_after_retries_exhausted():
+    service = SimpleNamespace(
+        dependencies=SimpleNamespace(
+            cache=SimpleNamespace(ping=lambda: True),
+            kg=SimpleNamespace(ping=lambda: True),
+            documents=SimpleNamespace(ping=lambda: False, search=lambda *a, **k: []),
+            llm=SimpleNamespace(ping=lambda: True),
+        )
+    )
+    report = warm_service(service, document_retry_delay_seconds=0.0, document_retry_attempts=3)
+    assert report.failed == ["documents"]
+    assert report.ok is False
 
 
 def test_warm_service_swallows_port_exceptions():
@@ -75,7 +117,10 @@ def test_warm_service_swallows_port_exceptions():
     report = warm_service(fake.service)  # 不得抛
 
     step = next(s for s in report.steps if s.name == "graph")
-    assert step.ok is False and step.detail == "RuntimeError"
+    assert step.ok is False
+    # L-4：失败详情保留异常类型 + 文本（截断 200 字），便于定位静默降级
+    assert step.detail.startswith("RuntimeError")
+    assert "boom" in step.detail
     assert "documents" in [s.name for s in report.steps], "单点失败不影响后续阶段"
 
 

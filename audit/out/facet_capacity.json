@@ -1,0 +1,46 @@
+{
+  "rows": [
+    {
+      "entity": "感冒",
+      "capacity": {
+        "definition": 1,
+        "cause": 1,
+        "symptoms": 9,
+        "drugs": 12,
+        "food": 12,
+        "checks": 2,
+        "complications": 1,
+        "treatment": 3,
+        "department": 1
+      }
+    },
+    {
+      "entity": "高血压",
+      "capacity": {
+        "definition": 1,
+        "cause": 1,
+        "symptoms": 9,
+        "drugs": 12,
+        "food": 12,
+        "checks": 2,
+        "complications": 1,
+        "treatment": 3,
+        "department": 1
+      }
+    },
+    {
+      "entity": "糖尿病",
+      "capacity": {
+        "definition": 1,
+        "cause": 1,
+        "symptoms": 10,
+        "drugs": 12,
+        "food": 12,
+        "checks": 2,
+        "complications": 2,
+        "treatment": 3,
+        "department": 1
+      }
+    }
+  ]
+}

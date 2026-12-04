@@ -17,7 +17,6 @@ create_app 工厂，新增守护测试锁住 interfaces→application→domain �
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -28,64 +27,36 @@ from config.settings import PROJECT_ROOT
 from contexts.medical_qa.interfaces.app import create_app
 from contexts.medical_qa.interfaces.dependencies import get_ask_timeout, get_qa_service
 from contexts.medical_qa.interfaces.rate_limit import FixedWindowLimiter
+from tests.support.layer_guard import MIN_FILES, scan
 
 pytestmark = pytest.mark.unit
 
-_ROOT = PROJECT_ROOT / "contexts" / "medical_qa"
-
 _INNER_LAYERS = ("domain", "application", "fallback")
-_FORBIDDEN_IN_INNER = re.compile(
-    r"^\s*(?:from|import)\s+"
-    r"(?:contexts\.medical_qa\.interfaces|fastapi|starlette|scripts\b)",
-    re.M,
-)
-_EXTERNAL_IMPORT = re.compile(
-    r"^\s*(?:from|import)\s+"
-    r"(?:redis|fakeredis|langgraph|langchain|neo4j|pymilvus|fastapi|starlette|scripts)\b",
-    re.M,
-)
-# interfaces 只允许异常契约类型，不得直接依赖具体适配器
-_ADAPTER_IMPORT = re.compile(
-    r"^\s*from\s+contexts\.medical_qa\.infrastructure\."
-    r"(?!errors\b)(\w+)\s+import\b",
-    re.M,
-)
 
 
-def _sources(dirs: tuple[str, ...]) -> list[tuple[Path, str]]:
-    out: list[tuple[Path, str]] = []
-    for d in dirs:
-        for path in sorted((_ROOT / d).glob("*.py")):
-            out.append((path, path.read_text(encoding="utf-8")))
-    return out
+def _assert_clean(layers: tuple[str, ...]) -> None:
+    """AST 扫描 + 计数下限断言（扫描为空/目录改名会直接红）。"""
+    for layer in layers:
+        count, violations = scan(layer, PROJECT_ROOT)
+        assert count >= MIN_FILES[layer], f"{layer} 只扫描到 {count} 个模块"
+        assert not violations, "；".join(str(v) for v in violations)
 
 
 def test_inner_layers_never_import_interfaces_or_http_framework():
-    for path, source in _sources(_INNER_LAYERS):
-        match = _FORBIDDEN_IN_INNER.search(source)
-        assert match is None, (
-            f"{path.relative_to(PROJECT_ROOT)} 出现反向/越层依赖: {match.group(0).strip()}"
-        )
+    _assert_clean(_INNER_LAYERS)
 
 
 def test_domain_has_no_external_framework_dependencies():
-    for path, source in _sources(("domain",)):
-        match = _EXTERNAL_IMPORT.search(source)
-        assert match is None, f"{path.name} 出现外部依赖: {match.group(0).strip()}"
+    _assert_clean(("domain",))
 
 
 def test_interfaces_do_not_import_concrete_infrastructure_adapters():
-    for path, source in _sources(("interfaces",)):
-        match = _ADAPTER_IMPORT.search(source)
-        assert match is None, (
-            f"{path.relative_to(PROJECT_ROOT)} 不应直接依赖适配器实现: {match.group(0).strip()}"
-        )
+    # 仅允许 infrastructure.errors；导入具体适配器（含 import X.Y.Z / 相对导入）都会红
+    _assert_clean(("interfaces",))
 
 
 def test_interfaces_do_not_import_scripts():
-    pattern = re.compile(r"^\s*(?:from\s+scripts\b|import\s+scripts\b)", re.M)
-    for path, source in _sources(("interfaces",)):
-        assert not pattern.search(source), f"{path.name} 出现对 scripts 的反向依赖"
+    _assert_clean(("interfaces",))
 
 
 def test_main_reuses_interfaces_factory():

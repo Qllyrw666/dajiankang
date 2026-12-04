@@ -259,13 +259,10 @@ def test_real_redis_client_disables_default_retry_for_fail_fast():
 # ---------------- 分层守护 ----------------
 
 def test_domain_layer_has_no_redis_or_langgraph_dependency():
-    """domain 层保持纯净：不得 import redis / fakeredis / langgraph。"""
-    domain_dir = PROJECT_ROOT / "contexts" / "medical_qa" / "domain"
-    forbidden = ("import redis", "from redis", "fakeredis", "langgraph")
-    for path in sorted(domain_dir.glob("*.py")):
-        source = path.read_text(encoding="utf-8")
-        for token in forbidden:
-            assert token not in source, f"{path.name} 出现对 {token} 的依赖"
+    """domain 层保持纯净：AST 扫描 + 计数下限（目录改名/扫描为空会直接红）。"""
+    from tests.support.layer_guard import assert_clean
+
+    assert assert_clean("domain", PROJECT_ROOT) >= 9
 
 
 def test_redis_adapter_lives_in_infrastructure():

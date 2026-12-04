@@ -17,9 +17,23 @@ venv/
 # 本地数据与模型（体积大，不入库）
 models/
 milvus_*.db
+milvus_*.db.bak-*
 milvus_agent.db/
 _test_hybrid_tmp.db/
 *.log
+
+# 运行时状态（P0 会话记忆库：本地 SQLite，不入库）
+runtime/
+
+# 第三方文献语料（版权受限，不入库）：
+# - 论文 PDF 为期刊/出版社版权作品；
+# - data/知识库_chunks.jsonl 是论文全文切片，属同源派生数据。
+# 复现方式见 data/README.md。
+data/*
+!data/README.md
+
+# 红队/探针临时产物（含真实问答样本，不入库）
+_redteam_*
 
 # IDE
 .vscode/

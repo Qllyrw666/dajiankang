@@ -118,8 +118,12 @@ def test_contexts_and_scripts_never_import_eval() -> None:
     """评估包只能单向依赖业务代码；生产路径不得反向依赖 eval。"""
     pattern = re.compile(r"^\s*(from|import)\s+eval\b", re.MULTILINE)
     offenders: list[str] = []
+    scanned = 0
     for base in ("contexts", "scripts"):
         for path in (PROJECT_ROOT / base).rglob("*.py"):
+            scanned += 1
             if pattern.search(path.read_text(encoding="utf-8")):
                 offenders.append(str(path.relative_to(PROJECT_ROOT)))
+    # 扫描计数守卫：目录改名/文件缺失时 offenders 恒为空，必须先证明真的扫到了东西
+    assert scanned >= 30, f"只扫描到 {scanned} 个生产模块，守护可能空转"
     assert offenders == [], f"以下生产代码反向依赖 eval: {offenders}"

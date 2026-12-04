@@ -1,0 +1,191 @@
+{
+  "method": "CJK 字符占比 = 中文字符数 / chunk 总字符数（正常中文文献 >0.4）",
+  "total_chunks": 1230,
+  "garbled_sources": [
+    {
+      "source_name": "尿酸与肾素-血管紧张素系统激活和中青年非勺型高血压关系_NormalPdf.pdf",
+      "chunks": 35,
+      "cjk_ratio_mean": 0.0,
+      "cjk_ratio_min": 0.0,
+      "chunks_below_5pct": 35
+    }
+  ],
+  "garbled_chunk_total": 35,
+  "all_sources": [
+    {
+      "source_name": "BMJ基于心肾事件预防与体质量管理的2型糖尿病治疗药物动态临床实践指南解读.pdf",
+      "chunks": 59,
+      "cjk_ratio_mean": 0.3208,
+      "cjk_ratio_min": 0.0,
+      "chunks_below_5pct": 24
+    },
+    {
+      "source_name": "RVG修饰的间充质干细胞外泌体通过转变小胶质细胞极性治疗强迫症_NormalPdf.pdf",
+      "chunks": 71,
+      "cjk_ratio_mean": 0.3646,
+      "cjk_ratio_min": 0.0,
+      "chunks_below_5pct": 19
+    },
+    {
+      "source_name": "一氧化氮在肾性高血压大鼠心肌肥厚中的作用_NormalPdf.pdf",
+      "chunks": 25,
+      "cjk_ratio_mean": 0.2814,
+      "cjk_ratio_min": 0.0,
+      "chunks_below_5pct": 7
+    },
+    {
+      "source_name": "不同剂量生玉米淀粉对小鼠肠道黏膜屏障功能的损伤及机制研究_NormalPdf.pdf",
+      "chunks": 57,
+      "cjk_ratio_mean": 0.2481,
+      "cjk_ratio_min": 0.0,
+      "chunks_below_5pct": 26
+    },
+    {
+      "source_name": "中国H型高血压患者自述睡眠质量及其影响因素分析_NormalPdf.pdf",
+      "chunks": 67,
+      "cjk_ratio_mean": 0.2643,
+      "cjk_ratio_min": 0.0,
+      "chunks_below_5pct": 23
+    },
+    {
+      "source_name": "中国肥胖儿童青少年心血管代谢风险管理_基于2024年意大利儿科内分泌学和糖尿病学会《肥胖儿童和青少年的心血管代谢风险》立场文件.pdf",
+      "chunks": 72,
+      "cjk_ratio_mean": 0.323,
+      "cjk_ratio_min": 0.0,
+      "chunks_below_5pct": 27
+    },
+    {
+      "source_name": "依托咪酯列管后华南某地区51例相关犯罪案件的特征分析_NormalPdf.pdf",
+      "chunks": 55,
+      "cjk_ratio_mean": 0.292,
+      "cjk_ratio_min": 0.0,
+      "chunks_below_5pct": 17
+    },
+    {
+      "source_name": "冠心病合并2型糖尿病患者的临床及冠状动脉造影特点_NormalPdf.pdf",
+      "chunks": 33,
+      "cjk_ratio_mean": 0.2439,
+      "cjk_ratio_min": 0.0,
+      "chunks_below_5pct": 16
+    },
+    {
+      "source_name": "右美托咪定通过抑制TLR-4NF-κB通路改善压力应激小鼠的乳腺肿瘤治疗效果_NormalPdf.pdf",
+      "chunks": 69,
+      "cjk_ratio_mean": 0.2588,
+      "cjk_ratio_min": 0.0,
+      "chunks_below_5pct": 29
+    },
+    {
+      "source_name": "围术期肌钙蛋白管理对老年结直肠肿瘤患者心脏事件发生的关联_NormalPdf.pdf",
+      "chunks": 44,
+      "cjk_ratio_mean": 0.2802,
+      "cjk_ratio_min": 0.0,
+      "chunks_below_5pct": 19
+    },
+    {
+      "source_name": "基于检验医学思维培养的实验诊断学疾病主线课程体系重构研.pdf",
+      "chunks": 22,
+      "cjk_ratio_mean": 0.5824,
+      "cjk_ratio_min": 0.0,
+      "chunks_below_5pct": 4
+    },
+    {
+      "source_name": "尿酸与肾素-血管紧张素系统激活和中青年非勺型高血压关系_NormalPdf.pdf",
+      "chunks": 35,
+      "cjk_ratio_mean": 0.0,
+      "cjk_ratio_min": 0.0,
+      "chunks_below_5pct": 35
+    },
+    {
+      "source_name": "糖尿病住院病人的能量需要_NormalPdf.pdf",
+      "chunks": 19,
+      "cjk_ratio_mean": 0.3689,
+      "cjk_ratio_min": 0.0,
+      "chunks_below_5pct": 6
+    },
+    {
+      "source_name": "糖尿病综合研究15年（1979－1994年）_NormalPdf.pdf",
+      "chunks": 45,
+      "cjk_ratio_mean": 0.4901,
+      "cjk_ratio_min": 0.0,
+      "chunks_below_5pct": 6
+    },
+    {
+      "source_name": "糖尿病高血压者尿儿茶酚胺与动态血压的关系_NormalPdf.pdf",
+      "chunks": 30,
+      "cjk_ratio_mean": 0.2771,
+      "cjk_ratio_min": 0.0,
+      "chunks_below_5pct": 9
+    },
+    {
+      "source_name": "细胞粘附分子在增殖型糖尿病性视网膜病变中的意义_NormalPdf.pdf",
+      "chunks": 26,
+      "cjk_ratio_mean": 0.2837,
+      "cjk_ratio_min": 0.004,
+      "chunks_below_5pct": 10
+    },
+    {
+      "source_name": "肠道菌群和中晚期肝癌TACE联合靶免治疗预后相关性_NormalPdf.pdf",
+      "chunks": 61,
+      "cjk_ratio_mean": 0.2529,
+      "cjk_ratio_min": 0.0,
+      "chunks_below_5pct": 25
+    },
+    {
+      "source_name": "肥大细胞激活促进酒精性心肌病的心肌重构_NormalPdf.pdf",
+      "chunks": 50,
+      "cjk_ratio_mean": 0.2394,
+      "cjk_ratio_min": 0.0,
+      "chunks_below_5pct": 23
+    },
+    {
+      "source_name": "菌群-肠-脑轴在酒精性脑损伤中的研究进展_NormalPdf.pdf",
+      "chunks": 82,
+      "cjk_ratio_mean": 0.2515,
+      "cjk_ratio_min": 0.0,
+      "chunks_below_5pct": 50
+    },
+    {
+      "source_name": "降钙素基因相关肽在原发性高血压病情监测中的作用_NormalPdf.pdf",
+      "chunks": 19,
+      "cjk_ratio_mean": 0.2739,
+      "cjk_ratio_min": 0.0,
+      "chunks_below_5pct": 6
+    },
+    {
+      "source_name": "非侵入性迷走神经刺激治疗脑卒中后上肢运动障碍的研究进展_NormalPdf.pdf",
+      "chunks": 81,
+      "cjk_ratio_mean": 0.2348,
+      "cjk_ratio_min": 0.0,
+      "chunks_below_5pct": 35
+    },
+    {
+      "source_name": "鞣花酸改善博来霉素诱导肺损伤的机制_NormalPdf.pdf",
+      "chunks": 67,
+      "cjk_ratio_mean": 0.2028,
+      "cjk_ratio_min": 0.0,
+      "chunks_below_5pct": 31
+    },
+    {
+      "source_name": "饮用水中七种微量元素与原发性高血压患病率关系的初步研究_NormalPdf.pdf",
+      "chunks": 17,
+      "cjk_ratio_mean": 0.2631,
+      "cjk_ratio_min": 0.0034,
+      "chunks_below_5pct": 7
+    },
+    {
+      "source_name": "高血压及高血压合并糖尿病的患者血浆可溶性NRP-1与SOD浓度的变化_NormalPdf (1).pdf",
+      "chunks": 39,
+      "cjk_ratio_mean": 0.2588,
+      "cjk_ratio_min": 0.0,
+      "chunks_below_5pct": 16
+    },
+    {
+      "source_name": "麻醉药物与围术期管理影响肿瘤转归：从机制到临床的探索_NormalPdf.pdf",
+      "chunks": 85,
+      "cjk_ratio_mean": 0.2253,
+      "cjk_ratio_min": 0.0,
+      "chunks_below_5pct": 53
+    }
+  ]
+}

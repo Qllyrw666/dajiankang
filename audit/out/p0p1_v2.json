@@ -1,0 +1,141 @@
+{
+  "summary": {
+    "P0-1a_连通性": {
+      "pass": true,
+      "value": "20/20",
+      "note": "kg.query 或子图有图谱证据"
+    },
+    "P0-1b_关系面": {
+      "pass": false,
+      "value": "18/20",
+      "failed": [
+        "A19",
+        "A20"
+      ]
+    },
+    "P0-1_kg非空": {
+      "value": "15/20"
+    },
+    "P0-2_文献有证据": {
+      "value": "25/25"
+    },
+    "P0-2_期望来源命中": {
+      "pass": true,
+      "value": "24/25",
+      "failed": [
+        "D12"
+      ]
+    },
+    "P0-2_无兜底文献覆盖": {
+      "pass": true,
+      "value": "25/25"
+    },
+    "P0-3_双源": {
+      "value": "9/10",
+      "failed": [
+        "E08"
+      ]
+    },
+    "P0-4_子图": {
+      "value": "10/10",
+      "failed": []
+    },
+    "P0-5": {
+      "value": "kg.query=0, evidence=40"
+    },
+    "P0-6": {
+      "pass": true
+    }
+  },
+  "v1": {
+    "P0-1": {
+      "desc": "关系类用例 sources 含 knowledge_graph 且 kg.query 返回条数>0",
+      "pass": false,
+      "passed": 15,
+      "total": 20,
+      "failed_ids": [
+        "A02",
+        "A17",
+        "A18",
+        "A19",
+        "A20"
+      ]
+    },
+    "P0-2": {
+      "desc": "文献覆盖用例 sources 含 medical_document 且 chunk 属于对应 source",
+      "pass": false,
+      "passed": 21,
+      "total": 25,
+      "failed_ids": [
+        "D01",
+        "D12",
+        "D14",
+        "D25"
+      ]
+    },
+    "P0-3": {
+      "desc": "双源用例 sources 同时含两类且 evidence_count≥2",
+      "pass": false,
+      "passed": 8,
+      "total": 10,
+      "failed_ids": [
+        "E05",
+        "E08"
+      ]
+    },
+    "P0-4": {
+      "desc": "开放式问题 query_subgraph 调用>0 且子图证据>0",
+      "pass": false,
+      "passed": 9,
+      "total": 10,
+      "failed_ids": [
+        "F10"
+      ]
+    },
+    "P0-5": {
+      "desc": "跨类型发烧吃什么药：kg.query 调用=0 且仍有证据",
+      "pass": true,
+      "detail": {
+        "id": "G2",
+        "question": "发烧吃什么药？",
+        "kg_query_calls": 0,
+        "kg_query_rows": 0,
+        "subgraph_calls": 1,
+        "subgraph_rows": 40,
+        "evidence_count": 40,
+        "sources": [
+          "knowledge_graph"
+        ],
+        "pass": true
+      }
+    },
+    "P0-6": {
+      "desc": "数据零变更（图谱节点/关系、Milvus 目录指纹）",
+      "pass": true,
+      "detail": {
+        "graph_before": {
+          "nodes": 44112,
+          "rels": 274066
+        },
+        "graph_after": {
+          "nodes": 44112,
+          "rels": 274066
+        },
+        "graph_same": true,
+        "milvus_before": {
+          "files": 6,
+          "bytes": 7557736,
+          "digest": "6d266f706f5682a8e157480b3fe583b90046f3eb091a1368f6db1975b87d8564"
+        },
+        "milvus_after": {
+          "files": 6,
+          "bytes": 7557736,
+          "digest": "6d266f706f5682a8e157480b3fe583b90046f3eb091a1368f6db1975b87d8564"
+        },
+        "milvus_same": true,
+        "milvus_rows_before": 1230,
+        "milvus_rows_after": 1230
+      }
+    }
+  }
+}

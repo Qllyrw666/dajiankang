@@ -21,6 +21,8 @@
 
 from __future__ import annotations
 
+import unicodedata
+
 from .enums import SourceType
 from .value_objects import EvidenceBundle, HealthEntity
 
@@ -30,9 +32,22 @@ __all__ = ["evidence_targets_subject"]
 _MIN_ALIAS_LENGTH = 2
 
 
+def _nfkc(text: str) -> str:
+    """全角/半角归一（与 ``HealthEntity`` / ``Question`` 同一口径）。
+
+    为什么必须归一：``HealthEntity`` 构造时做 NFKC，主体名变成半角
+    「白细胞计数(WBC)」；而图谱适配器把**图谱原始名**写进 ``metadata["entity"]``
+    （全角「白细胞计数（WBC）」，见 ``test_s4_knowledge_graph`` 的契约断言），
+    原样比较必然不等 → 指向性判定把有效证据误杀成「不指向主体」，
+    最终 reliability 降级为 unsupported。归一化放在比较处，
+    既修好误杀，也不破坏 metadata 的「保留图谱原名」契约。
+    """
+    return unicodedata.normalize("NFKC", text or "")
+
+
 def _subject_names(subject: HealthEntity) -> tuple[str, ...]:
-    primary = (subject.name or "").strip()
-    aliases = tuple(a for a in subject.aliases if len(a) >= _MIN_ALIAS_LENGTH)
+    primary = _nfkc(subject.name).strip()
+    aliases = tuple(_nfkc(a) for a in subject.aliases if len(a) >= _MIN_ALIAS_LENGTH)
     return (primary, *aliases) if primary else aliases
 
 
@@ -48,10 +63,10 @@ def evidence_targets_subject(evidence: EvidenceBundle, subject: HealthEntity) ->
         return True
 
     for item in evidence.items:
-        content = item.content or ""
+        content = _nfkc(item.content or "")
         entity = ""
         if item.metadata:
-            entity = str(item.metadata.get("entity") or "").strip()
+            entity = _nfkc(str(item.metadata.get("entity") or "")).strip()
         if entity and any(entity == name or name in entity or entity in name for name in names):
             return True
         # 图谱查询以主体为参数，返回的关系天然属于该主体；旧适配器/测试替身可能不写
