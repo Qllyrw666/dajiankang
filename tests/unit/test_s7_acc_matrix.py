@@ -1,10 +1,10 @@
-"""S7 批次 7.2 单测：ACC-001~035 可执行验收矩阵。
+"""S7 批次 7.2 单测：ACC-001~036 可执行验收矩阵。
 
 锁定：
-- 35 条不缺不重、分组正确、结论均为 pass；
+- 条目不缺不重、分组正确、结论均为 pass；
 - 所有证据引用都能解析到真实对象（pytest 函数 / 评估用例 / 横向 smoke）；
 - 证据失效、数量不符、缺自动化证据时校验必须报错；
-- 对照表包含 35 条且按 16.1~16.6 分组；CLI 严格模式退出码为 0。
+- 对照表包含全部条目且按 16.1~16.6 分组；CLI 严格模式退出码为 0。
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ from eval.check_acc import (
 pytestmark = pytest.mark.unit
 
 
-def test_matrix_has_exactly_35_items_in_order() -> None:
+def test_matrix_has_expected_items_in_order() -> None:
     items = load_matrix()["items"]
     assert [item["id"] for item in items] == list(EXPECTED_IDS)
 

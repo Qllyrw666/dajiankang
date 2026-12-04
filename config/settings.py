@@ -137,6 +137,15 @@ class Settings(BaseSettings):
     memory_prompt_char_budget: int = 300  # 历史背景合计字符预算
     memory_expose_rewrite: bool = False  # 是否回显 X-Resolved-Question（debug 用）
 
+    # --- S8a 组合链（确定性多跳：串行两次 18 类模板，不新增 Cypher）---
+    # 默认开启（与 enable_subgraph 同类：确定性、只在共现问法下触发、有缺口闸门兜底）。
+    # 关闭时 chain 检测不注册，行为与改造前逐字节一致。
+    enable_chain_query: bool = True
+    chain_top_n: int = 2  # 只对前 N 个中间实体做第二跳（证据预算 ≤12，见下）
+    chain_hop1_limit: int = 6  # 第一跳最多保留几个中间实体
+    chain_per_mid: int = 5  # 每个中间实体第二跳最多取几条
+    chain_evidence_max: int = 12  # 链内证据上限（evidence_max_items=20 之内）
+
     # --- 启动预热 ---
     # 默认关闭：存活探针与单元测试保持"零外部依赖"契约。开启后由 lifespan 在
     # 后台线程加载 BGE-M3 + 打开 Milvus + 构建 BM25（约 16s / +2.5GB），

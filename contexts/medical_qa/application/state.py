@@ -93,6 +93,8 @@ class QAState(TypedDict, total=False):
     bare_new_subject: bool
     # 内部标记（不写入 Answer、不返回给用户），仅用于编排分支判断
     internal_flags: Required[list[str]]
+    #: S8a 组合链：命中的链名（空串 = 未命中，走原有 18 类 / 开放路径）
+    chain_key: str
 
 
 class QADependencies:
@@ -135,6 +137,12 @@ class QADependencies:
         memory: ConversationMemoryPort | None = None,
         memory_prompt_turns: int = 3,
         memory_prompt_char_budget: int = 300,
+        # --- S8a 组合链（默认关闭：不配置即完全走原有路径，行为逐字节不变）---
+        chain_enabled: bool = False,
+        chain_top_n: int = 2,
+        chain_hop1_limit: int = 6,
+        chain_per_mid: int = 5,
+        chain_evidence_max: int = 12,
     ) -> None:
         self.kg = kg
         self.documents = documents
@@ -163,6 +171,12 @@ class QADependencies:
         self.memory = memory
         self.memory_prompt_turns = max(1, int(memory_prompt_turns))
         self.memory_prompt_char_budget = max(0, int(memory_prompt_char_budget))
+        # S8a：组合链的能力开关与预算（默认关闭，等价于改造前行为）
+        self.chain_enabled = bool(chain_enabled)
+        self.chain_top_n = max(1, int(chain_top_n))
+        self.chain_hop1_limit = max(1, int(chain_hop1_limit))
+        self.chain_per_mid = max(1, int(chain_per_mid))
+        self.chain_evidence_max = max(1, int(chain_evidence_max))
         self._resources: list[object] = []
         self._close_lock = threading.Lock()
         self._closed = False

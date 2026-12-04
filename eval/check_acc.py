@@ -1,4 +1,4 @@
-"""S7：ACC-001~035 可执行验收矩阵校验与对照表生成。
+"""S7：ACC-001~036 可执行验收矩阵校验与对照表生成。
 
 「可执行」的含义：矩阵里的每条证据都能被机器解析到真实对象——
 - `pytest` 证据：文件存在，且函数 / 类方法在 AST 里真实存在；
@@ -11,7 +11,7 @@
 用法::
 
     py -3.12 eval/check_acc.py              # 校验 + 生成对照表
-    py -3.12 eval/check_acc.py --strict     # 还要求 35 条全部 pass
+    py -3.12 eval/check_acc.py --strict     # 还要求 36 条全部 pass
     py -3.12 eval/check_acc.py --no-write   # 只校验
 """
 
@@ -49,7 +49,7 @@ __all__ = [
 
 DEFAULT_MATRIX_PATH = PROJECT_ROOT / "eval" / "acc_matrix.yaml"
 DEFAULT_TABLE_PATH = PROJECT_ROOT / "eval" / "ACC验收对照表.md"
-EXPECTED_IDS = tuple(f"ACC-{index:03d}" for index in range(1, 36))
+EXPECTED_IDS = tuple(f"ACC-{index:03d}" for index in range(1, 37))
 VALID_CONCLUSIONS = ("pass", "partial", "gap")
 _SECTIONS = ("16.1", "16.2", "16.3", "16.4", "16.5", "16.6")
 
@@ -196,7 +196,7 @@ def render_table(matrix: dict[str, Any]) -> str:
     items = matrix.get("items") or []
     counts = {key: sum(1 for item in items if item.get("conclusion") == key) for key in VALID_CONCLUSIONS}
     lines = [
-        "# S7 ACC-001~035 验收对照表",
+        "# S7 ACC-001~036 验收对照表",
         "",
         f"> 生成时间：{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}　"
         f"来源：`{matrix.get('source', '需求规格说明书第 16 章')}`",
@@ -240,11 +240,11 @@ def write_table(matrix: dict[str, Any], path: Path | None = None) -> Path:
 
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="ACC-001~035 验收矩阵校验")
+    parser = argparse.ArgumentParser(description="ACC-001~036 验收矩阵校验")
     parser.add_argument("--matrix", type=Path, default=DEFAULT_MATRIX_PATH)
     parser.add_argument("--out", type=Path, default=DEFAULT_TABLE_PATH)
     parser.add_argument("--no-write", action="store_true", help="只校验，不生成对照表")
-    parser.add_argument("--strict", action="store_true", help="要求 35 条全部为 pass")
+    parser.add_argument("--strict", action="store_true", help="要求 36 条全部为 pass")
     return parser.parse_args(argv)
 
 

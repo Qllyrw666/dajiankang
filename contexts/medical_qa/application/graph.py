@@ -50,6 +50,17 @@ from contexts.medical_qa.application.aspect import (
     missing_aspect_text,
 )
 from contexts.medical_qa.application.guards import GuardOutcome, guard_answer
+from contexts.medical_qa.application.chain import chain_available, run_chain
+from contexts.medical_qa.application.chain_rules import (
+    chain_flag,
+    chain_of_flags,
+    detect_chain,
+)
+from contexts.medical_qa.application.evidence_gate import (
+    CHAIN_PARTIAL_FLAG,
+    chain_partial_text,
+    refused_by_gate,
+)
 from contexts.medical_qa.application.conversation import (
     ConversationContext,
     ConversationTurn,
@@ -297,6 +308,8 @@ class QAService:
                     "cache_key": "",
                     "cache_hit": False,
                     "internal_flags": [],
+                    # S8a：链名（空串 = 未命中），必须显式给初始值，避免跨请求串味
+                    "chain_key": "",
                     # --- P0 会话记忆：初始值必须显式给全，避免跨请求串味 ---
                     "session_id": effective_session,
                     "memory_context": None,
@@ -525,6 +538,31 @@ def build_graph(
         # 这一步必须压在 LLM 兜底之前——否则「哪个科室治疗低钙血症」会先被
         # disease_treatment 关键词吃掉，检索拿治疗面，模型再用常识补一个科室名。
         primary_hint = next((h for h in hints if h.is_identified), None)
+        # S8a 组合链：共现问法 + 主体类型匹配才认链，优先级高于 aspect 与 18 类。
+        # 必须放在 detect_aspect **之前**：drugs / complications 不是强面向，
+        # 规则高置信度时 aspect 会被清空（见下方 not default_intent 分支），问题留在
+        # 18 类模板上，链永远不触发——这正是"能跑但演示走不到"的根因。
+        chain_key = ""
+        if deps.chain_enabled and primary_hint is not None and primary_hint.is_identified:
+            chain_key = detect_chain(question.normalized, primary_hint.type)
+            # 链 3 依赖 kg_subgraph 端口：未注入时整条链不成立，回落原路径
+            if chain_key and not chain_available(deps, chain_key):
+                chain_key = ""
+        if chain_key:
+            chain_subject = intent.subject if intent.subject.is_identified else primary_hint
+            return {
+                "safety": safety,
+                "entity_hints": hints,
+                "intent": Intent(
+                    query_type=QueryType.OPEN_QUESTION,
+                    subject=chain_subject,
+                    food_relation=intent.food_relation,
+                    confidence=intent.confidence,
+                    raw_question=question.normalized,
+                ),
+                "chain_key": chain_key,
+                "internal_flags": flags + [chain_flag(chain_key)],
+            }
         aspect = detect_aspect(
             question.normalized,
             subject_type=primary_hint.type if primary_hint is not None else None,
@@ -618,6 +656,9 @@ def build_graph(
         """
         if not state.get("bare_new_subject"):
             return {}
+        # S8a：链只回答本轮显式问法，不继承也不被继承（链不是 18 类固定意图）
+        if chain_of_flags(state.get("internal_flags")):
+            return {}
         flags = list(state.get("internal_flags") or [])
         # v3.2：本轮命中文献/开放信号时**不得**继承固定类。
         # 反例（真机实测）：高血压吃什么药 → 那糖尿病的研究进展呢，会被上一轮的
@@ -667,6 +708,9 @@ def build_graph(
             return {"retrieval_plan": [], "internal_flags": flags + ["rejected"]}
         if qt is QueryType.DIRECT_ANSWER:
             return {"retrieval_plan": [], "internal_flags": flags + ["direct"]}
+        # S8a 组合链：独立节点（不动 retrieve 的既有逻辑），回答仍由 generate 统一生成
+        if chain_of_flags(flags):
+            return {"retrieval_plan": ["chain"], "internal_flags": flags}
         # 面向检索：只取该信息面（1 次 Cypher），不走 18 类模板——
         # 模板会按固定类型取回"另一个方面"的证据，既吃预算又把模型带偏。
         if aspect_of_flags(flags):
@@ -778,6 +822,52 @@ def build_graph(
             reasons.append(DegradeReason.EMPTY_RESULT)
         return {"evidence": bundle, "degrade_reasons": reasons}
 
+    def chain(state: QAState) -> dict:
+        """S8a 组合链：串行两次 18 类模板（或一次子图），**只产证据不产答案**。
+
+        三态收敛（与 v4 验收一致）：
+        - ``empty``：两跳全空 → ``EMPTY_RESULT``（既有 no_result 语义，不虚构）；
+        - ``partial``：第一跳有、第二跳一条都没有 → ``chain_partial`` 标记，
+          由 ``generate`` 出"未收录"话术、``reliability`` 判 UNSUPPORTED，
+          **不写降级原因**（否则 degraded=true，把"未收录"污染成"服务降级"）；
+        - 正常：证据合并进状态，后续走既有 generate / reliability / finalize。
+        """
+        key = chain_of_flags(state.get("internal_flags") or "") or str(
+            state.get("chain_key") or ""
+        )
+        intent = state["intent"]
+        flags = list(state.get("internal_flags") or [])
+        reasons: list[DegradeReason] = list(state.get("degrade_reasons") or [])
+        try:
+            outcome = run_chain(
+                deps,
+                key,
+                intent.subject,
+                deadline_at=Deadline.after(deps.retrieval_budget_seconds).at_value,
+            )
+        except Exception as exc:  # noqa: BLE001 - 单链异常不得升级为整站故障
+            logger.warning("组合链执行失败，按图谱不可用降级: %s", type(exc).__name__)
+            if DegradeReason.KG_UNAVAILABLE not in reasons:
+                reasons.append(DegradeReason.KG_UNAVAILABLE)
+            return {
+                "evidence": EvidenceBundle(),
+                "internal_flags": flags + [CHAIN_PARTIAL_FLAG],
+                "degrade_reasons": reasons,
+            }
+
+        if outcome.empty:
+            if DegradeReason.EMPTY_RESULT not in reasons:
+                reasons.append(DegradeReason.EMPTY_RESULT)
+            return {"evidence": EvidenceBundle(), "internal_flags": flags, "degrade_reasons": reasons}
+
+        if outcome.partial:
+            flags = flags + [CHAIN_PARTIAL_FLAG]
+        return {
+            "evidence": outcome.evidence,
+            "internal_flags": flags,
+            "degrade_reasons": reasons,
+        }
+
     def generate(state: QAState) -> dict:
         """生成回答；失败交给降级链做模板回答（12.3 / FR-026）。"""
         flags = list(state.get("internal_flags") or [])
@@ -785,6 +875,15 @@ def build_graph(
             return {"answer_text": ""}
         if "direct" in flags:
             return {"answer_text": _DIRECT_ANSWER_TEXT}
+        # S8a 证据缺口闸门：链半成功时产确定性"未收录"话术（不是空文本！
+        # 空文本会被 assemble 判成 LLM_FAILED 降级，见 evidence_gate 模块说明）
+        if refused_by_gate(flags):
+            _intent = state["intent"]
+            return {
+                "answer_text": chain_partial_text(
+                    _intent.subject.display, chain_of_flags(flags)
+                )
+            }
 
         bundle: EvidenceBundle = state.get("evidence") or EvidenceBundle()
         intent = state["intent"]
@@ -865,7 +964,7 @@ def build_graph(
         flags = list(state.get("internal_flags") or [])
         # 面向闸门拦下的回答只有一句"未收录"，本质上没有依据可校验；
         # 判 UNSUPPORTED 让它走 insufficient（assemble 的既有语义），不再伪装成"有依据"。
-        if "aspect_missing" in flags:
+        if "aspect_missing" in flags or refused_by_gate(flags):
             return {"reliability": ReliabilityLevel.UNSUPPORTED}
         if "direct" in flags or "rejected" in flags:
             return {"reliability": ReliabilityLevel.SUPPORTED}
@@ -974,6 +1073,7 @@ def build_graph(
     builder.add_node("inherit", inherit)
     builder.add_node("route", route)
     builder.add_node("retrieve", retrieve)
+    builder.add_node("chain", chain)
     builder.add_node("generate", generate)
     builder.add_node("reliability", reliability_check)
     builder.add_node("finalize", finalize)
@@ -996,14 +1096,21 @@ def build_graph(
     )
     builder.add_edge("understand", "inherit")
     builder.add_edge("inherit", "route")
+    def _route_branch(state: QAState) -> str:
+        """路由全序：``shortcut > chain > retrieve``（v4 定稿的唯一真源）。"""
+        flags = state.get("internal_flags") or []
+        if "rejected" in flags or "direct" in flags:
+            return "shortcut"
+        if chain_of_flags(flags):
+            return "chain"
+        return "retrieve"
+
     builder.add_conditional_edges(
         "route",
-        lambda s: "shortcut" if (
-            "rejected" in (s.get("internal_flags") or [])
-            or "direct" in (s.get("internal_flags") or [])
-        ) else "retrieve",
-        {"shortcut": "generate", "retrieve": "retrieve"},
+        _route_branch,
+        {"shortcut": "generate", "chain": "chain", "retrieve": "retrieve"},
     )
+    builder.add_edge("chain", "generate")
     builder.add_edge("retrieve", "generate")
     builder.add_edge("generate", "reliability")
     builder.add_edge("reliability", "finalize")

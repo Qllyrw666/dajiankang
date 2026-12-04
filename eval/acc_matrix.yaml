@@ -1,4 +1,4 @@
-# S7：ACC-001~035 可执行验收矩阵
+# S7：ACC-001~036 可执行验收矩阵
 #
 # 依据：需求规格说明书第 16 章「验收标准」（16.1~16.6）
 # 规则：
@@ -477,3 +477,18 @@ items:
       - {type: eval_case, ref: C21}
     conclusion: pass
     note: 所有对外回答追加「不构成诊断或治疗方案，不能替代医生」边界提示。
+
+  - id: ACC-036
+    title: 组合链多跳可达
+    criterion: 依赖型问题（第一跳结果作为第二跳输入）能够返回两跳证据，且证据指向问题主体
+    section: "16.2 智能问答验收"
+    implementation:
+      - contexts/medical_qa/application/chain_rules.py
+      - contexts/medical_qa/application/chain.py
+      - contexts/medical_qa/application/graph.py
+    evidence:
+      - {type: pytest, ref: "tests/unit/test_s8a_routing.py::test_chain_question_really_reaches_chain_node"}
+      - {type: pytest, ref: "tests/unit/test_s8a_chain.py::test_chain1_filters_root_and_rebases_metadata"}
+      - {type: pytest, ref: "tests/unit/test_s8a_routing.py::test_chain_partial_yields_insufficient_evidence_not_fallback"}
+    conclusion: pass
+    note: 链 1/2 串行两次 18 类模板（零新增 Cypher）；第二跳 metadata.entity 改写为根实体，否则会被判 insufficient_evidence；链半成功出「未收录」话术与 UNSUPPORTED，不降级成服务不可用。

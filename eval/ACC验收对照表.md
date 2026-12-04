@@ -1,13 +1,13 @@
-# S7 ACC-001~035 验收对照表
+# S7 ACC-001~036 验收对照表
 
-> 生成时间：2026-12-04 10:05:35　来源：`docs/01_杏林大健康智能平台需求规格说明书.pdf#第16章`
+> 生成时间：2026-12-04 21:26:06　来源：`docs/01_杏林大健康智能平台需求规格说明书.pdf#第16章`
 > 本表由 `eval/check_acc.py` 从 `eval/acc_matrix.yaml` 生成；所有证据引用均已校验到真实代码/用例。
 
 ## 一、汇总
 
 | 总数 | 通过 | 部分通过 | 缺口 |
 |---|---|---|---|
-| 35 | 35 | 0 | 0 |
+| 36 | 36 | 0 | 0 |
 
 ## 16.1 基础功能验收
 
@@ -35,6 +35,7 @@
 | ACC-015 | 多来源回答 | 复杂问题能够综合多个可用信息来源 | ✅ 通过 | `pytest` tests/unit/test_s5_graph.py::test_open_question_queries_both_sources<br>`smoke` S13 |
 | ACC-016 | 多次查询 | 对复杂问题能够根据前一阶段结果继续查询 | ✅ 通过 | `pytest` tests/unit/test_s5_graph.py::test_open_question_uses_kg_result_as_followup_query_term<br>`smoke` S14 |
 | ACC-017 | 简单问题处理 | 对无需查询的问题能够直接进行回答 | ✅ 通过 | `pytest` tests/unit/test_s5_graph.py::test_simple_greeting_answers_directly_without_retrieval<br>`smoke` S09<br>`pytest` tests/e2e/test_s6_api.py::test_simple_greeting_is_answered_without_retrieval |
+| ACC-036 | 组合链多跳可达 | 依赖型问题（第一跳结果作为第二跳输入）能够返回两跳证据，且证据指向问题主体 | ✅ 通过 | `pytest` tests/unit/test_s8a_routing.py::test_chain_question_really_reaches_chain_node<br>`pytest` tests/unit/test_s8a_chain.py::test_chain1_filters_root_and_rebases_metadata<br>`pytest` tests/unit/test_s8a_routing.py::test_chain_partial_yields_insufficient_evidence_not_fallback |
 
 ## 16.3 可靠性验收
 

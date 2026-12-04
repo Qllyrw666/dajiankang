@@ -165,6 +165,12 @@ def build_dependencies(
         memory=memory,
         memory_prompt_turns=cfg.memory_prompt_turns,
         memory_prompt_char_budget=cfg.memory_prompt_char_budget,
+        # S8a 组合链：默认开启，但只在"共现问法 + 主体类型匹配"时触发
+        chain_enabled=cfg.enable_chain_query,
+        chain_top_n=cfg.chain_top_n,
+        chain_hop1_limit=cfg.chain_hop1_limit,
+        chain_per_mid=cfg.chain_per_mid,
+        chain_evidence_max=cfg.chain_evidence_max,
         resources=owned,
     )
     # 生产环境漏注入增强能力属于配置事故，启动即失败（而不是静默降级）
