@@ -99,6 +99,12 @@ py -3.12 main.py                                        # 127.0.0.1:8000
 py -3.12 -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
+开发期一条命令同时起前后端（Ctrl+C 一并停止；前端 5173，`/api` 自动代理到 8000）：
+
+```bash
+py -3.12 main.py --dev            # 加 --mock 走前端 Mock；--open 就绪后开浏览器；--dry-run 只打印命令
+```
+
 > **必须用 Python 3.12**。本机 `py` 默认指向 3.14（未安装项目依赖），直接 `py main.py`
 > 会报 `ModuleNotFoundError: pydantic_settings`。`main.py` 已内置版本守卫，用错解释器时
 > 会直接给出正确启动方式；也可改用 `.venv\Scripts\python.exe main.py`。
