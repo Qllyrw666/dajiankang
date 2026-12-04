@@ -6025,7 +6025,7 @@
     }
   ],
   "real_llm": {
-    "model": "deepseek-chat",
+    "model": "deepseek-flash",
     "calls": 10,
     "seconds": 31.51,
     "items": [

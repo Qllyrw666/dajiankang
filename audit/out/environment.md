@@ -84,7 +84,7 @@ BGE-M3 本地模型目录 `models/bge-m3` 存在（pytorch_model.bin 2.27GB）�
 | 项 | 值 |
 |---|---|
 | api_base | `https://api.deepseek.com` |
-| model | `deepseek-chat` |
+| model | `deepseek-flash` |
 | API Key 已配置 | **True**（长度 35，不落明文） |
 | 计划 | 全量 80+ 用例用 FakeLLM；真实 LLM 仅 10 次抽检 |
 

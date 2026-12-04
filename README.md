@@ -78,7 +78,7 @@ powershell -ExecutionPolicy Bypass -File scripts/setup_dev_env.ps1
 |---|---|---|
 | `LLM_API_BASE` | OpenAI 兼容地址 | `https://api.deepseek.com` |
 | `LLM_API_KEY` | DeepSeek Key（`SecretStr`，日志脱敏） | 空 |
-| `LLM_MODEL` | 模型名 | `deepseek-chat` |
+| `LLM_MODEL` | 模型名（`deepseek-chat` 即将弃用，基线用 `deepseek-flash`） | `deepseek-flash` |
 | `NEO4J_URI` / `NEO4J_USERNAME` / `NEO4J_PASSWORD` | 图谱连接（勿写 `localhost`，见上） | `neo4j://127.0.0.1:7687` |
 | `NEO4J_DATABASE` | 数据库名 | `ai0923` |
 | `MILVUS_DB_PATH` / `MILVUS_COLLECTION` | 本地向量库 | `milvus_medical.db` |
@@ -116,7 +116,7 @@ py -3.12 main.py --dev            # 加 --mock 走前端 Mock；--open 就绪后
 | `GET` | `/api/v1/health` | 依赖健康检查（`ok` / `degraded` / `unavailable`） |
 | `GET` | `/health` | 轻量存活探针（不查依赖、不加载模型） |
 
-### 响应耗时（本机实测，`deepseek-chat`）
+### 响应耗时（本机实测，`deepseek-flash`）
 
 | 场景 | 优化前 | 优化后 |
 |---|---|---|

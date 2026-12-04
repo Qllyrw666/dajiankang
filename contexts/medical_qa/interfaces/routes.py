@@ -129,6 +129,17 @@ async def ask(
     if answer.status is AnswerStatus.SERVICE_UNAVAILABLE:
         raise ApiError(ErrorCode.SERVICE_UNAVAILABLE)
 
+    # 排障入口：页面上复制的 request_id 必须能在日志里 grep 到这行
+    logger.info(
+        "问答完成 status=%s query_type=%s evidence=%d reliability=%s degraded=%s elapsed=%.2fs",
+        answer.status.value,
+        answer.query_type.value if answer.query_type else "-",
+        len(answer.evidence),
+        answer.reliability.value,
+        answer.degraded,
+        time.perf_counter() - started,
+    )
+
     # A-3：只有「记忆端口已装配」时 trace 才带回 session_id；未启用时一律不回显。
     session_id = trace.get("session_id")
     if session_id:

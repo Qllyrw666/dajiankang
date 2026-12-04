@@ -69,7 +69,7 @@
 | query_type 分布 | {"disease_symptoms": 4, "open_question": 45, "disease_complication": 3, "disease_drugs": 8, "disease_recommended_food": 4, "disease_avoid_food": 3, "disease_exams": 4, "symptom_diseases": 6, "disease_desc": 3, "disease_cause": 2, "disease_prevention": 3, "disease_treatment": 2, "disease_treatment_period": 2, "disease_cure": 2, "disease_susceptible": 2, "drug_diseases": 4, "food_diseases_restricted": 2, "exam_diseases": 4, "None": 2} |
 | degraded | 0 条 |
 | FakeLLM 调用 | 148 次（意图兜底 45 + 生成 103） |
-| 真实 LLM 调用 | 10 次（32.88s），模型 `deepseek-chat` |
+| 真实 LLM 调用 | 10 次（32.88s），模型 `deepseek-flash` |
 
 > FakeLLM 设计：意图兜底固定返回 `open_question`（模拟“模型无可判信息”），生成端把证据改写成“结论 + 要点”结构。因此**低置信度问题的路由结果反映的是“规则未命中 + LLM 兜底不可用”的保守路径**，不是产品在真实 LLM 下的路由结果；真实 LLM 的 10 条抽检单独列出（见 §5.2）。
 

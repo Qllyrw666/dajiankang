@@ -49,7 +49,7 @@ def test_missing_api_key_skips_with_exit_code_2(monkeypatch, capsys) -> None:
     monkeypatch.setattr(
         smoke,
         "get_settings",
-        lambda: SimpleNamespace(llm_api_key=SecretStr(""), llm_model="deepseek-chat"),
+        lambda: SimpleNamespace(llm_api_key=SecretStr(""), llm_model="deepseek-flash"),
     )
     assert smoke.main(["--no-write"]) == 2
     assert "SKIP" in capsys.readouterr().out
@@ -70,8 +70,8 @@ def test_render_marks_result_and_hides_internals() -> None:
         failures=[],
         excerpt="资料显示：常见症状包括……",
     )
-    text = _render([result], max_calls=2, model="deepseek-chat", kb_version="abc123")
+    text = _render([result], max_calls=2, model="deepseek-flash", kb_version="abc123")
     assert "PASS" in text and "1/1 通过" in text
-    assert "G1" in text and "deepseek-chat" in text
+    assert "G1" in text and "deepseek-flash" in text
     for forbidden in ("sk-", "NEO4J_PASSWORD", "Traceback"):
         assert forbidden not in text

@@ -27,7 +27,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from config.logging_config import get_logger
+from config.logging_config import get_logger, reset_request_id, set_request_id
 
 from contexts.medical_qa.infrastructure.errors import InfrastructureError
 from contexts.medical_qa.interfaces.schemas import (
@@ -63,6 +63,14 @@ def get_request_id(request: Request) -> str:
     if isinstance(value, str) and _REQUEST_ID_RE.match(value):
         return value
     return new_request_id()
+
+
+def _log_extra(request: Request) -> dict[str, str]:
+    """日志 ``extra``：让异常日志显式携带 rid，与响应体/响应头保持同一值。"""
+    rid = get_request_id(request)
+    if getattr(request.state, "request_id", "") != rid:
+        request.state.request_id = rid
+    return {"request_id": rid}
 
 
 class ApiError(Exception):
@@ -113,7 +121,11 @@ class RequestIdMiddleware:
                 message = {**message, "headers": raw}
             await send(message)
 
-        await self.app(scope, receive, send_with_id)
+        token = set_request_id(rid)
+        try:
+            await self.app(scope, receive, send_with_id)
+        finally:
+            reset_request_id(token)
 
 
 def error_response(
@@ -176,14 +188,16 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(ApiError)
     async def _api_error(request: Request, exc: ApiError) -> JSONResponse:
-        logger.warning("接口可归因错误: %s", exc.code.value)
+        logger.warning("接口可归因错误: %s", exc.code.value, extra=_log_extra(request))
         return error_response(
             exc.code, request, message=exc.message, headers=exc.headers
         )
 
     @app.exception_handler(RequestValidationError)
     async def _validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
-        logger.warning("请求校验失败: %s", _validation_message(exc))
+        logger.warning(
+            "请求校验失败: %s", _validation_message(exc), extra=_log_extra(request)
+        )
         return error_response(
             ErrorCode.INVALID_REQUEST, request, message=_validation_message(exc)
         )
@@ -191,17 +205,19 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(StarletteHTTPException)
     async def _http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:
         code = _status_to_code(exc.status_code)
-        logger.warning("HTTP 异常映射: %s -> %s", exc.status_code, code.value)
+        logger.warning(
+            "HTTP 异常映射: %s -> %s", exc.status_code, code.value, extra=_log_extra(request)
+        )
         return error_response(code, request, headers=getattr(exc, "headers", None))
 
     @app.exception_handler(InfrastructureError)
     async def _infra_error(request: Request, exc: InfrastructureError) -> JSONResponse:
         # 只记异常类型，绝不回显 message（可能含连接串/查询语句）
-        logger.error("依赖故障: %s", type(exc).__name__)
+        logger.error("依赖故障: %s", type(exc).__name__, extra=_log_extra(request))
         return error_response(ErrorCode.SERVICE_UNAVAILABLE, request)
 
     @app.exception_handler(Exception)
     async def _unexpected(request: Request, exc: Exception) -> JSONResponse:
         # FR-027 / ACC-031：内部异常只记类型，响应为通用 500 错误体
-        logger.error("接口未预期异常: %s", type(exc).__name__)
+        logger.error("接口未预期异常: %s", type(exc).__name__, extra=_log_extra(request))
         return error_response(ErrorCode.INTERNAL_ERROR, request)

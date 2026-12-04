@@ -43,7 +43,7 @@ class Settings(BaseSettings):
     # --- LLM（OpenAI 兼容协议）---
     llm_api_base: str = "https://api.deepseek.com"
     llm_api_key: SecretStr = Field(default=SecretStr(""), repr=False)
-    llm_model: str = "deepseek-chat"
+    llm_model: str = "deepseek-flash"
     llm_timeout_seconds: float = 30.0
     llm_temperature: float = 0.1
     # 600 字中文回答约 900~1200 token，1024 会在句中断开

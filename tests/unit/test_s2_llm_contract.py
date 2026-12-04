@@ -58,7 +58,9 @@ def test_constructor_args_come_from_settings():
     adapter.chat("sys", "user")
     assert len(FakeChatOpenAI.created) == 1
     kwargs = FakeChatOpenAI.created[0]
-    assert kwargs["model"] == settings.llm_model == "deepseek-chat"
+    # deepseek-chat 即将弃用，基线统一为 deepseek-flash（settings 默认值与 .env.example
+    # 同值），因此这里显式锁定型号，防止回退到旧模型
+    assert kwargs["model"] == settings.llm_model == "deepseek-flash"
     # langchain-openai 1.x 规范参数名（旧名 openai_api_base/openai_api_key/request_timeout
     # 只是字段别名，属遗留写法）
     assert kwargs["base_url"] == settings.llm_api_base

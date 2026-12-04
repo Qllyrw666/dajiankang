@@ -17,10 +17,31 @@ FR-027 / NFR-USE-04 / ACC-030/031：内部错误、堆栈、密钥不得出现�
 
 from __future__ import annotations
 
+import contextvars
 import logging
 from typing import Iterable
 
 from .settings import Settings, get_settings
+
+#: 请求级 request_id 上下文（接口层中间件写入，日志过滤器读取）。
+#: 用 contextvar 而不是全局变量：asyncio.to_thread 会复制当前上下文，
+#: 因此线程池里产生的日志也能带上同一个 rid。
+_REQUEST_ID: contextvars.ContextVar[str] = contextvars.ContextVar("request_id", default="-")
+
+
+def set_request_id(request_id: str) -> contextvars.Token:
+    return _REQUEST_ID.set(request_id or "-")
+
+
+def reset_request_id(token: contextvars.Token) -> None:
+    try:
+        _REQUEST_ID.reset(token)
+    except ValueError:  # pragma: no cover - token 已失效时保持静默
+        pass
+
+
+def current_request_id() -> str:
+    return _REQUEST_ID.get()
 
 _REDACTED = "***REDACTED***"
 _MIN_SECRET_LEN = 6
@@ -54,6 +75,18 @@ class RedactingFormatter(logging.Formatter):
 
     def format(self, record: logging.LogRecord) -> str:
         return redact(super().format(record), _SECRETS)
+
+
+class RequestIdLogFilter(logging.Filter):
+    """给每条日志补 ``request_id`` 字段，便于用页面复制的 id 直接 grep。
+
+    中间件之外（启动、后台预热线程）没有请求上下文，统一记为 ``-``。
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if not getattr(record, "request_id", None):
+            record.request_id = _REQUEST_ID.get()
+        return True
 
 
 class SecretRedactingFilter(logging.Filter):
@@ -109,7 +142,7 @@ def setup_logging(level: str | None = None, settings: Settings | None = None) ->
     add_secrets(cfg.secret_values)
 
     fmt = RedactingFormatter(
-        "%(asctime)s | %(levelname)-7s | %(name)s | %(message)s",
+        "%(asctime)s | %(levelname)-7s | rid=%(request_id)s | %(name)s | %(message)s",
         datefmt="%Y-%m-%d %H:%M:%S",
     )
 
@@ -119,6 +152,8 @@ def setup_logging(level: str | None = None, settings: Settings | None = None) ->
         handler.setFormatter(fmt)
         if not any(isinstance(f, SecretRedactingFilter) for f in handler.filters):
             handler.addFilter(SecretRedactingFilter(_SECRETS))
+        if not any(isinstance(f, RequestIdLogFilter) for f in handler.filters):
+            handler.addFilter(RequestIdLogFilter())
 
     _route_third_party_to_root(fmt)
 

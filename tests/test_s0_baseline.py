@@ -104,7 +104,7 @@ def test_settings_load_secret_without_leaking() -> None:
     # 必须是 IPv4 回环字面量：localhost 在 Windows 上优先解析 ::1，首次建连慢 4s
     assert settings.neo4j_uri == "neo4j://127.0.0.1:7687"
     assert settings.neo4j_password.get_secret_value(), "Neo4j 口令未配置"
-    assert settings.llm_model == "deepseek-chat"
+    assert settings.llm_model == "deepseek-flash"
 
 
 @pytest.mark.unit

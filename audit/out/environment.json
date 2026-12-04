@@ -164,7 +164,7 @@
   },
   "llm": {
     "api_base": "https://api.deepseek.com",
-    "model": "deepseek-chat",
+    "model": "deepseek-flash",
     "api_key_configured": true,
     "api_key_len": 35
   },
