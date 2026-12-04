@@ -15,6 +15,10 @@
 from __future__ import annotations
 
 from .enums import EntityType, QueryType
+from .relations import (
+    FACET_RELATIONS as _RELATION_FACET_RELATIONS,
+    RELATIONS,
+)
 from .value_objects import Intent
 
 __all__ = [
@@ -29,40 +33,13 @@ __all__ = [
     "root_entity_type",
 ]
 
-#: 子图适配器允许出现的关系类型（白名单；绝不来自用户输入）
-RELATIONS: frozenset[str] = frozenset({
-    "has_symptom",
-    "acompany_with",
-    "no_eat",
-    "do_eat",
-    "recommand_eat",
-    "command_drug",
-    "recommand_drug",
-    "need_check",
-    "belongs_to",
-    "drugs_of",
-})
-
 #: 允许读取的 Disease 属性（白名单）
 DISEASE_PROPERTIES: frozenset[str] = frozenset({
     "desc", "cause", "prevent", "cure_lasttime", "cure_way", "cure_prob", "easy_get",
+    # 科室两条通道之一：属性是**分诊口径**（平均 1.9 项，含「内科」这类上级科室），
+    # 比单值关系 ``belongs_to`` 更贴近"我该挂什么科"的问法。
+    "cure_department",
 })
-
-#: facet → 需要拉取的关系（方向由适配器按"主体标签 + 关系"决定）
-FACET_RELATIONS: dict[str, tuple[str, ...]] = {
-    "definition": (),                                   # 只用属性 desc
-    "cause": (),                                        # cause
-    "prevention": (),                                   # prevent
-    "treatment": (),                                    # cure_way / cure_lasttime / cure_prob
-    "susceptible": (),                                  # easy_get
-    "symptoms": ("has_symptom",),
-    "drugs": ("command_drug", "recommand_drug"),
-    "food": ("do_eat", "recommand_eat", "no_eat"),
-    "checks": ("need_check",),
-    "complications": ("acompany_with",),
-    "department": ("belongs_to",),
-    "manufacturer": ("drugs_of",),
-}
 
 #: facet → 需要读取的属性
 FACET_PROPERTIES: dict[str, tuple[str, ...]] = {
@@ -76,8 +53,14 @@ FACET_PROPERTIES: dict[str, tuple[str, ...]] = {
     "food": (),
     "checks": (),
     "complications": (),
-    "department": (),
+    "department": ("cure_department",),
     "manufacturer": (),
+}
+
+#: facet → 需要拉取的关系（方向由适配器按"主体标签 + 关系"决定）。
+#: 关系侧由 ``domain.relations`` 派生，这里只负责「哪些 facet 存在」这一层键。
+FACET_RELATIONS: dict[str, tuple[str, ...]] = {
+    facet: _RELATION_FACET_RELATIONS.get(facet, ()) for facet in FACET_PROPERTIES
 }
 
 FACETS: frozenset[str] = frozenset(FACET_RELATIONS)

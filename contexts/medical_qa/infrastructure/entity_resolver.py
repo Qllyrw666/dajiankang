@@ -41,14 +41,16 @@ __all__ = [
     "SYMPTOM_SYNONYMS",
 ]
 
-# 只解析 18 类固定问答涉及的 5 类主体；Department / Producer 不在范围内。
-# 值：(实体类型, 同长度时的优先级，越小越优先)
+# 值：(实体类型, 同长度时的优先级，越小越优先)。
+# Department 是 v6 新增（反向问法「心内科看哪些病」需要科室作主体），优先级最低；
+# Producer 仍不解析：251 条 drugs_of 两端同名，厂商数据不可用。
 LABEL_ENTITY_TYPES: dict[str, tuple[EntityType, int]] = {
     "Disease": (EntityType.DISEASE, 0),
     "Symptom": (EntityType.SYMPTOM, 1),
     "Drug": (EntityType.DRUG, 2),
     "Food": (EntityType.FOOD, 3),
     "Check": (EntityType.EXAM, 4),
+    "Department": (EntityType.DEPARTMENT, 5),
 }
 
 # 白名单常量 Cypher：标签是模块级常量，不接受用户输入；无参数、只读。
@@ -145,12 +147,19 @@ class GraphEntityResolver:
             return ()
 
         names = self._all_names()
-        hits: list[tuple[int, int, str, EntityType, tuple[str, ...]]] = []
+        # 命中项：(名称长度, 标签优先级, 图谱原名, 实体类型, 别名, 出现位置 span)
+        hits: list[tuple[int, int, str, EntityType, tuple[str, ...], tuple[int, int]]] = []
         for label, (entity_type, priority) in LABEL_ENTITY_TYPES.items():
             for graph_name in names.get(label, ()):
                 normalized = _nfkc(graph_name)
                 if len(normalized) >= _MIN_NAME_LENGTH and normalized in text:
-                    hits.append((len(normalized), priority, graph_name, entity_type, ()))
+                    index = text.find(normalized)
+                    hits.append(
+                        (
+                            len(normalized), priority, graph_name, entity_type, (),
+                            (index, index + len(normalized)),
+                        )
+                    )
 
         # 症状同义词扩展（只读代码侧映射）：把「嗓子疼」这类库外口语说法映射到库内真实
         # Symptom 名称。目标名称必须确实存在于名称表，否则不产出实体（不凭空造名字）。
@@ -163,15 +172,29 @@ class GraphEntityResolver:
                 graph_name = symptom_names.get(_nfkc(canonical))
                 if graph_name is None:
                     continue
-                hits.append((len(surface), symptom_priority, graph_name, EntityType.SYMPTOM, (surface,)))
+                index = text.find(surface)
+                hits.append(
+                    (
+                        len(surface), symptom_priority, graph_name, EntityType.SYMPTOM,
+                        (surface,), (index, index + len(surface)),
+                    )
+                )
 
         hits.sort(key=lambda item: (-item[0], item[1]))
         out: list[HealthEntity] = []
         seen: set[tuple[str, EntityType]] = set()
-        for _, _, graph_name, entity_type, aliases in hits:
+        # 科室名做「嵌套抑制」：命中「心内科」后，其中的「内科」不再单独算一个科室，
+        # 否则「心内科看哪些病」会同时解析出心内科与内科两个主体。
+        dept_spans: list[tuple[int, int]] = []
+        for _, _, graph_name, entity_type, aliases, span in hits:
             key = (graph_name, entity_type)
             if key in seen:
                 continue
+            if entity_type is EntityType.DEPARTMENT:
+                start, end = span
+                if any(start >= held_start and end <= held_end for held_start, held_end in dept_spans):
+                    continue
+                dept_spans.append(span)
             seen.add(key)
             out.append(HealthEntity(graph_name, entity_type, aliases=aliases))
             if len(out) >= self._max_hits:
@@ -203,6 +226,20 @@ class GraphEntityResolver:
                 if len(out) >= self._max_hits:
                     break
         return tuple(out)
+
+    def known_names(self, label: str) -> tuple[str, ...]:
+        """某标签下的实体全名；标签不在白名单或名称表不可用时返回空 tuple。
+
+        供证据守卫按「面向的目标标签」取白名单（见 ``application/guards.py``）。
+        只读缓存，不额外打库。
+        """
+        if label not in ALL_NAMES_CYPHERS:
+            return ()
+        try:
+            return self._all_names().get(label, ())
+        except Exception as exc:  # noqa: BLE001 - 守卫是增强能力，失败按"无白名单"处理
+            logger.warning("实体名称表读取失败，本次跳过名称守卫: %s", type(exc).__name__)
+            return ()
 
     def clear_cache(self) -> None:
         """供测试或图谱名称变更后显式失效（不自动 TTL，同时清掉失败冷却）。"""

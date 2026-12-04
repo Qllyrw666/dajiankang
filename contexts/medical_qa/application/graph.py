@@ -36,6 +36,20 @@ from contexts.medical_qa.application.answer_generator import (
     AnswerGenerationError,
     GroundedAnswerGenerator,
 )
+from contexts.medical_qa.application.aspect import (
+    DATA_GAP_FACETS,
+    STRONG_ASPECTS,
+    aspect_allows_documents,
+    aspect_flag,
+    aspect_label,
+    aspect_of_flags,
+    aspect_target_label,
+    detect_aspect,
+    evidence_covers_aspect,
+    grouped_facts,
+    missing_aspect_text,
+)
+from contexts.medical_qa.application.guards import GuardOutcome, guard_answer
 from contexts.medical_qa.application.conversation import (
     ConversationContext,
     ConversationTurn,
@@ -109,6 +123,38 @@ _DEFAULT_RULE_CONFIDENCE = 0.6
 # 图谱侧只返回疾病名裸词条，单源无法回答「是什么情况」；文献侧提供补充/佐证。
 # 其余 17 类保持单源优先（零性能回退），空结果时仍按 12.6 回落文献。
 _MULTI_SOURCE_FIXED_TYPES: frozenset[QueryType] = frozenset({QueryType.SYMPTOM_DISEASES})
+
+
+def _guard_text(
+    text: str,
+    bundle: EvidenceBundle,
+    aspect: str,
+    names_provider: object = None,
+) -> GuardOutcome:
+    """对生成文本跑证据守卫；名称白名单按面向的目标标签取（取不到就只查数值）。"""
+    evidence_text = " ".join(item.content for item in bundle.items)
+    target_names: tuple[str, ...] = ()
+    label = aspect_target_label(aspect) if aspect else ""
+    if label and callable(names_provider):
+        try:
+            target_names = tuple(names_provider(label))  # type: ignore[operator]
+        except Exception as exc:  # noqa: BLE001 - 守卫是增强能力，失败降级为只查数值
+            logger.warning("名称白名单读取失败，本次只做数值守卫: %s", type(exc).__name__)
+            target_names = ()
+    return guard_answer(
+        text,
+        evidence_text=evidence_text,
+        target_names=target_names,
+        check_numbers=True,
+        check_entities=bool(target_names),
+    )
+
+
+def _fact_block(bundle: EvidenceBundle, aspect: str) -> str:
+    """把该面向的证据按口径分组，产出 prompt 用的结构化事实块（无面向返回空串）。"""
+    if not aspect:
+        return ""
+    return "\n".join(grouped_facts(bundle, aspect))
 
 
 def _merge_unique(*bundles: EvidenceBundle) -> EvidenceBundle:
@@ -475,12 +521,45 @@ def build_graph(
         # FR-024：寒暄/简单问题由规则确定性地判为 DIRECT_ANSWER（默认置信度 0.6），
         # 这类问题不需要也不应该再让 LLM 改写路线——否则真实 LLM 常把它判成
         # open_question，导致多一次模型调用 + 文献检索（ACC-017 退化为慢速检索）。
+        # v6 面向优先：一旦识别出「用户问的是哪个方面」（科室…），问题类型让位。
+        # 这一步必须压在 LLM 兜底之前——否则「哪个科室治疗低钙血症」会先被
+        # disease_treatment 关键词吃掉，检索拿治疗面，模型再用常识补一个科室名。
+        primary_hint = next((h for h in hints if h.is_identified), None)
+        aspect = detect_aspect(
+            question.normalized,
+            subject_type=primary_hint.type if primary_hint is not None else None,
+        )
+        # 已有对应 18 类类型的问题（吃什么药 / 做什么检查 / 忌口 / 并发症）不夺权，
+        # 只在规则只能给出低置信度默认值时接管——否则黄金集的 query_type 会集体翻转。
+        if aspect and aspect not in STRONG_ASPECTS and not default_intent:
+            aspect = ""
+        if aspect:
+            intent = Intent(
+                query_type=QueryType.OPEN_QUESTION,
+                subject=intent.subject,
+                food_relation=intent.food_relation,
+                confidence=intent.confidence,
+                raw_question=question.normalized,
+            )
+            flags = flags + [aspect_flag(aspect)]
+
         if (
-            intent.query_type is not QueryType.DIRECT_ANSWER
+            not aspect
+            and intent.query_type is not QueryType.DIRECT_ANSWER
             and intent.confidence < deps.llm_confidence_threshold
         ):
             try:
                 llm_intent = deps.intent_fallback.recognize(question)
+                # 主体已识别时，LLM 不得把问题「降级」成开放式：开放式会拉到全部关系面
+                # 与文献，等于放弃已识别主体本可定向回答的方面（「低钙血症看什么科」
+                # 曾经因此答成治疗面）。校验不通过就保留规则结果，属于兜底的「拒绝权」。
+                if (
+                    llm_intent is not None
+                    and hints
+                    and llm_intent.query_type is QueryType.OPEN_QUESTION
+                ):
+                    logger.info("LLM 意图兜底把已识别主体的问题判成开放式，已放弃（保留规则结果）")
+                    llm_intent = None
                 if llm_intent is not None:
                     intent = llm_intent
                     # F2：规则没认出、靠 LLM 兜底才落到固定类（如「日常饮食应该注意什么」
@@ -588,6 +667,10 @@ def build_graph(
             return {"retrieval_plan": [], "internal_flags": flags + ["rejected"]}
         if qt is QueryType.DIRECT_ANSWER:
             return {"retrieval_plan": [], "internal_flags": flags + ["direct"]}
+        # 面向检索：只取该信息面（1 次 Cypher），不走 18 类模板——
+        # 模板会按固定类型取回"另一个方面"的证据，既吃预算又把模型带偏。
+        if aspect_of_flags(flags):
+            return {"retrieval_plan": ["aspect"], "internal_flags": flags}
         if qt.is_fixed:
             # 18 类固定问答：结构化知识优先；空结果时由 retrieve 尝试文献（12.6）。
             # F2：意图来自 LLM 兜底时补文献，避免「规则没认出 → 固定类 → 只查图谱」。
@@ -622,8 +705,11 @@ def build_graph(
         question = state["question"]
         deadline = Deadline.after(deps.retrieval_budget_seconds)
         cross_type = is_cross_type(intent)
+        aspect = aspect_of_flags(flags)
 
-        if "kg" in plan and not cross_type:
+        # 面向命中时不查 18 类模板：那条 Cypher 取回的是"另一个方面"的证据
+        # （问科室却塞进 desc/治疗方式），既多一次往返又会让模型答非所问。
+        if "kg" in plan and not cross_type and not aspect:
             try:
                 kg_bundle.extend(deps.kg.query(intent, limit=deps.kg_limit))
             except Exception as exc:
@@ -641,8 +727,9 @@ def build_graph(
                 kg_bundle.extend(
                     deps.kg_subgraph.query_subgraph(
                         entities=entities,
-                        facets=facets_for_intent(intent),
-                        hops=2,
+                        facets=(aspect,) if aspect else facets_for_intent(intent),
+                        # 面向问题只需一跳：二跳是"药品→疾病→画像"，与所问方面无关
+                        hops=1 if aspect else 2,
                         limit=deps.subgraph_limit,
                         deadline_at=deadline.at_value,
                     )
@@ -660,7 +747,13 @@ def build_graph(
 
         # 固定类图谱空结果时也尝试文献（12.6「可以尝试其他可用的信息来源」）；
         # 症状→疾病在多源计划内即使图谱有结果也照常查文献（用户裁决：接受延迟）。
-        need_document = "document" in plan or (intent.query_type.is_fixed and kg_bundle.is_empty)
+        # 面向问题默认只查图谱：科室/药品/检查/饮食是**闭集**，文献（25 篇）对它们的
+        # 覆盖极低，跑文献只会多一次幻觉机会。症状/并发症是开集，仍保留文献补强。
+        need_document = (
+            "document" in plan
+            or (intent.query_type.is_fixed and kg_bundle.is_empty)
+            or (bool(aspect) and aspect_allows_documents(aspect) and not deadline.expired())
+        )
         if need_document and not deadline.expired():
             try:
                 if deps.documents_multi is not None:
@@ -694,6 +787,33 @@ def build_graph(
             return {"answer_text": _DIRECT_ANSWER_TEXT}
 
         bundle: EvidenceBundle = state.get("evidence") or EvidenceBundle()
+        intent = state["intent"]
+        aspect = aspect_of_flags(flags)
+
+        # 面向闸门（v6）：所问方面在证据里一条都没有 → **不调 LLM**，直接说未收录。
+        # 不这么做的话模型只能用常识补一个（「低钙血症 → 内分泌科」就是这么来的），
+        # 而可靠性检查的二元组覆盖率测不出这一层。
+        if aspect and not evidence_covers_aspect(bundle, aspect):
+            flags = flags + ["aspect_missing"]
+            note = (
+                "（该类信息为已知数据缺口，不是本次没检索到）"
+                if aspect in DATA_GAP_FACETS
+                else ""
+            )
+            logger.info(
+                "qa_aspect subject=%s aspect=%s covered=false gate=missing",
+                intent.subject.display, aspect,
+            )
+            return {
+                "answer_text": missing_aspect_text(intent.subject.display, aspect, note=note),
+                "internal_flags": flags,
+            }
+        if aspect:
+            logger.info(
+                "qa_aspect subject=%s aspect=%s covered=true gate=pass",
+                intent.subject.display, aspect,
+            )
+
         if bundle.is_empty:
             return {"answer_text": ""}
         reasons = list(state.get("degrade_reasons") or [])
@@ -705,13 +825,36 @@ def build_graph(
             history = tuple(t.question for t in context.turns[-deps.memory_prompt_turns:])
         try:
             text = gen.generate(
-                state["question"].normalized, state["intent"], bundle, history=history
+                state["question"].normalized,
+                state["intent"],
+                bundle,
+                history=history,
+                fact_block=_fact_block(bundle, aspect),
             )
-            return {"answer_text": text}
         except AnswerGenerationError:
             if DegradeReason.LLM_FAILED not in reasons:
                 reasons.append(DegradeReason.LLM_FAILED)
             return {"answer_text": "", "degrade_reasons": reasons}
+
+        # 证据守卫：剪掉含"依据外带单位数值"（全局）与"该面向依据外名称"（定向）的句子。
+        # 用剪句而不是重写：多一次 LLM 调用就多一次幻觉机会，还要多吃 3~5 秒。
+        guarded = _guard_text(
+            text, bundle, aspect, getattr(deps.entity_hints, "known_names", None)
+        )
+        if guarded.changed:
+            logger.info(
+                "qa_guard subject=%s aspect=%s pruned_sentences=%d",
+                intent.subject.display, aspect or "-", len(guarded.pruned),
+            )
+        if guarded.empty:
+            # 全篇都被剪掉：退回该面向的结构化事实，仍然只讲依据里有的东西。
+            facts = grouped_facts(bundle, aspect)
+            if not facts:
+                return {"answer_text": "", "degrade_reasons": reasons}
+            text = f"关于「{intent.subject.display}」的{aspect_label(aspect)}：" + "；".join(facts) + "。"
+        else:
+            text = guarded.text
+        return {"answer_text": text}
 
     def reliability_check(state: QAState) -> dict:
         """FR-023 / 12.5：依据检查；检查失败返回 UNKNOWN 且不阻断问答。
@@ -720,6 +863,10 @@ def build_graph(
         否则会把寒暄错误标记为「依据不足」。
         """
         flags = list(state.get("internal_flags") or [])
+        # 面向闸门拦下的回答只有一句"未收录"，本质上没有依据可校验；
+        # 判 UNSUPPORTED 让它走 insufficient（assemble 的既有语义），不再伪装成"有依据"。
+        if "aspect_missing" in flags:
+            return {"reliability": ReliabilityLevel.UNSUPPORTED}
         if "direct" in flags or "rejected" in flags:
             return {"reliability": ReliabilityLevel.SUPPORTED}
         text = str(state.get("answer_text") or "")

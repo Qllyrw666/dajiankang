@@ -43,6 +43,13 @@ SYNONYM_GROUPS: tuple[tuple[tuple[str, ...], EntityType], ...] = (
     (("心肌梗死", "心梗"), EntityType.DISEASE),
     (("甲状腺功能亢进症", "甲亢"), EntityType.DISEASE),
     (("甲状腺功能减退症", "甲减"), EntityType.DISEASE),
+    # --- 科室 ---
+    # 口语里"看心脏内科/心血管内科"，图谱科室节点用的是简称；目标名不存在时静默丢弃。
+    (("心内科", "心血管内科", "心脏内科"), EntityType.DEPARTMENT),
+    (("呼吸内科", "呼吸科"), EntityType.DEPARTMENT),
+    (("消化内科", "消化科"), EntityType.DEPARTMENT),
+    (("儿科综合", "儿科"), EntityType.DEPARTMENT),
+    (("耳鼻喉科", "五官科"), EntityType.DEPARTMENT),
     # --- 检查 ---
     (("血常规", "抽血"), EntityType.EXAM),
     (("X线检查", "X线", "拍片子"), EntityType.EXAM),

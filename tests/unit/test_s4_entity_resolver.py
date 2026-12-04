@@ -25,6 +25,8 @@ NAMES: dict[str, list[str]] = {
     "Drug": ["甘油氯化钠注射液", "甲钴胺注射液"],
     "Food": ["豆腐", "冻豆腐", "海参（水浸）"],
     "Check": ["泪液电解质", "血管性血友病因子抗原（vWF:,Ag）"],
+    # v6：科室可作主体（反向问法「心内科看哪些病」）
+    "Department": ["心内科", "内科", "呼吸内科"],
 }
 
 
@@ -44,7 +46,9 @@ def client() -> MagicMock:
 
 def test_name_lookup_cyphers_are_readonly_constants():
     assert set(ALL_NAMES_CYPHERS) == set(LABEL_ENTITY_TYPES)
-    assert set(LABEL_ENTITY_TYPES) == {"Disease", "Symptom", "Drug", "Food", "Check"}
+    assert set(LABEL_ENTITY_TYPES) == {
+        "Disease", "Symptom", "Drug", "Food", "Check", "Department",
+    }
     for label, cypher in ALL_NAMES_CYPHERS.items():
         Neo4jReadOnlyClient.assert_read_only(cypher)
         assert cypher.startswith(f"MATCH (n:{label})")
@@ -52,14 +56,17 @@ def test_name_lookup_cyphers_are_readonly_constants():
         assert "RETURN DISTINCT" in cypher
 
 
-def test_label_mapping_covers_five_subject_types():
+def test_label_mapping_covers_six_subject_types():
     types = {t for t, _ in LABEL_ENTITY_TYPES.values()}
     assert types == {
         EntityType.DISEASE, EntityType.SYMPTOM, EntityType.DRUG,
-        EntityType.FOOD, EntityType.EXAM,
+        EntityType.FOOD, EntityType.EXAM, EntityType.DEPARTMENT,
     }
-    assert "Department" not in ALL_NAMES_CYPHERS
+    # 厂商数据不可用（251 条两端同名），永不作主体
     assert "Producer" not in ALL_NAMES_CYPHERS
+    assert LABEL_ENTITY_TYPES["Department"][1] == max(
+        priority for _, priority in LABEL_ENTITY_TYPES.values()
+    ), "科室优先级最低，避免抢走同名疾病/症状"
 
 
 def test_resolve_orders_by_longest_matched_name(client):

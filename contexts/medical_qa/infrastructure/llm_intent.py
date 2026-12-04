@@ -16,6 +16,7 @@ from config.logging_config import get_logger
 
 from contexts.medical_qa.domain.enums import EntityType, FoodRelation, QueryType
 from contexts.medical_qa.domain.ports import LlmPort
+from contexts.medical_qa.domain.rules import SIMPLE_GREETINGS
 from contexts.medical_qa.domain.value_objects import HealthEntity, Intent, Question
 
 logger = get_logger(__name__)
@@ -50,6 +51,18 @@ _ENTITY_TYPES: dict[str, EntityType] = {
 
 _JSON_OBJECT = re.compile(r"\{[^{}]*\}")
 
+# 「简单问题直答」的接受条件（FR-024）：与 domain 规则同口径——≤6 字且命中寒暄词。
+# 不加这条时，LLM 会把「低钙血症看什么科」判成 direct_answer，用户收到一句寒暄。
+_DIRECT_ANSWER_MAX_CHARS = 6
+
+
+def _is_greeting(text: str) -> bool:
+    normalized = " ".join((text or "").split())
+    if not normalized or len(normalized) > _DIRECT_ANSWER_MAX_CHARS:
+        return False
+    lowered = normalized.lower()
+    return any(greeting in lowered for greeting in SIMPLE_GREETINGS)
+
 
 class LlmIntentRecognizer:
     """规则识别失败时的 LLM 兜底；构造不发起任何网络请求。"""
@@ -82,6 +95,11 @@ class LlmIntentRecognizer:
             if qt_value not in ALLOWED_LLM_QUERY_TYPES:
                 return None
             query_type = QueryType(qt_value)
+            # 「简单问题直答」只对 ≤6 字寒暄开放：LLM 把业务问题判成直答时放弃兜底，
+            # 让 ``understand`` 保留规则结果（宁可答得保守，也不回一句寒暄）。
+            if query_type is QueryType.DIRECT_ANSWER and not _is_greeting(normalized_question):
+                logger.info("LLM 意图兜底把业务问题判成直答，已放弃（保留规则结果）")
+                return None
             # entity_type 同样只接受白名单；非法值视为不可信输出，整条放弃兜底
             et_value = str(data.get("entity_type") or "unknown")
             if et_value not in _ENTITY_TYPES:

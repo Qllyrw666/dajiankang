@@ -42,17 +42,20 @@ ANSWER_SYSTEM = """你是「杏林大健康」的信息问答助手，读者是�
 
 【允许】
 - 对依据做归纳、合并、排序、对比、解释术语，把多条事实串成因果或先后关系；
-- 补充 2~3 句公认的医学常识（如"普通感冒多由病毒引起"），自然融入正文，系统会在末尾统一核验；
 - 给出休息、补水、通风、饮食清淡这类非处方性生活建议。
 
 【必须来自依据】
-- 药名、剂量、疗程、检查数值、治愈率、禁忌；依据里没有的数值一律不写。
+- 科室名、药名、检查名、剂量、疗程、检查数值、治愈率、禁忌：必须与原依据一致，
+  依据里没有的一律不写，也不得用常识推测这些具体名称；
+- 依据没有覆盖用户所问的那个方面时，用一句话说明"现有资料未收录该方面"，
+  不得改用常识补全，也不要换一个方面替用户回答。
 
 【禁止】
-- 不得编造依据中不存在的事实、药物或数据；
+- 不得编造依据中不存在的事实、药物、检查、科室或数据；
 - 不得下明确诊断，不得替代医生做个体化决策；
 - 不要写"建议咨询医生 / 不能替代医生 / 仅供参考"这类话，系统会在末尾统一说明一句；
-- 不要复述检索过程（如"资料显示""现有资料仅列出"），直接讲知识。
+- 不要复述检索过程（如"资料显示""现有资料仅列出"）——但依据未覆盖所问方面时，
+  必须明确写出"现有资料未收录该方面"，这不属于复述检索过程。
 
 【篇幅】300~600 字，中文口语化，简洁成段，少用符号堆砌。"""
 
@@ -90,16 +93,21 @@ class GroundedAnswerGenerator:
         intent: Intent,
         evidence: EvidenceBundle,
         history: tuple[str, ...] = (),
+        fact_block: str = "",
     ) -> str:
         """返回中文回答文本；任何故障抛 ``AnswerGenerationError``。
 
         ``history`` 只含**历史问题**（不含答案）：用于理解指代，不引入新事实，
         也不进入 ``EvidenceBundle``——依据检查语义因此完全不变。
+        ``fact_block`` 是已按口径分好组的**结构化事实**（由应用层从证据元数据生成），
+        放进 prompt 让模型照抄名称、只负责组织语言，避免它自己补一个科室/药名。
         """
         if evidence.is_empty:
             raise AnswerGenerationError("无可用依据，跳过生成")
         try:
-            user = self._build_user_prompt(question, intent, evidence, history=history)
+            user = self._build_user_prompt(
+                question, intent, evidence, history=history, fact_block=fact_block
+            )
             text = self._llm.chat(ANSWER_SYSTEM, user)
         except Exception as exc:
             logger.warning("回答生成失败，转入降级链: %s", type(exc).__name__)
@@ -158,12 +166,20 @@ class GroundedAnswerGenerator:
         intent: Intent,
         evidence: EvidenceBundle,
         history: tuple[str, ...] = (),
+        fact_block: str = "",
     ) -> str:
         lines = [
             f"用户问题：{question}",
             f"问题类型：{intent.query_type.label}",
         ]
         lines.extend(cls._memory_lines(history))
+        if fact_block:
+            lines.extend([
+                "",
+                "【图谱事实】（已按口径归组的结构化事实：涉及名称时以此为准，"
+                "不要补充这里没有的名称）",
+                fact_block,
+            ])
         lines.extend(["", "【参考依据】（图谱=结构化事实，文献=论文/指南摘录）"])
         used = 0
         index = 0

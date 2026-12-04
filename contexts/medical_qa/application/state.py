@@ -48,6 +48,14 @@ class EntityHintsPort(Protocol):
     def resolve(self, question: Question | str) -> tuple[HealthEntity, ...]:
         ...
 
+    def known_names(self, label: str) -> tuple[str, ...]:
+        """某标签下的实体全名（名称守卫的白名单来源；取不到返回空 tuple）。
+
+        守卫按「面向的目标标签」取名称（科室 54 / 药品 3,828 / 检查 3,353），
+        而不是全库 35,000 个名称——否则正常表述里的相关疾病名会被成批误判。
+        """
+        ...
+
 
 class QAState(TypedDict, total=False):
     """贯穿状态图的问答状态；字段均为领域对象或简单值，不含内部异常对象。

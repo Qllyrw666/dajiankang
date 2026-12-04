@@ -15,9 +15,14 @@ from typing import Any
 from config.logging_config import get_logger
 from config.settings import Settings, get_settings
 
-from contexts.medical_qa.application.answer_generator import PROMPT_VERSION
+from contexts.medical_qa.application.answer_generator import ANSWER_SYSTEM
 from contexts.medical_qa.application.graph import QAService
 from contexts.medical_qa.application.state import QADependencies
+from contexts.medical_qa.application.versioning import (
+    GUARD_VERSION,
+    RETRIEVAL_VERSION,
+    pipeline_version,
+)
 from contexts.medical_qa.domain.ports import (
     CachePort,
     DocumentRetrievalPort,
@@ -34,7 +39,7 @@ from contexts.medical_qa.infrastructure.errors import ConfigurationError
 from contexts.medical_qa.infrastructure.kb_manifest import DEFAULT_MANIFEST_PATH, load_manifest
 from contexts.medical_qa.infrastructure.knowledge_graph import Neo4jKnowledgeGraphAdapter
 from contexts.medical_qa.infrastructure.llm import OpenAILlmAdapter
-from contexts.medical_qa.infrastructure.llm_intent import LlmIntentRecognizer
+from contexts.medical_qa.infrastructure.llm_intent import LLM_INTENT_SYSTEM, LlmIntentRecognizer
 from contexts.medical_qa.infrastructure.local_cache import LayeredCacheAdapter
 from contexts.medical_qa.infrastructure.neo4j_client import Neo4jReadOnlyClient
 from contexts.medical_qa.infrastructure.redis_cache import RedisCacheAdapter
@@ -42,7 +47,13 @@ from contexts.medical_qa.infrastructure.reliability_checker import EvidenceCover
 
 logger = get_logger(__name__)
 
-__all__ = ["build_service", "build_dependencies", "kb_version_provider"]
+__all__ = ["build_service", "build_dependencies", "kb_version_provider", "PIPELINE_VERSION"]
+
+#: 管线版本 = 回答 prompt + 意图 prompt + 检索版本 + 守卫版本。
+#: 任一段变化都会让旧缓存失效；只在组合根计算（它是唯一可同时读两侧常量的位置）。
+PIPELINE_VERSION = pipeline_version(
+    ANSWER_SYSTEM, LLM_INTENT_SYSTEM, RETRIEVAL_VERSION, GUARD_VERSION
+)
 
 
 def kb_version_provider(manifest_path: Any | None = None) -> str:
@@ -147,7 +158,7 @@ def build_dependencies(
         health_ping_timeout_seconds=cfg.health_ping_timeout_seconds,
         kg_subgraph=kg_subgraph,
         documents_multi=None,
-        answer_pipeline_version=ov.get("answer_pipeline_version", PROMPT_VERSION),
+        answer_pipeline_version=ov.get("answer_pipeline_version", PIPELINE_VERSION),
         retrieval_budget_seconds=cfg.retrieval_budget_seconds,
         subgraph_limit=cfg.subgraph_limit,
         document_multi_top_k=cfg.retrieval_top_k,

@@ -31,6 +31,11 @@ from contexts.medical_qa.domain.facets import (
     FACET_PROPERTIES,
     FACET_RELATIONS,
 )
+from contexts.medical_qa.domain.relations import (
+    FACET_OF_RELATION,
+    NODE_LABELS,
+    RELATION_CATALOG,
+)
 from contexts.medical_qa.domain.ranking import (
     COMMON_DISEASE_PRIOR,
     Candidate,
@@ -129,6 +134,9 @@ PROPERTY_PREDICATES: dict[str, str] = {
     "cure_lasttime": "治疗周期",
     "cure_prob": "治愈相关",
     "easy_get": "易感人群",
+    # 与关系通道（belongs_to → 就诊科室）区分措辞：两条通道给同一科室时，
+    # 证据内容相同会被去重合并，分组展示就少一行口径标注。
+    "cure_department": "建议挂号",
 }
 
 _PROPERTY_FACETS: dict[str, str] = {
@@ -139,20 +147,11 @@ _PROPERTY_FACETS: dict[str, str] = {
     "cure_lasttime": "treatment",
     "cure_prob": "treatment",
     "easy_get": "susceptible",
+    "cure_department": "department",
 }
 
-_RELATION_FACETS: dict[str, str] = {
-    "has_symptom": "symptoms",
-    "command_drug": "drugs",
-    "recommand_drug": "drugs",
-    "do_eat": "food",
-    "recommand_eat": "food",
-    "no_eat": "food",
-    "need_check": "checks",
-    "acompany_with": "complications",
-    "belongs_to": "department",
-    "drugs_of": "manufacturer",
-}
+#: 关系 → 信息面（由 ``domain.relations`` 派生，避免与目录两处各写一遍）
+_RELATION_FACETS: dict[str, str] = dict(FACET_OF_RELATION)
 
 
 def facet_of_property(prop: str) -> str:
@@ -222,6 +221,31 @@ def _flatten(value: Any) -> Iterable[Any]:
     if isinstance(value, (list, tuple, set, frozenset)):
         return value
     return (value,)
+
+
+def _hop_rows(rows: Any) -> tuple[list[str], int]:
+    """解析一跳关系查询结果，兼容两种形状。
+
+    - 逐行 ``{"value": name}``：出边模板；
+    - 单行 ``{"total": n, "items": [...]}``：入边模板（一条 Cypher 同时返回
+      总数与首页，反向问题才能说"共 328 种，列出前 12 种"）。
+    """
+    values: list[str] = []
+    total = 0
+    for row in rows or []:
+        if not isinstance(row, Mapping):
+            continue
+        if "items" in row:
+            total = max(total, int(row.get("total") or 0))
+            for item in _flatten(row.get("items")):
+                value = _clean_content(item)
+                if value:
+                    values.append(value)
+            continue
+        value = _clean_content(_row_value(row))
+        if value:
+            values.append(value)
+    return values, total
 
 
 def _clean_content(value: Any) -> str:
@@ -387,17 +411,20 @@ class Neo4jKnowledgeGraphAdapter:
                         continue
                     rows = self._client.query(cypher, {"name": name, "limit": 1})
                     for row in rows or []:
-                        value = _clean_content(_row_value(row))
-                        if not value:
-                            continue
-                        item = self._subgraph_evidence(
-                            root=name, anchor=name, relation=prop, value=value,
-                            hop=1, facet=facet, direction="property",
-                            predicate=PROPERTY_PREDICATES.get(prop, prop),
-                            path=(name,), seen=seen, score=1.0,
-                        )
-                        if item is not None:
-                            out.append(item)
+                        # 属性可能是 list（cure_way / cure_department）：必须逐项产出证据，
+                        # 否则 ``str(['内科','心内科'])`` 会把 Python 字面量塞进 prompt。
+                        for raw in _flatten(_row_value(row)):
+                            value = _clean_content(raw)
+                            if not value:
+                                continue
+                            item = self._subgraph_evidence(
+                                root=name, anchor=name, relation=prop, value=value,
+                                hop=1, facet=facet, direction="property",
+                                predicate=PROPERTY_PREDICATES.get(prop, prop),
+                                path=(name,), seen=seen, score=1.0,
+                            )
+                            if item is not None:
+                                out.append(item)
                     if len(out) >= budget:
                         return out[:budget]
 
@@ -407,13 +434,21 @@ class Neo4jKnowledgeGraphAdapter:
             later_floor = sum(
                 _facet_floor(f, floors) for f in ordered_facets[index + 1:]
             )
-            facet_cap = min(
-                _RESERVED_QUOTA if facet in _RESERVED_FACETS else _FACET_MAX,
-                budget - len(out) - later_floor,
+            # 单一面查询（面向检索）没有"面与面抢预算"的问题：全部预算都给这一个面，
+            # 否则科室（reserved=2）永远只能列 2 条，而反向问题要"列前 12 条"。
+            # 注意：全局 _FACET_MAX / _RESERVED_QUOTA 不变，只改**单面**时的分配规则。
+            facet_cap = (
+                min(_FACET_MAX, budget - len(out))
+                if len(ordered_facets) == 1
+                else min(
+                    _RESERVED_QUOTA if facet in _RESERVED_FACETS else _FACET_MAX,
+                    budget - len(out) - later_floor,
+                )
             )
             if facet_cap <= 0:
                 continue
             facet_count = 0
+            in_totals: dict[str, int] = {}
             for rel in FACET_RELATIONS.get(facet, ()):
                 if _expired(deadline_at):
                     return out[:budget]
@@ -425,16 +460,18 @@ class Neo4jKnowledgeGraphAdapter:
                     predicate = RELATION_PREDICATES[rel][1]
                 elif (label, rel) in HOP_IN:
                     cypher, direction = HOP_IN[(label, rel)], "in"
-                    predicate = RELATION_PREDICATES[rel][2]
+                    # 入边复用**正向**谓词：证据句换成「宾语 谓词 主体」，
+                    # 语义即可读（心内科→感冒 产出「感冒 就诊科室 心内科」）。
+                    predicate = RELATION_PREDICATES[rel][1]
                 else:
                     continue
                 rows = self._client.query(
                     cypher, {"name": name, "limit": min(12, budget)}
                 )
-                for row in rows or []:
-                    value = _clean_content(_row_value(row))
-                    if not value:
-                        continue
+                values, total = _hop_rows(rows)
+                if direction == "in" and total:
+                    in_totals[rel] = total
+                for value in values:
                     if direction == "in":
                         edge_values.append(value)
                     item = self._subgraph_evidence(
@@ -449,6 +486,41 @@ class Neo4jKnowledgeGraphAdapter:
                         break
                 if len(out) >= budget:
                     return out[:budget]
+
+            # 反向列表的计数证据：多条关系共用一个面时（如药品两个关系）各自计数会
+            # 互相包含、加总没有意义，因此只在「该面只有一条入边关系」时出计数。
+            rels = FACET_RELATIONS.get(facet, ())
+            if len(rels) == 1 and in_totals and len(out) < budget:
+                total = in_totals.get(rels[0], 0)
+                shown = sum(
+                    1 for item in out
+                    if item.metadata.get("facet") == facet
+                    and item.metadata.get("direction") == "in"
+                )
+                if total > shown:
+                    # 反向查询返回的是**起点标签**一侧的节点（科室→疾病 拿到的是疾病），
+                    # 计数句用 from_label 才是对的。
+                    target_label = NODE_LABELS.get(
+                        RELATION_CATALOG[rels[0]].from_label, "条目"
+                    )
+                    out.append(
+                        Evidence(
+                            content=f"{name} 关联{target_label} 共 {total} 项",
+                            source_type=SourceType.KNOWLEDGE_GRAPH,
+                            source_name="知识图谱/子图",
+                            locator=rels[0],
+                            score=1.0,
+                            metadata={
+                                "entity": name,
+                                "anchor": name,
+                                "relation": rels[0],
+                                "direction": "count",
+                                "hop": 1,
+                                "facet": facet,
+                                "total": total,
+                            },
+                        )
+                    )
 
         # 3) 二跳：药品/食品/检查 → 关联疾病 → 疾病画像
         if hop_limit >= 2 and label in ("Drug", "Food", "Check") and edge_values:
@@ -507,7 +579,7 @@ class Neo4jKnowledgeGraphAdapter:
             item = self._subgraph_evidence(
                 root=root, anchor=root, relation="has_symptom", value=disease,
                 hop=1, facet="symptoms", direction="in",
-                predicate=RELATION_PREDICATES["has_symptom"][2],
+                predicate=RELATION_PREDICATES["has_symptom"][1],
                 path=(root,), seen=seen, score=1.0,
             )
             if item is not None:
@@ -620,10 +692,17 @@ class Neo4jKnowledgeGraphAdapter:
         if key in seen:
             return None
         seen.add(key)
-        # 主语用根实体，宾语是值：让模型读到可成句的事实，而不是裸词条
-        subject = root if hop == 1 else anchor
+        # 让模型读到可成句的事实，而不是裸词条：
+        # - 出边 / 属性：主体 → 谓词 → 宾语（``感冒 常用药物 阿莫西林``）；
+        # - 入边一跳：宾语 → 谓词 → 主体（``感冒 就诊科室 心内科``，主语是真实疾病）；
+        # - 二跳：主语换成事实归属节点（画像条目的正常语序）。
+        if hop == 1 and direction == "in":
+            content = f"{value} {predicate} {root}"
+        else:
+            subject = root if hop == 1 else anchor
+            content = f"{subject} {predicate} {value}"
         return Evidence(
-            content=f"{subject} {predicate} {value}",
+            content=content,
             source_type=SourceType.KNOWLEDGE_GRAPH,
             source_name="知识图谱/子图",
             locator=relation,
@@ -633,6 +712,8 @@ class Neo4jKnowledgeGraphAdapter:
                 "entity": root,
                 "anchor": anchor,
                 "relation": relation,
+                # 宾语原值：分组展示（建议挂号 / 图谱科室）直接用它，不必拆 content
+                "value": value,
                 "direction": direction,
                 "hop": hop,
                 "facet": facet,

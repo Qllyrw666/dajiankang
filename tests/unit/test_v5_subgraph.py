@@ -70,7 +70,9 @@ def test_symptom_subgraph_ranks_common_cold_and_builds_triples() -> None:
     )
     assert evidences
     contents = [e.content for e in evidences]
-    assert any("发热 可能相关疾病 感冒" == c for c in contents)
+    # v6：入边证据改用「宾语 正向谓词 主体」的语序（旧断言锁的是手写入边谓词
+    # 「可能相关疾病」，读起来主语错位）。语义不变，只是主语换成真实疾病。
+    assert any("感冒 常见症状 发热" == c for c in contents)
     assert any("复方氨酚烷胺片" in c for c in contents)
     assert all(e.source_type is SourceType.KNOWLEDGE_GRAPH for e in evidences)
 

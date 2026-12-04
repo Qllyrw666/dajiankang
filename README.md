@@ -105,7 +105,8 @@ py -3.12 -m uvicorn main:app --host 127.0.0.1 --port 8000
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| `POST` | `/api/v1/ask` | 问题 → 回答 + 状态 + 提示 + 依据摘要 |
+| `POST` | `/api/v1/ask` | 问题 → 回答 + 状态 + 提示 + 依据摘要；`?include_evidence=1` 额外返回可读依据片段 |
+| `GET` | `/api/v1/meta` | 只读元数据：22 类问题 / 4 种来源 / 4 级可靠度的中文标签、长度上限、免责声明 |
 | `GET` | `/api/v1/health` | 依赖健康检查（`ok` / `degraded` / `unavailable`） |
 | `GET` | `/health` | 轻量存活探针（不查依赖、不加载模型） |
 
@@ -148,6 +149,10 @@ curl -s -X POST http://127.0.0.1:8000/api/v1/ask \
 `status` 取值：`ok` / `insufficient_evidence` / `no_result` / `fallback` /
 `service_unavailable` / `rejected`。上述业务结果中，**有回答内容的（前四种）统一返回 200**，
 以完整保留「回答内容 / 状态 / 提示」；只有拒绝与整体不可用走语义化错误码：
+
+> `evidence` 是**可选增量字段**：仅当请求带 `?include_evidence=1` 时出现
+> （最多 8 条、每条摘录 ≤200 字，已剥离 `locator` 与目录路径）。
+> 默认序列化会整体省略该键，既有 9 字段契约不变（`tests/unit/test_p1_meta_and_evidence.py` 锁定）。
 
 | 场景 | HTTP | 响应体 |
 |---|---|---|
@@ -224,7 +229,25 @@ py -3.12 eval/run_online_smoke.py      # 真实黄金路径冒烟（1 条，LLM 
 - 在线冒烟需要 `LLM_API_KEY`，未配置时 **SKIP（退出码 2）且不计为通过**，
   不进 pytest 全量回归，适合发布前 / nightly 手动执行；
 - 其他脚本：`scripts/s5_llm_smoke.py`（S5 两次真实调用冒烟）、
-  `scripts/s6_uvicorn_smoke.py`（真实端口 10 项检查）。
+  `scripts/s6_uvicorn_smoke.py`（真实端口 10 项检查）、
+  `scripts/check_graph_catalog.py`（关系目录 vs 线上图谱 schema 漂移自检，只读）。
+
+### v6 面向检索与依据守卫（2026-12-04）
+
+新增「实体 + 关系」定向问答：科室 / 药品 / 检查 / 饮食 / 并发症 / 厂商按**面向**只取该信息面，
+证据不覆盖所问面向时**不调 LLM**，直接说「未收录」（详见
+`contexts/medical_qa/docs/v6_面向检索与依据守卫.md`）。
+
+- 关系语义收敛到 `contexts/medical_qa/domain/relations.py`（唯一真源，其余表派生）；
+- 科室双通道：属性 `cure_department`（分诊口径）+ 关系 `belongs_to`（图谱科室），分组展示不并集；
+- 反向列表一条 Cypher 拿总数与首页，产出计数证据（`心内科 关联疾病 共 328 项`）；
+- 证据守卫：数值（全局）+ 面向目标名称（定向），**剪句**而非重写；
+- 缓存版本改为 `hash(回答 prompt + 意图 prompt + 检索版本 + 守卫版本)`，
+  只改意图/校验也会失效；
+- `drugs_of` 标为数据缺口，**不生成任何模板**（库内 251 条边两端同名）。
+
+已知限制（同文档 §9）：厂商仍不可答、"内科检查有哪些"这类非主语科室说法不定向、
+可靠性等级口径未改、多轮不继承面向。
 
 ## 七、验收状态
 
@@ -264,8 +287,10 @@ py -3.12 eval/run_online_smoke.py      # 真实黄金路径冒烟（1 条，LLM 
 | `contexts/medical_qa/docs/S5_应用编排设计.md` | 状态图、降级链、缓存设计 |
 | `contexts/medical_qa/docs/S6_接口层验证报告.md` | 状态码策略、错误契约、E2E |
 | `contexts/medical_qa/docs/S7_验收与评估报告.md` | ACC 对照、评估结果、缺口 |
+| `contexts/medical_qa/docs/v6_面向检索与依据守卫.md` | 面向检索、依据闸门与守卫、关系目录、验收与限制 |
 | `contexts/medical_qa/docs/运行问题修复报告.md` | 真实环境跑通记录：3 个运行缺陷 + 弃用用法整改 |
 | `eval/ACC验收对照表.md` | 35 条验收项与证据索引（脚本生成） |
+| `frontend/README.md` | 员工端前端：启动、Mock/真实模式、已实现能力与已知限制 |
 
 ## 九、许可
 
