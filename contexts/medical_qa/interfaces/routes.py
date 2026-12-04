@@ -35,6 +35,7 @@ from fastapi import APIRouter, Query, Request, Response
 from config.logging_config import get_logger
 
 from contexts.medical_qa.application.health_probe import run_with_timeout
+from contexts.medical_qa.application.trace_view import filter_trace
 from contexts.medical_qa.domain.enums import (
     QUERY_TYPE_LABELS,
     RELIABILITY_LABELS,
@@ -99,6 +100,10 @@ async def ask(
         default=False,
         description="为 true 时在响应中附带 evidence（结构化可读依据片段）",
     ),
+    include_trace: bool = Query(
+        default=False,
+        description="调试用：为 true 且开关打开时回传白名单 trace（仅 dev/test 生效）",
+    ),
 ) -> AskResponse:
     """14.13：问题 → 回答 + 回答状态 + 提示（+ 依据摘要 + request_id）。
 
@@ -141,17 +146,25 @@ async def ask(
     )
 
     # A-3：只有「记忆端口已装配」时 trace 才带回 session_id；未启用时一律不回显。
+    cfg = request.app.state.settings
     session_id = trace.get("session_id")
     if session_id:
         response.headers["X-Session-Id"] = str(session_id)
-        cfg = request.app.state.settings
         # B5：中文值必须 percent-encode，否则 latin-1 编码响应头会 500
         if cfg.memory_expose_rewrite and trace.get("rewrite_applied"):
             resolved = str(trace.get("standalone_question") or "")
             if resolved:
                 response.headers["X-Resolved-Question"] = quote(resolved, safe="")
+    # 双开关 + 环境门控：prod 直接忽略该参数（响应体不含 trace 键）
+    trace_visible = bool(
+        include_trace and cfg.enable_trace_expose and cfg.app_env in {"dev", "test"}
+    )
+    debug = trace.get("debug") if trace_visible else None
     return AskResponse.from_answer(
-        answer, get_request_id(request), include_evidence=include_evidence
+        answer,
+        get_request_id(request),
+        include_evidence=include_evidence,
+        trace=filter_trace(debug) if debug is not None else None,
     )
 
 
@@ -205,6 +218,7 @@ async def meta(request: Request) -> MetaResponse:
         max_question_length=cfg.max_question_length,
         disclaimer=cfg.health_disclaimer,
         conversation_memory=bool(cfg.enable_conversation_memory),
+        trace_available=bool(cfg.enable_trace_expose),
         optional_dependencies=list(OPTIONAL_DEPENDENCIES),
     )
 

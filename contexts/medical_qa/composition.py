@@ -104,8 +104,11 @@ def build_dependencies(
     )
     # 子图能力 = 端口是否注入（不设布尔开关，避免"配置开了但组合根漏透传"）。
     # 同一个适配器对象同时实现 KnowledgeGraphPort 与 SubgraphKnowledgePort。
+    # 评测侧可通过 overrides 注入替身（离线跑多症状/面向用例；W1 的必需能力）。
     kg_subgraph = None
-    if cfg.enable_subgraph and "kg" not in ov:
+    if "kg_subgraph" in ov:
+        kg_subgraph = ov["kg_subgraph"]
+    elif cfg.enable_subgraph and "kg" not in ov:
         kg_subgraph = kg_adapter
 
     # P0 会话记忆：能力 = 端口是否注入。
@@ -157,7 +160,8 @@ def build_dependencies(
         document_top_k=cfg.retrieval_top_k,
         health_ping_timeout_seconds=cfg.health_ping_timeout_seconds,
         kg_subgraph=kg_subgraph,
-        documents_multi=None,
+        # 多查询变体文献检索：同样按端口注入表达能力（默认 None = 关闭）
+        documents_multi=ov.get("documents_multi"),
         answer_pipeline_version=ov.get("answer_pipeline_version", PIPELINE_VERSION),
         retrieval_budget_seconds=cfg.retrieval_budget_seconds,
         subgraph_limit=cfg.subgraph_limit,

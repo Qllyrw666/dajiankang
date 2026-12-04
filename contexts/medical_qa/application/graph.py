@@ -71,6 +71,7 @@ from contexts.medical_qa.application.conversation import (
 from contexts.medical_qa.application.deadline import Deadline
 from contexts.medical_qa.application.health_probe import probe_all
 from contexts.medical_qa.application.state import QAState, QADependencies
+from contexts.medical_qa.application.trace_view import debug_view
 from contexts.medical_qa.domain.enums import (
     DegradeReason,
     EntityType,
@@ -327,6 +328,8 @@ class QAService:
                 out["session_id"] = effective_session
                 out["standalone_question"] = str(result.get("standalone_question") or "")
                 out["rewrite_applied"] = bool(result.get("rewrite_applied"))
+                # 调试视图（白名单 5 键）：只写输出字典，不参与决策、不进缓存键
+                out["debug"] = debug_view(result)
                 return answer
             return self._fallback.service_unavailable()
         except Exception as exc:

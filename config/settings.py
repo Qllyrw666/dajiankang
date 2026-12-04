@@ -123,6 +123,10 @@ class Settings(BaseSettings):
     # --- 接口 ---
     api_prefix: str = "/api/v1"
     max_question_length: int = 200
+    # 调试用只读 trace：**默认关闭**，且仅在 app_env ∈ {dev,test} 生效。
+    # 打开后才允许 ?include_trace=1 回传白名单键（路由策略属可被利用的信息，
+    # prod 直接忽略该参数，响应体不含 trace 键）。
+    enable_trace_expose: bool = False
 
     # --- P0 多轮会话记忆（docs/多轮会话记忆方案.md v3）---
     # 默认关闭：不配置即单轮行为——缓存键、响应体字段、单轮耗时都不变；

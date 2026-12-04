@@ -257,6 +257,7 @@ def test_meta_has_literal_key_set_and_settings_values():
         "max_question_length",
         "disclaimer",
         "conversation_memory",
+        "trace_available",
         "optional_dependencies",
     }
     assert body["max_question_length"] == get_settings().max_question_length

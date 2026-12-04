@@ -193,13 +193,19 @@ class AskResponse(BaseModel):
     degraded: bool
     request_id: str
     evidence: list[EvidenceItem] | None = None
+    #: 调试 trace（白名单 5 键）：只有 ``include_trace=1`` 且开关/环境都允许时才出现，
+    #: 默认整体省略，既有 9 字段契约对老客户端不变
+    trace: dict[str, Any] | None = None
 
     @model_serializer(mode="wrap")
     def _omit_absent_evidence(self, handler: Any) -> Any:
-        """未请求结构化依据时不输出 ``evidence: null``，保住默认字段集。"""
+        """未请求结构化依据 / trace 时不输出 ``null``，保住默认字段集。"""
         data = handler(self)
-        if isinstance(data, dict) and data.get("evidence") is None:
-            data.pop("evidence", None)
+        if isinstance(data, dict):
+            if data.get("evidence") is None:
+                data.pop("evidence", None)
+            if data.get("trace") is None:
+                data.pop("trace", None)
         return data
 
     @classmethod
@@ -209,10 +215,11 @@ class AskResponse(BaseModel):
         request_id: str,
         *,
         include_evidence: bool = False,
+        trace: dict[str, Any] | None = None,
     ) -> "AskResponse":
         payload: dict[str, Any] = answer.to_public_dict()
         evidence = _build_evidence(answer) if include_evidence else None
-        return cls(**payload, request_id=request_id, evidence=evidence)
+        return cls(**payload, request_id=request_id, evidence=evidence, trace=trace)
 
 
 def _build_evidence(answer: Answer) -> list[EvidenceItem]:
@@ -281,6 +288,9 @@ class MetaResponse(BaseModel):
     #: 会话记忆是否装配：false 时前端直接按单轮模式调用，
     #: 不必再打一次 `POST /sessions` 吃 404（控制台会留一条失败请求）
     conversation_memory: bool = False
+    #: 调试 trace 是否可请求（= 配置开关）；**只给布尔位，不列键名**——
+    #: 键名一旦进 /meta 就成了对外契约，以后删是破坏性变更
+    trace_available: bool = False
     #: 非关键依赖：其不可用不应被展示成「服务故障」。
     #: 口径由后端给，前端不再自己硬编码集合（避免 UI 与 /health 各说一套）。
     optional_dependencies: list[str] = Field(default_factory=list)
