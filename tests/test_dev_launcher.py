@@ -168,6 +168,94 @@ def test_backend_port_free_passes() -> None:
     dl.check_backend_port(socket_factory=lambda *_a, **_k: _FakeSocket(10061))
 
 
+# ---------------------------------------------------------------- 前端端口预检
+
+_NETSTAT_SAMPLE = """
+活动连接
+
+  协议  本地地址          外部地址        状态           PID
+  TCP    127.0.0.1:8000         0.0.0.0:0              LISTENING       14624
+  TCP    127.0.0.1:5173         0.0.0.0:0              LISTENING       28400
+  TCP    127.0.0.1:5173         127.0.0.1:52100        ESTABLISHED     28400
+  TCP    [::1]:5173             [::]:0                 LISTENING       28401
+"""
+
+
+@pytest.mark.unit
+def test_find_port_owner_parses_netstat() -> None:
+    from types import SimpleNamespace
+
+    runner = lambda *_a, **_k: SimpleNamespace(returncode=0, stdout=_NETSTAT_SAMPLE)  # noqa: E731
+
+    assert dl.find_port_owner(5173, runner=runner, platform="win32") == 28400
+    assert dl.find_port_owner(8000, runner=runner, platform="win32") == 14624
+    assert dl.find_port_owner(9999, runner=runner, platform="win32") is None
+
+
+@pytest.mark.unit
+def test_find_port_owner_returns_none_off_windows() -> None:
+    assert dl.find_port_owner(5173, platform="linux") is None
+
+
+@pytest.mark.unit
+def test_frontend_port_free_passes() -> None:
+    dl.check_frontend_port(5173, socket_factory=lambda *_a, **_k: _FakeSocket(10061))
+
+
+@pytest.mark.unit
+def test_frontend_port_in_use_reports_pid_and_options() -> None:
+    with pytest.raises(dl.DevLaunchError) as exc:
+        dl.check_frontend_port(
+            5173,
+            socket_factory=lambda *_a, **_k: _FakeSocket(0),
+            owner=lambda _port: 28400,
+        )
+
+    message = str(exc.value)
+    assert "5173" in message
+    assert "PID 28400" in message
+    assert "--frontend-port 5174" in message
+    assert "taskkill /F /PID 28400" in message
+
+
+@pytest.mark.unit
+def test_frontend_port_in_use_without_pid_still_actionable() -> None:
+    with pytest.raises(dl.DevLaunchError) as exc:
+        dl.check_frontend_port(
+            5173, socket_factory=lambda *_a, **_k: _FakeSocket(0), owner=lambda _port: None
+        )
+
+    message = str(exc.value)
+    assert "（PID " not in message  # 查不到 PID 时不要在占用描述里编一个
+    assert "<占用进程号>" in message
+
+
+@pytest.mark.unit
+def test_run_dev_aborts_before_spawn_when_frontend_port_taken(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "node_modules").mkdir()
+    monkeypatch.setattr(dl, "check_backend_port", lambda *_a, **_k: None)
+
+    def _taken(*_a, **_k):
+        raise dl.DevLaunchError("前端端口 5173 已被占用（PID 28400）")
+
+    monkeypatch.setattr(dl, "check_frontend_port", _taken)
+
+    def _boom(*_a, **_k):
+        raise AssertionError("端口被占时不应启动前端进程")
+
+    monkeypatch.setattr(dl, "spawn_frontend", _boom)
+
+    with pytest.raises(dl.DevLaunchError):
+        dl.run_dev(
+            object(),
+            dl.DevOptions(),
+            frontend_dir=tmp_path,
+            which=lambda _name: "node",
+        )
+
+
 # ---------------------------------------------------------------- 进程与就绪
 
 

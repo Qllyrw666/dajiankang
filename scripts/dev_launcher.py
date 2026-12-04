@@ -8,8 +8,9 @@
   与 ``.env.real`` 被根 ``.gitignore`` 的 ``.env.*`` 忽略，新克隆的机器上没有它们。
   但 Vite 的 ``.env.*`` 文件优先级高于 ``process.env``，所以这里再用 ``--mode``
   把文件值与注入值对齐（``--dev`` → ``real``，``--mock`` → ``development``）。
-- **端口**：只预检后端端口（uvicorn 的报错不如自定义提示清楚）；前端端口交给
-  ``--strictPort``，被占用时 Vite 自己报错退出，watcher 打印醒目提示，后端继续跑。
+- **端口**：前后端端口都在启动前预检，被占用时报错并给出占用 PID 与三条出路
+  （换端口 / 结束占用进程 / 只起后端）。前端另加 ``--strictPort`` 作第二道防线，
+  用于覆盖"预检通过但启动瞬间被抢占"的情形。
 - **``--dry-run`` 在端口预检之前返回**，否则后端正在跑时会被误拦。
 - 进程清理只覆盖 ``Ctrl+C`` / 正常退出：``finally`` + ``atexit`` 双保险，
   仍是 ``taskkill /F /T`` 整棵进程树。**终端被直接关闭或进程被强杀时两者都不会执行，
@@ -143,6 +144,53 @@ def check_frontend_prerequisites(
         )
 
 
+def _port_in_use(
+    host: str,
+    port: int,
+    *,
+    socket_factory: Callable[..., socket.socket] = socket.socket,
+) -> bool | None:
+    """端口是否已被监听；探测本身失败时返回 None（不拦，交给下游报错）。"""
+    try:
+        with socket_factory(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.settimeout(0.5)
+            return sock.connect_ex((host, port)) == 0
+    except OSError:
+        return None
+
+
+def find_port_owner(
+    port: int,
+    *,
+    runner: Callable[..., subprocess.CompletedProcess] | None = None,
+    platform: str | None = None,
+) -> int | None:
+    """尽力查出监听该端口的 PID（仅 Windows，靠 ``netstat -ano``）；查不到返回 None。"""
+    if not (platform or sys.platform).startswith("win"):
+        return None
+    run = runner or subprocess.run
+    try:
+        result = run(
+            ["netstat", "-ano", "-p", "tcp"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    stdout = getattr(result, "stdout", "") or ""
+    if getattr(result, "returncode", 1) != 0:
+        return None
+    needle = f":{port}"
+    for line in stdout.splitlines():
+        parts = line.split()
+        if len(parts) < 5 or parts[0].upper() != "TCP":
+            continue
+        if parts[1].endswith(needle) and parts[3].upper() == "LISTENING" and parts[4].isdigit():
+            return int(parts[4])
+    return None
+
+
 def check_backend_port(
     host: str = DEFAULT_HOST,
     port: int = DEFAULT_BACKEND_PORT,
@@ -151,18 +199,36 @@ def check_backend_port(
 ) -> None:
     """后端端口被占用时给出明确指引（uvicorn 的 OSError 信息不够直观）。"""
     probe_host = host if host not in {"0.0.0.0", "::"} else DEFAULT_HOST
-    try:
-        with socket_factory(socket.AF_INET, socket.SOCK_STREAM) as sock:
-            sock.settimeout(0.5)
-            in_use = sock.connect_ex((probe_host, port)) == 0
-    except OSError:
-        return  # 探测本身失败就不拦，交给 uvicorn 报错
-    if in_use:
+    if _port_in_use(probe_host, port, socket_factory=socket_factory):
         raise DevLaunchError(
             f"端口 {port} 已被占用（{probe_host}）。\n"
             "  - 已有实例在跑？直接用它，或换端口：--port 8001\n"
             "  - 只想起前端？cd frontend && npm run dev"
         )
+
+
+def check_frontend_port(
+    port: int = DEFAULT_FRONTEND_PORT,
+    *,
+    socket_factory: Callable[..., socket.socket] = socket.socket,
+    owner: Callable[[int], int | None] = find_port_owner,
+) -> None:
+    """前端端口占用在**启动前**就报错。
+
+    留给 Vite 的 ``--strictPort`` 只会吐一段 node 堆栈，用户得自己往下读才看到
+    「Port ... already in use」；这里提前拦住，并把占用 PID 与三条出路一次说清。
+    """
+    if not _port_in_use(DEFAULT_HOST, port, socket_factory=socket_factory):
+        return
+    pid = owner(port)
+    who = f"（PID {pid}）" if pid else ""
+    hint = f"taskkill /F /PID {pid}" if pid else "taskkill /F /PID <占用进程号>"
+    raise DevLaunchError(
+        f"前端端口 {port} 已被占用{who}。\n"
+        f"  - 换端口：--frontend-port {port + 1}\n"
+        f"  - 先结束占用进程：{hint}\n"
+        "  - 只想起后端：py -3.12 main.py"
+    )
 
 
 # --------------------------------------------------------------------------- 进程管理
@@ -312,6 +378,8 @@ def run_dev(
         return 0
 
     check_backend_port(opts.host, opts.backend_port)
+    # 前端端口也提前拦：否则用户先看到一段 node 堆栈，才在下一条中文提示里得知原因。
+    check_frontend_port(opts.frontend_port)
 
     _describe(opts, cmd, env, frontend=frontend)
     proc = spawn_frontend(cmd, frontend, env)
