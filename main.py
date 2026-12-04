@@ -36,6 +36,8 @@ app: FastAPI = create_app()
 
 
 if __name__ == "__main__":
-    import uvicorn
+    # 无参数时行为与改造前一致：只起后端（生产契约，见 README「启动与接口」）。
+    # 加 --dev 才由启动器额外拉起 Vite，见 scripts/dev_launcher.py。
+    from scripts.dev_launcher import launch
 
-    uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=False)
+    raise SystemExit(launch(app))
