@@ -214,6 +214,23 @@ class ReliabilityLevel(str, Enum):
     UNKNOWN = "unknown"  # 依据检查失败时不得声称已确认（12.5）
 
 
+#: 来源类型的中文标签（`GET /api/v1/meta` 反向暴露，前端不再自行硬编码）
+SOURCE_TYPE_LABELS: dict[SourceType, str] = {
+    SourceType.KNOWLEDGE_GRAPH: "知识图谱",
+    SourceType.MEDICAL_DOCUMENT: "医学文献",
+    SourceType.LLM_GENERAL: "大模型通用知识",
+    SourceType.TEMPLATE: "模板回答",
+}
+
+#: 可靠性等级的中文标签；`unknown` 必须表达「未校验」而非「无依据」
+RELIABILITY_LABELS: dict[ReliabilityLevel, str] = {
+    ReliabilityLevel.SUPPORTED: "有依据",
+    ReliabilityLevel.PARTIALLY_SUPPORTED: "部分依据",
+    ReliabilityLevel.UNSUPPORTED: "缺少依据",
+    ReliabilityLevel.UNKNOWN: "未校验",
+}
+
+
 class DegradeReason(str, Enum):
     """第 12 章容错场景，用于标记降级原因。"""
 

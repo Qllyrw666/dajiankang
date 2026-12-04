@@ -24,9 +24,11 @@ import unicodedata
 from enum import Enum
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_serializer
 
 from contexts.medical_qa.domain.entities import Answer
+from contexts.medical_qa.domain.enums import SourceType
+from contexts.medical_qa.domain.value_objects import Evidence
 
 __all__ = [
     "ErrorCode",
@@ -38,14 +40,25 @@ __all__ = [
     "ErrorResponse",
     "AskRequest",
     "AskResponse",
+    "EvidenceItem",
+    "LabeledValue",
+    "MetaResponse",
     "HealthResponse",
     "build_error",
     "MAX_QUESTION_LENGTH",
+    "EVIDENCE_EXCERPT_CHARS",
+    "EVIDENCE_MAX_ITEMS",
 ]
 
 # 与 config.Settings.max_question_length / domain.Question.max_length 对齐；
 # 契约测试会断言三者一致，避免接口层与领域层校验口径漂移。
 MAX_QUESTION_LENGTH = 200
+
+#: 结构化依据的展示口径：单条摘录上限与返回条数上限。
+#: 摘录是给用户看依据的最小片段，避免把整条 chunk（500 字）塞进响应；
+#: 条数上限防止多路召回后响应体膨胀。
+EVIDENCE_EXCERPT_CHARS = 200
+EVIDENCE_MAX_ITEMS = 8
 
 
 class ErrorCode(str, Enum):
@@ -142,11 +155,30 @@ class AskRequest(BaseModel):
         return text
 
 
+class EvidenceItem(BaseModel):
+    """一条可读依据（P1-c：`?include_evidence=1` 时返回）。
+
+    只暴露用户可理解的三要素：来源类型、来源名称、摘录；
+    ``locator`` 属内部定位信息（模板名 / 文件页块），一律不返回。
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    source_type: str
+    source_name: str
+    excerpt: str
+    score: float
+
+
 class AskResponse(BaseModel):
     """POST /api/v1/ask 成功响应（14.13.2 + 依据摘要）。
 
     字段与 ``Answer.to_public_dict()`` 一一对应，外加链路追踪 ``request_id``。
     不暴露内部异常、堆栈、查询语句、模块名或密钥。
+
+    ``evidence`` 是**可选增量字段**：仅当请求带 ``?include_evidence=1`` 时出现；
+    默认序列化时该键被整体省略，因此既有 9 字段契约对老客户端保持不变
+    （见 :func:`model_serializer` 与 ``tests/e2e/test_s6_api.py`` 的字段集断言）。
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -160,11 +192,98 @@ class AskResponse(BaseModel):
     sources: list[str]
     degraded: bool
     request_id: str
+    evidence: list[EvidenceItem] | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_absent_evidence(self, handler: Any) -> Any:
+        """未请求结构化依据时不输出 ``evidence: null``，保住默认字段集。"""
+        data = handler(self)
+        if isinstance(data, dict) and data.get("evidence") is None:
+            data.pop("evidence", None)
+        return data
 
     @classmethod
-    def from_answer(cls, answer: Answer, request_id: str) -> "AskResponse":
+    def from_answer(
+        cls,
+        answer: Answer,
+        request_id: str,
+        *,
+        include_evidence: bool = False,
+    ) -> "AskResponse":
         payload: dict[str, Any] = answer.to_public_dict()
-        return cls(**payload, request_id=request_id)
+        evidence = _build_evidence(answer) if include_evidence else None
+        return cls(**payload, request_id=request_id, evidence=evidence)
+
+
+def _build_evidence(answer: Answer) -> list[EvidenceItem]:
+    """把领域证据转成可展示片段：截断、去内部定位、按 score 取前 N 条。"""
+    items: list[EvidenceItem] = []
+    for item in answer.evidence.top(EVIDENCE_MAX_ITEMS):
+        items.append(
+            EvidenceItem(
+                source_type=item.source_type.value,
+                source_name=_safe_source_name(item),
+                excerpt=_truncate(item.content, EVIDENCE_EXCERPT_CHARS),
+                score=round(float(item.score), 4),
+            )
+        )
+    return items
+
+
+def _safe_source_name(item: Evidence) -> str:
+    """来源名只保留可读标识，剥掉目录（Windows / POSIX 分隔符都处理）。
+
+    图谱依据的 ``source_name`` 是模板名（如「知识图谱/Disease」），basename 后只剩
+    ``Disease``，对用户没有意义；优先用 metadata 里的主体实体名（如「难产」）。
+    """
+    if item.source_type is SourceType.KNOWLEDGE_GRAPH:
+        subject = str(item.metadata.get("entity") or "").strip()
+        if subject:
+            return _truncate(subject, 40)
+        return "知识图谱查询"
+
+    raw = (item.source_name or "").strip().replace("\\", "/")
+    name = raw.rsplit("/", 1)[-1].strip()
+    return _truncate(name, 80) or "未标注来源"
+
+
+def _truncate(text: str, limit: int) -> str:
+    text = (text or "").strip()
+    if len(text) <= limit:
+        return text
+    return text[: limit - 1].rstrip() + "…"
+
+
+class LabeledValue(BaseModel):
+    """``/meta`` 的标签对：值固定为后端枚举值，label 为唯一中文口径。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    value: str
+    label: str
+
+
+class MetaResponse(BaseModel):
+    """GET /meta：问答标签与限制的只读反向暴露（无 PII、无密钥）。
+
+    前端用它驱动下拉/标签，避免 22 个问题类型、4 个来源、4 个可靠性等级
+    在两侧各维护一份而持续漂移；``max_question_length`` 与
+    ``disclaimer`` 也由后端唯一真源提供。
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    query_types: list[LabeledValue]
+    sources: list[LabeledValue]
+    reliability_levels: list[LabeledValue]
+    max_question_length: int
+    disclaimer: str
+    #: 会话记忆是否装配：false 时前端直接按单轮模式调用，
+    #: 不必再打一次 `POST /sessions` 吃 404（控制台会留一条失败请求）
+    conversation_memory: bool = False
+    #: 非关键依赖：其不可用不应被展示成「服务故障」。
+    #: 口径由后端给，前端不再自己硬编码集合（避免 UI 与 /health 各说一套）。
+    optional_dependencies: list[str] = Field(default_factory=list)
 
 
 class SessionResponse(BaseModel):

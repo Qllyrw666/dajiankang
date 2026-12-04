@@ -26,15 +26,24 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import time
 import uuid
 from urllib.parse import quote
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Query, Request, Response
 
 from config.logging_config import get_logger
 
 from contexts.medical_qa.application.health_probe import run_with_timeout
-from contexts.medical_qa.domain.enums import AnswerStatus
+from contexts.medical_qa.domain.enums import (
+    QUERY_TYPE_LABELS,
+    RELIABILITY_LABELS,
+    SOURCE_TYPE_LABELS,
+    AnswerStatus,
+    QueryType,
+    ReliabilityLevel,
+    SourceType,
+)
 from contexts.medical_qa.infrastructure.errors import InfrastructureError
 from contexts.medical_qa.interfaces.dependencies import get_ask_timeout, get_qa_service
 from contexts.medical_qa.interfaces.errors import ApiError, get_request_id
@@ -43,6 +52,8 @@ from contexts.medical_qa.interfaces.schemas import (
     AskResponse,
     ErrorCode,
     HealthResponse,
+    LabeledValue,
+    MetaResponse,
     SessionResponse,
 )
 
@@ -80,12 +91,21 @@ def _ask_service(service, question: str, session_id: str | None):
 
 
 @router.post("/ask", response_model=AskResponse, tags=["medical_qa"])
-async def ask(payload: AskRequest, request: Request, response: Response) -> AskResponse:
+async def ask(
+    payload: AskRequest,
+    request: Request,
+    response: Response,
+    include_evidence: bool = Query(
+        default=False,
+        description="为 true 时在响应中附带 evidence（结构化可读依据片段）",
+    ),
+) -> AskResponse:
     """14.13：问题 → 回答 + 回答状态 + 提示（+ 依据摘要 + request_id）。
 
-    P0 会话：可选 ``session_id``（不传 = 单轮）；会话信息只走响应头，
-    **响应体字段集不变**（仍由 ``AskResponse`` 的 9 个字段严格约束）。
+    P0 会话：可选 ``session_id``（不传 = 单轮）；会话信息只走响应头。
+    默认响应体仍是既有 9 字段；``include_evidence=1`` 时额外返回 ``evidence``。
     """
+    started = time.perf_counter()
     try:
         # N-3：懒装配失败（配置/依赖不可用）也必须在 try 内，否则会落到 500
         service = get_qa_service(request)
@@ -119,7 +139,9 @@ async def ask(payload: AskRequest, request: Request, response: Response) -> AskR
             resolved = str(trace.get("standalone_question") or "")
             if resolved:
                 response.headers["X-Resolved-Question"] = quote(resolved, safe="")
-    return AskResponse.from_answer(answer, get_request_id(request))
+    return AskResponse.from_answer(
+        answer, get_request_id(request), include_evidence=include_evidence
+    )
 
 
 @router.post("/sessions", response_model=SessionResponse, tags=["medical_qa"])
@@ -143,6 +165,37 @@ async def delete_session(session_id: str, request: Request) -> Response:
     except Exception:  # noqa: BLE001 - 清除失败不应 5xx 暴露内部细节
         logger.warning("会话清除失败（忽略）", exc_info=False)
     return Response(status_code=204)
+
+
+#: 非关键依赖：缓存只是性能优化能力（12.4），不可用时问答照常。
+#: 这是展示口径的唯一真源，`/health.dependencies` 仍如实返回原始布尔值。
+OPTIONAL_DEPENDENCIES: tuple[str, ...] = ("cache",)
+
+
+@router.get("/meta", response_model=MetaResponse, tags=["system"])
+async def meta(request: Request) -> MetaResponse:
+    """只读元数据：标签口径、问题长度上限、免责声明。
+
+    定位：后端枚举的**反向暴露**，让前端不再各维护一份标签表而持续漂移。
+    不含密钥、连接串、内部模块名，也不含任何用户数据。
+    """
+    cfg = request.app.state.settings
+    return MetaResponse(
+        query_types=[
+            LabeledValue(value=item.value, label=QUERY_TYPE_LABELS[item]) for item in QueryType
+        ],
+        sources=[
+            LabeledValue(value=item.value, label=SOURCE_TYPE_LABELS[item]) for item in SourceType
+        ],
+        reliability_levels=[
+            LabeledValue(value=item.value, label=RELIABILITY_LABELS[item])
+            for item in ReliabilityLevel
+        ],
+        max_question_length=cfg.max_question_length,
+        disclaimer=cfg.health_disclaimer,
+        conversation_memory=bool(cfg.enable_conversation_memory),
+        optional_dependencies=list(OPTIONAL_DEPENDENCIES),
+    )
 
 
 @router.get("/health", response_model=HealthResponse, tags=["system"])

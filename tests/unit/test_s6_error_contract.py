@@ -146,7 +146,13 @@ def test_ask_response_matches_answer_public_dict():
         "这是回答", evidence=bundle, query_type=None, reliability=ReliabilityLevel.SUPPORTED
     )
     body = AskResponse.from_answer(answer, "rid-1")
-    assert set(AskResponse.model_fields) == set(answer.to_public_dict()) | {"request_id"}
+    # P1-c 起 model 多一个可选 evidence 字段，但默认序列化会把它整体省略，
+    # 因此线上 JSON 仍是既有 9 字段（e2e 的字段集断言同步锁定这一点）。
+    assert set(AskResponse.model_fields) == set(answer.to_public_dict()) | {
+        "request_id",
+        "evidence",
+    }
+    assert "evidence" not in body.model_dump(mode="json")
     assert body.answer == answer.render()
     assert body.status == AnswerStatus.OK.value
     assert body.evidence_count == 1
