@@ -1,0 +1,39 @@
+{
+  "note": "后端枚举的中文兜底口径，必须与 contexts/medical_qa/domain/enums.py 完全一致；tests/unit/test_frontend_labels.py 会逐项校验。运行时以 GET /api/v1/meta 为准。",
+  "query_types": {
+    "disease_symptoms": "疾病—症状",
+    "symptom_diseases": "症状—疾病",
+    "disease_cause": "疾病—病因",
+    "disease_prevention": "疾病—预防",
+    "disease_treatment_period": "疾病—治疗周期",
+    "disease_treatment": "疾病—治疗方式",
+    "disease_cure": "疾病—治愈相关",
+    "disease_susceptible": "疾病—易感人群",
+    "disease_desc": "疾病—描述",
+    "disease_complication": "疾病—并发症",
+    "disease_avoid_food": "疾病—忌吃食品",
+    "disease_recommended_food": "疾病—宜吃食品",
+    "food_diseases_restricted": "食品—疾病（限制关系）",
+    "food_diseases_recommended": "食品—疾病（推荐关系）",
+    "disease_drugs": "疾病—药品",
+    "drug_diseases": "药品—疾病",
+    "disease_exams": "疾病—检查",
+    "exam_diseases": "检查—疾病",
+    "open_question": "开放式健康问题",
+    "direct_answer": "简单问题直接回答",
+    "rejected": "非法查询（已拦截）",
+    "unknown": "无法识别的问题"
+  },
+  "sources": {
+    "knowledge_graph": "知识图谱",
+    "medical_document": "医学文献",
+    "llm_general": "大模型通用知识",
+    "template": "模板回答"
+  },
+  "reliability_levels": {
+    "supported": "有依据",
+    "partially_supported": "部分依据",
+    "unsupported": "缺少依据",
+    "unknown": "未校验"
+  }
+}
