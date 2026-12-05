@@ -84,7 +84,14 @@ powershell -ExecutionPolicy Bypass -File scripts/setup_dev_env.ps1
 | `MILVUS_DB_PATH` / `MILVUS_COLLECTION` | 本地向量库 | `milvus_medical.db` |
 | `EMBEDDING_MODEL_PATH` / `EMBEDDING_DEVICE` | BGE-M3 路径与设备 | `models/bge-m3` / `cpu` |
 | `REDIS_HOST/PORT/DB/PASSWORD` | 缓存（可选） | `127.0.0.1:6379` |
-| `WARMUP_ON_STARTUP` | 启动后台预热（BGE-M3 + Milvus + BM25）；首个开放式问题 20s → 3.4s | `false` |
+| `LLM_ENABLE_THINKING` | 是否让模型产出 reasoning token。`deepseek-flash` 默认会产出（占 completion 30~50% 且计入 `max_tokens`），关掉后同样 prompt 输出一致、生成快 25~40% | `false` |
+| `LLM_MAX_TOKENS` | 生成 token 上限（关思考后 450 字约 270~350 token） | `512` |
+| `LLM_INTENT_MAX_TOKENS` / `LLM_INTENT_TIMEOUT_SECONDS` | 意图分类专用通道：小预算 + 短超时，不拖住整条问答 | `64` / `2.0` |
+| `ANSWER_MAX_CHARS` | 回答字数硬上限（prompt 同口径 + 生成后按句截断） | `450` |
+| `EVIDENCE_CHAR_BUDGET` / `EVIDENCE_MAX_ITEM_CHARS` | 证据 prompt 预算（`fact_block` 计入同一预算） | `3500` / `400` |
+| `WARMUP_ON_STARTUP` | 启动后台预热（BGE-M3 + Milvus + BM25 + 实体名称表 + LLM 主客户端连接） | `false` |
+| `WARMUP_WAIT_SECONDS` | 预热未完成时 `/ask` 最多等待；期间文献检索跳过、只答图谱 | `1.5` |
+| `MILVUS_SEARCH_TIMEOUT_SECONDS` | 向量检索源头超时（卡住时快速降级） | `2.0` |
 | `MAX_QUESTION_LENGTH` | 问题长度上限 | `200` |
 | `HEALTH_PING_TIMEOUT_SECONDS` / `HEALTH_LLM_PING_TIMEOUT_SECONDS` / `HEALTH_TOTAL_TIMEOUT_SECONDS` | `/api/v1/health` 每依赖预算、LLM ping 专用超时、整体兜底 | `2.0` / `3.0` / `5.0` |
 | `HEALTH_DISCLAIMER` | 健康咨询边界提示 | 内置文案 |
@@ -118,13 +125,20 @@ py -3.12 main.py --dev            # 加 --mock 走前端 Mock；--open 就绪后
 
 ### 响应耗时（本机实测，`deepseek-flash`）
 
-| 场景 | 优化前 | 优化后 |
+2026-12-05 批次（关思考 + 450 字硬约束 + 意图瘦身 + 预热扩展），10 题热态：
+`P50 1.99s / P95 3.44s`，答案 447~500 字。
+
+| 场景 | 上一轮基线（12-04） | 现在 |
 |---|---|---|
-| 冷进程首个图谱类问答 | 11.5s | **2.4s** |
-| 热进程新问题 | 1.4s | **0.9s**（`WARMUP_ON_STARTUP=false` 时同前） |
-| 重复问题（同问同版本） | 1.4s | **~0.001s**（进程内一级缓存） |
-| 首个开放式问题（走文献） | 20.4s | **3.4s**（开启 `WARMUP_ON_STARTUP=true`） |
-| `GET /api/v1/health`（冷） | 4.9s | **~0.8s** |
+| 热进程新问题（固定类 / 面向类） | 7.3~9.2s | **1.7~2.7s** |
+| 开放式（KG + 文献） | 9.8s | **1.8~2.6s** |
+| 规则零关键词（需意图兜底） | 9.2s | **3.4s** |
+| 重启后首问（预热窗口） | 9.7s | **3.45s** |
+| 重复问题（同问同版本） | 28~49ms | **27~43ms**（进程内一级缓存） |
+| 简单问题直答 | 0.05s | **0.03~0.06s** |
+
+分段耗时可在 dev 下用 `?include_trace=1` 看 `Server-Timing` 响应头，或 grep 日志里的
+`elapsed=%.2fs chars=... stages=guard=..,retrieve=..,generate=..`。
 
 来源：① Neo4j 地址改 IPv4 字面量（`localhost` 在 Windows 下优先解析 `::1`，首连 4.1s）；
 ② 缓存分层（L1 进程内 + Redis 熔断，去掉每次 0.42s 空等）；③ 可选启动预热。
@@ -221,6 +235,11 @@ py -3.12 -m pytest -q -m e2e           # 接口端到端（TestClient）
 
 分层：`unit`（纯内存 / 本地文件）、`integration`（真实依赖）、`e2e`（ASGI 接口）、
 `slow`（模型加载）。全量回归 **665 passed / 0 SKIP**（unit 530 / e2e 26 / integration 109）。
+
+> 时点注记（2026-12-05，管理后台 A0/A1 起）：上面的 665 / 530 / 26 / 109 是更早时点的历史数字；
+> 当前冻结基线以 `tests/baseline.json` 为准（A0 前 1156 passed，A0 后 1259 passed，D3 关闭后 1283 passed，
+> A1 后 **1371 passed / 0 failed / 0 skipped / 0 deselected**；前端 `typecheck` 通过 + vitest 2 files / 40 tests），
+> commit `f89387f`，Gate 口径为「基线只增不减、新增失败 = 0」。
 
 验收与评估：
 

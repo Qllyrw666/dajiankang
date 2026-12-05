@@ -103,11 +103,20 @@ def warm_service(
     include_documents: bool = True,
     include_graph: bool = True,
     include_llm: bool = False,
+    include_entity_names: bool = False,
+    include_llm_warm: bool = False,
     on_step: Callable[[WarmupStep], None] | None = None,
     document_retry_delay_seconds: float = 2.0,
     document_retry_attempts: int = 2,
 ) -> WarmupReport:
-    """预热一个 ``QAService``（或任何暴露 ``dependencies`` 的等价对象）。幂等。"""
+    """预热一个 ``QAService``（或任何暴露 ``dependencies`` 的等价对象）。幂等。
+
+    ``include_entity_names`` / ``include_llm_warm``（P0-4）默认关闭，保持既有
+    「预热默认不烧 token」契约；``lifespan`` 显式开启——它们修的是"重启后第一问
+    仍然 10s"的两个真实成因：
+    - 实体名称表首次 ``resolve`` 要跑 6 条全量 Cypher（2.6 万名称，实测冷 5.16s）；
+    - ``ping()`` 走独立 ``_ping_client``，预热不到生成客户端的 DNS/TLS。
+    """
     report = WarmupReport()
     started = time.perf_counter()
     deps = getattr(service, "dependencies", None)
@@ -123,7 +132,31 @@ def warm_service(
     if include_graph:
         _run_step(report, "graph", lambda: deps.kg.ping(), on_step)
 
-    # 3) 文献：BGE-M3 加载 → Milvus 打开 → BM25 构建（顺序由 search 内部保证）
+    # 2.5) 实体名称表：首次 resolve 要拉 5 类全量名称（冷 5.16s），不预热就落到首问
+    entity_hints = getattr(deps, "entity_hints", None)
+    if include_entity_names and entity_hints is not None:
+
+        def _warm_entity_names() -> bool:
+            # 是否识别出实体不影响"名称表已加载"这个事实，只要不抛就算成功
+            entity_hints.resolve("高血压")
+            return True
+
+        _run_step(report, "entity_names", _warm_entity_names, on_step)
+
+    # 3) LLM 主客户端 warm（P0-4）：只热生成链路的 DNS/TLS/连接池，
+    #    不能用 ping 代替（两套 ChatOpenAI，各自一条连接池）。
+    #    **排在文献之前**：文献要 19s，若排在后面，启动窗口内的首问仍要自己付
+    #    一次 TLS 握手（实测多 ~1.5s）。
+    if include_llm_warm:
+        warm = getattr(deps.llm, "warm", None)
+        if callable(warm):
+            _run_step(report, "llm_generate", warm, on_step)
+
+    # 3.5) LLM 探活（默认不做；与 warm 是两套客户端，需要真实探活时才开）
+    if include_llm:
+        _run_step(report, "llm", lambda: deps.llm.ping(), on_step)
+
+    # 4) 文献：BGE-M3 加载 → Milvus 打开 → BM25 构建（顺序由 search 内部保证）
     #
     # 重试一次是必须的：Milvus Lite 单进程独占，重启窗口内旧进程可能还没释放文件锁，
     # 首次 ping 会失败；失败会被留到首个文献请求，触发 42s 懒加载 → 30s 超时（实测 504）。
@@ -151,10 +184,6 @@ def warm_service(
 
         _run_step(report, "documents", _warm_documents, on_step)
 
-    # 4) LLM：默认不做（会消耗 token），需要真实探活时才开
-    if include_llm:
-        _run_step(report, "llm", lambda: deps.llm.ping(), on_step)
-
     report.total_seconds = time.perf_counter() - started
     logger.info(report.summary())
     return report
@@ -166,23 +195,34 @@ def warm_in_background(
     include_documents: bool = True,
     include_graph: bool = True,
     include_llm: bool = False,
+    include_entity_names: bool = False,
+    include_llm_warm: bool = False,
     on_report: Callable[[WarmupReport], None] | None = None,
     name: str = "medical-qa-warmup",
 ) -> threading.Thread:
     """后台守护线程预热（服务启动不被十几秒的模型加载阻塞）。"""
 
     def _target() -> None:
+        report = WarmupReport()
         try:
             report = warm_service(
                 service_factory(),
                 include_documents=include_documents,
                 include_graph=include_graph,
                 include_llm=include_llm,
+                include_entity_names=include_entity_names,
+                include_llm_warm=include_llm_warm,
             )
-            if on_report is not None:
-                on_report(report)
         except Exception:
             logger.warning("后台预热异常结束", exc_info=True)
+        finally:
+            # 无论成功/失败都必须回调一次：就绪门控等的是"预热已结束"，
+            # 不是"预热全部成功"——失败时继续按可用依赖回答，不能让每个请求白等。
+            if on_report is not None:
+                try:
+                    on_report(report)
+                except Exception:
+                    logger.warning("预热回调异常（忽略）", exc_info=True)
 
     thread = threading.Thread(target=_target, name=name, daemon=True)
     thread.start()

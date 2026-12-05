@@ -172,7 +172,8 @@ def test_pipeline_version_covers_every_fragment():
     # 任一版本段变化都必须换版本号
     assert base != pipeline_version(ANSWER_SYSTEM + "x", "intent", RETRIEVAL_VERSION, GUARD_VERSION)
     assert base != pipeline_version(ANSWER_SYSTEM, "intent2", RETRIEVAL_VERSION, GUARD_VERSION)
-    assert base != pipeline_version(ANSWER_SYSTEM, "intent", "r2", GUARD_VERSION)
+    # 用一个与当前 RETRIEVAL_VERSION 不同的字面值，避免随版本号 bump 而失效
+    assert base != pipeline_version(ANSWER_SYSTEM, "intent", "r0", GUARD_VERSION)
     assert base != pipeline_version(ANSWER_SYSTEM, "intent", RETRIEVAL_VERSION, "g2")
     # 不再是「只哈希 prompt」：避免只改意图/守卫时旧缓存继续命中
     assert base != PROMPT_VERSION

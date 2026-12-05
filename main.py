@@ -29,10 +29,15 @@ if sys.version_info[:2] != (3, 12):
 from fastapi import FastAPI
 
 from contexts.medical_qa.interfaces.app import create_app
+from contexts.ops_console.composition import mount_ops
 
 __all__ = ["create_app", "app"]
 
 app: FastAPI = create_app()
+
+# 管理后台（运维控制台）在本文件装配：跨上下文依赖只能发生在应用入口，
+# contexts/medical_qa 内部不得 import contexts/ops_console。
+mount_ops(app)
 
 
 if __name__ == "__main__":

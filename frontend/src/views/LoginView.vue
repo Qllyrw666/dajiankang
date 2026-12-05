@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import { USE_MOCK, ApiError } from '@/api/client'
 import BrandMark from '@/components/brand/BrandMark.vue'
 import { DEMO_ACCOUNTS, type DemoAccount } from '@/config/demoAccounts'
 import { useAuthStore } from '@/stores/auth'
@@ -21,21 +22,21 @@ function fill(account: DemoAccount): void {
   error.value = ''
 }
 
-function submit(): void {
+async function submit(): Promise<void> {
   if (loading.value) return
   error.value = ''
   loading.value = true
 
-  const result = auth.login(username.value, password.value)
-  loading.value = false
-
-  if (!result.ok) {
-    error.value = result.message ?? '登录失败'
-    return
+  try {
+    await auth.login({ username: username.value.trim(), password: password.value })
+    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : ''
+    // 强制改密、越权等拦截统一交给路由守卫
+    await router.replace(redirect || (auth.canAccessAdmin() ? '/admin' : '/chat'))
+  } catch (err) {
+    error.value = err instanceof ApiError ? err.message : '登录失败，请稍后重试。'
+  } finally {
+    loading.value = false
   }
-
-  const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : ''
-  void router.replace(redirect || result.redirect)
 }
 </script>
 
@@ -84,7 +85,13 @@ function submit(): void {
     <section class="form-panel">
       <div class="form-wrap">
         <h2>员工登录</h2>
-        <p class="form-sub">当前版本使用本地演示账号，仅用于流程演示，不作为安全边界。</p>
+        <p class="form-sub">
+          {{
+            USE_MOCK
+              ? 'Mock 模式：账号由本地演示表校验，仅用于流程演示，不作为安全边界。'
+              : '使用运维管理员发放的账号登录；会话由服务端签发（HttpOnly Cookie）。'
+          }}
+        </p>
 
         <form @submit.prevent="submit">
           <label for="username">账号</label>
@@ -92,7 +99,7 @@ function submit(): void {
             id="username"
             v-model="username"
             size="large"
-            placeholder="employee 或 admin"
+            :placeholder="USE_MOCK ? 'demo-employee / demo-admin' : '请输入账号'"
             autocomplete="username"
             @keyup.enter="submit"
           />
@@ -104,7 +111,7 @@ function submit(): void {
             type="password"
             size="large"
             show-password
-            placeholder="123456"
+            :placeholder="USE_MOCK ? 'Demo2026ab' : '请输入密码'"
             autocomplete="current-password"
             @keyup.enter="submit"
           />
@@ -116,7 +123,7 @@ function submit(): void {
           </button>
         </form>
 
-        <div class="demo">
+        <div v-if="USE_MOCK" class="demo">
           <p class="demo-title">演示账号（点击自动填入）</p>
           <button
             v-for="account in DEMO_ACCOUNTS"
@@ -132,7 +139,7 @@ function submit(): void {
         </div>
 
         <p class="form-note">
-          登录仅做本地演示账号校验；当前版本不具备用户注册、个人信息管理、健康档案、长期画像与多轮长期记忆能力。
+          本系统仅对内部员工开放，不提供用户注册、个人信息管理、健康档案、长期画像与多轮长期记忆能力。
         </p>
       </div>
     </section>

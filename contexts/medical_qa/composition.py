@@ -175,6 +175,11 @@ def build_dependencies(
         chain_hop1_limit=cfg.chain_hop1_limit,
         chain_per_mid=cfg.chain_per_mid,
         chain_evidence_max=cfg.chain_evidence_max,
+        # P0-2：回答字数 / 证据预算从配置注入，应用层不读 settings
+        answer_max_chars=cfg.answer_max_chars,
+        evidence_char_budget=cfg.evidence_char_budget,
+        evidence_max_item_chars=cfg.evidence_max_item_chars,
+        evidence_max_items=cfg.evidence_max_items,
         resources=owned,
     )
     # 生产环境漏注入增强能力属于配置事故，启动即失败（而不是静默降级）

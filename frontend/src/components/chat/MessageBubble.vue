@@ -4,7 +4,8 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import type { ChatMessage } from '@/api/types'
 import { useMetaStore } from '@/stores/meta'
-import { renderMarkdown, toPlainText } from '@/utils/markdown'
+import { parseAnswerSegments } from '@/utils/answerSegments'
+import { copyText } from '@/utils/clipboard'
 
 import StatusTag from './StatusTag.vue'
 
@@ -25,8 +26,15 @@ const ERROR_META: Record<string, { title: string; hint: string }> = {
   RATE_LIMITED: { title: '请求过于频繁', hint: '系统已启用访问限流，请稍后再试。' },
   QUERY_REJECTED: { title: '问题已被拒绝', hint: '如属正常业务问题，请联系系统维护人员。' },
   SERVICE_UNAVAILABLE: { title: '服务暂时不可用', hint: '依赖服务异常，请稍后重试。' },
+  SERVICE_MAINTENANCE: {
+    title: '系统维护中',
+    hint: '正在执行文献入库或索引重建，问答暂时关闭，请稍后重试。',
+  },
   GATEWAY_TIMEOUT: { title: '处理超时', hint: '本次检索耗时过长，可缩小问题范围后重试。' },
   INVALID_REQUEST: { title: '请求不合法', hint: '请检查问题内容与长度（不超过 200 字）。' },
+  UNAUTHORIZED: { title: '登录状态已失效', hint: '请重新登录后重试。' },
+  FORBIDDEN: { title: '没有操作权限', hint: '当前账号无权执行该操作，请联系管理员。' },
+  CONFLICT: { title: '操作冲突', hint: '当前状态不允许该操作，请刷新后重试。' },
   INTERNAL_ERROR: { title: '服务内部错误', hint: '请将 request_id 提供给系统维护人员排查。' },
   NETWORK_ERROR: { title: '无法连接服务', hint: '请确认后端服务已启动。' },
 }
@@ -44,6 +52,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   if (timer) window.clearInterval(timer)
+  if (copiedTimer) window.clearTimeout(copiedTimer)
 })
 
 const liveSeconds = computed(() => {
@@ -51,9 +60,26 @@ const liveSeconds = computed(() => {
   return ((Date.now() - props.message.createdAt) / 1000).toFixed(1)
 })
 
-/** 回答是 Markdown（提示词允许加粗小标题），用户提问按纯文本渲染 */
-const rendered = computed(() =>
-  props.message.role === 'assistant' ? renderMarkdown(props.message.content) : '',
+/**
+ * 回答按语义段派生（纯函数，不落库）：段既是渲染单位，也是复制单位。
+ * 派生依赖 meta.disclaimer —— `/meta` 到达后声明段会自动从 plain 归为 disclaimer。
+ */
+const segmentResult = computed(() =>
+  parseAnswerSegments(props.message.content, {
+    disclaimer: meta.disclaimer,
+    notices: props.message.notices ?? [],
+    status: props.message.status ?? null,
+  }),
+)
+
+const segments = computed(() => segmentResult.value.segments)
+
+/** 全文口径 = 各段文本拼接，由构造保证与分段复制一致（不维护两套实现） */
+const fullText = computed(() => segments.value.map((seg) => seg.text).join('\n\n'))
+
+/** 只有解析成功且确实切出多段时才给分段入口 */
+const canSegment = computed(
+  () => segmentResult.value.fallbackReason === null && segments.value.length > 1,
 )
 
 const errorMeta = computed(() =>
@@ -72,12 +98,57 @@ const timeLabel = computed(() => {
   return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
 })
 
-async function copy(text: string, label: string): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(text)
-    ElMessage.success(`${label}已复制`)
-  } catch {
+/** 刚复制过的段：驱动下拉关闭后 ⌄ 短暂变 ✓（内联反馈比连弹多个 toast 更稳） */
+const copiedIndex = ref(-1)
+let copiedTimer: number | undefined
+
+async function copy(text: string, message: string): Promise<boolean> {
+  const ok = await copyText(text)
+  if (ok) {
+    ElMessage.success({ message, grouping: true, duration: 1400 })
+  } else {
     ElMessage.warning('复制失败，请手动选择文本')
+  }
+  return ok
+}
+
+async function copyFull(): Promise<void> {
+  if (!fullText.value) return
+  await copy(fullText.value, '回答已复制')
+}
+
+async function copySegment(index: number): Promise<void> {
+  const segment = segments.value[index]
+  if (!segment) return
+  const ok = await copy(segment.text, `已复制「${segment.label}」`)
+  if (!ok) return
+  copiedIndex.value = index
+  if (copiedTimer) window.clearTimeout(copiedTimer)
+  copiedTimer = window.setTimeout(() => {
+    copiedIndex.value = -1
+  }, 1400)
+}
+
+/** 正文 = 去掉提示段与声明段；两者都不是「回答内容」 */
+async function copyBody(): Promise<void> {
+  const body = segments.value
+    .filter((segment) => segment.kind !== 'notice' && segment.kind !== 'disclaimer')
+    .map((segment) => segment.text)
+    .join('\n\n')
+  if (!body) {
+    ElMessage.warning('没有可复制的正文')
+    return
+  }
+  await copy(body, '正文已复制（不含提示与声明）')
+}
+
+function handleCopyCommand(command: string): void {
+  if (command === 'body') {
+    void copyBody()
+    return
+  }
+  if (command.startsWith('seg:')) {
+    void copySegment(Number(command.slice(4)))
   }
 }
 </script>
@@ -142,7 +213,7 @@ async function copy(text: string, label: string): Promise<void> {
             v-if="message.requestId"
             class="link-btn"
             type="button"
-            @click="copy(message.requestId, 'request_id ')"
+            @click="copy(message.requestId, 'request_id 已复制')"
           >
             复制
           </button>
@@ -154,8 +225,18 @@ async function copy(text: string, label: string): Promise<void> {
         </div>
       </div>
 
-      <!-- 正常回答：Markdown 渲染（原始 HTML 已在 markdown-it 中关闭） -->
-      <div v-else-if="message.role === 'assistant'" class="bubble answer md-body" v-html="rendered" />
+      <!-- 正常回答：按语义段渲染（原始 HTML 已在 markdown-it 中关闭）。
+           段容器即复制单位，`data-seg-kind` 供样式回归与端到端断言定位。 -->
+      <div v-else-if="message.role === 'assistant'" class="bubble answer md-body">
+        <div
+          v-for="seg in segments"
+          :key="seg.index"
+          class="seg"
+          :data-seg-kind="seg.kind"
+          v-html="seg.html"
+        />
+        <p v-if="!segments.length">{{ message.content }}</p>
+      </div>
       <div v-else class="bubble user-text">{{ message.content }}</div>
 
       <div class="meta" :class="{ reverse: message.role === 'user' }">
@@ -172,14 +253,45 @@ async function copy(text: string, label: string): Promise<void> {
           {{ (message.elapsedMs / 1000).toFixed(1) }}s
         </span>
         <span class="meta-item time">{{ timeLabel }}</span>
-        <button
-          v-if="message.role === 'assistant' && message.content"
-          class="link-btn"
-          type="button"
-          @click="copy(toPlainText(message.content), '回答')"
-        >
-          复制
-        </button>
+        <template v-if="message.role === 'assistant' && message.content">
+          <button class="link-btn" type="button" @click="copyFull()">复制全文</button>
+          <el-dropdown
+            v-if="canSegment"
+            trigger="click"
+            placement="top-end"
+            popper-class="seg-copy-menu"
+            @command="handleCopyCommand"
+          >
+            <span
+              class="link-btn caret"
+              :class="{ done: copiedIndex >= 0 }"
+              role="button"
+              tabindex="0"
+              aria-haspopup="menu"
+              :aria-label="copiedIndex >= 0 ? '已复制该段' : '分段复制'"
+            >
+              {{ copiedIndex >= 0 ? '✓' : '⌄' }}
+            </span>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item
+                  v-for="seg in segments"
+                  :key="seg.index"
+                  :command="`seg:${seg.index}`"
+                >
+                  <span class="seg-item">
+                    <span class="seg-item-index">{{ seg.index + 1 }}</span>
+                    <span class="seg-item-label">{{ seg.label }}</span>
+                    <span class="seg-item-count">{{ seg.text.length }} 字</span>
+                  </span>
+                </el-dropdown-item>
+                <el-dropdown-item divided command="body">
+                  复制正文（不含提示与声明）
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+        </template>
       </div>
     </div>
   </div>
@@ -254,6 +366,13 @@ async function copy(text: string, label: string): Promise<void> {
   border-top-right-radius: 4px;
   color: var(--brand-900);
   white-space: pre-line;
+}
+
+/* ---- 分段容器 ----
+   切成多段后 `p:last-child { margin-bottom: 0 }` 会让段与段粘在一起，
+   段间距必须由容器补上，否则样式回归很难手工发现。 */
+.seg + .seg {
+  margin-top: 10px;
 }
 
 /* ---- Markdown 排版 ---- */
@@ -535,5 +654,54 @@ async function copy(text: string, label: string): Promise<void> {
 .link-btn:hover {
   color: var(--brand-800);
   text-decoration: underline;
+}
+
+.link-btn.caret {
+  padding: 0 3px;
+  cursor: pointer;
+  user-select: none;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.link-btn.caret:focus-visible {
+  outline: 2px solid var(--brand-300);
+  outline-offset: 2px;
+}
+
+.link-btn.caret.done {
+  color: var(--brand-700);
+  text-decoration: none;
+}
+</style>
+
+<style>
+/* 下拉默认 teleport 到 body，scoped 样式覆盖不到；用 popper-class 限定作用域 */
+.seg-copy-menu .seg-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 246px;
+}
+
+.seg-copy-menu .seg-item-index {
+  flex: none;
+  width: 16px;
+  color: var(--ink-300);
+  font-variant-numeric: tabular-nums;
+}
+
+.seg-copy-menu .seg-item-label {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.seg-copy-menu .seg-item-count {
+  flex: none;
+  font-size: 11px;
+  color: var(--ink-300);
 }
 </style>

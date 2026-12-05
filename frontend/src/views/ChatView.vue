@@ -110,7 +110,9 @@ onMounted(() => {
   if (!chat.sessions.length) chat.createNewSession()
   void meta.load()
   void refreshHealth()
-  healthTimer = window.setInterval(() => void refreshHealth(), 60_000)
+  // /health 会真实 ping LLM（约 0.9s、2 token）；60s 一次在多标签页下会放大，
+  // 状态面板不需要分钟级刷新，5 分钟足够
+  healthTimer = window.setInterval(() => void refreshHealth(), 300_000)
   clockTimer = window.setInterval(() => {
     clock.value = Date.now()
   }, 1000)

@@ -146,20 +146,29 @@ class MilvusLiteStore:
         top_k: int = 5,
         *,
         filter_expr: str = "",
+        timeout: float | None = None,
     ) -> list[dict]:
-        """稠密向量检索；空集合 / 集合不存在时返回空列表且不报错（12.6）。"""
+        """稠密向量检索；空集合 / 集合不存在时返回空列表且不报错（12.6）。
+
+        ``timeout`` 透传给 pymilvus（秒）：文献检索是可选增强能力，卡住时必须
+        快速失败交给降级链，而不是把整条问答拖到接口超时（评审 §4.4）。
+        """
         if len(vector) != self._dimension:
             raise ConfigurationError("查询向量维度不匹配。")
         client = self._get_client()
         try:
             if not client.has_collection(self._collection):
                 return []
+            kwargs: dict[str, Any] = {}
+            if timeout is not None and float(timeout) > 0:
+                kwargs["timeout"] = float(timeout)
             raw = client.search(
                 collection_name=self._collection,
                 data=[list(map(float, vector))],
                 limit=max(1, int(top_k)),
                 output_fields=list(_OUTPUT_FIELDS),
                 filter=filter_expr or "",
+                **kwargs,
             )
             hits = raw[0] if raw else []
             rows: list[dict] = []

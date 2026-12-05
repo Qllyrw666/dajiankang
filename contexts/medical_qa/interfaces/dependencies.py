@@ -24,6 +24,7 @@ __all__ = [
     "ensure_service",
     "get_qa_service",
     "get_ask_timeout",
+    "wait_warmup",
     "ASK_TIMEOUT_SECONDS",
     "DEFAULT_RATE_LIMIT_MAX_REQUESTS",
     "DEFAULT_RATE_LIMIT_WINDOW_SECONDS",
@@ -69,6 +70,19 @@ def ensure_service(app: Any) -> Any:
                     settings=getattr(app.state, "settings", None),
                     overrides=overrides,
                 )
+                # P0-4：把"预热是否结束"以回调注入依赖，应用层不感知 fastapi / app.state。
+                # 预热未结束时检索节点跳过文献，避免首问与 BGE-M3 冷加载抢权重。
+                deps = getattr(service, "dependencies", None)
+                if deps is not None and hasattr(deps, "warmup_done"):
+
+                    def _warmup_done() -> bool:
+                        event = getattr(app.state, "warmup_event", None)
+                        return True if event is None else bool(event.is_set())
+
+                    try:
+                        deps.warmup_done = _warmup_done
+                    except Exception:  # noqa: BLE001 - 注入失败按"已就绪"处理
+                        pass
                 app.state.qa_service = service
     return service
 
@@ -80,3 +94,23 @@ def get_qa_service(request: Request) -> Any:
 
 def get_ask_timeout(request: Request) -> float:
     return float(getattr(request.app.state, "ask_timeout_seconds", ASK_TIMEOUT_SECONDS))
+
+
+def wait_warmup(request: Request) -> None:
+    """P0-4 就绪门控：预热未完成时最多等 ``warmup_wait_seconds``（默认 3s）。
+
+    - 未开启预热（测试 / 常规部署）：``warmup_event`` 已置位，零等待；
+    - 预热失败：``warm_in_background`` 保证回调一次并置位，不会让每个请求都白等；
+    - 预热仍在跑：等到完成或超时（超时按"未就绪"继续回答，依赖故障照常降级）。
+    """
+    event = getattr(request.app.state, "warmup_event", None)
+    if event is None:
+        return
+    try:
+        timeout = float(getattr(request.app.state, "warmup_wait_seconds", 0.0) or 0.0)
+    except (TypeError, ValueError):
+        timeout = 0.0
+    try:
+        event.wait(timeout if timeout > 0 else 0.0)
+    except Exception:  # noqa: BLE001 - 门控失败绝不阻断问答
+        pass

@@ -1,64 +1,22 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
-import { useAuthStore } from '@/stores/auth'
+import { navigationGuard } from './guard'
+import { routes } from './routes'
 
 const router = createRouter({
   history: createWebHistory(),
-  routes: [
-    {
-      path: '/login',
-      name: 'login',
-      component: () => import('@/views/LoginView.vue'),
-      meta: { public: true, title: '登录' },
-    },
-    {
-      path: '/',
-      redirect: '/chat',
-    },
-    {
-      path: '/chat',
-      name: 'chat',
-      component: () => import('@/views/ChatView.vue'),
-      meta: { title: '智能问答' },
-    },
-    {
-      path: '/admin',
-      name: 'admin',
-      component: () => import('@/views/AdminPlaceholderView.vue'),
-      meta: { title: '管理后台', roles: ['admin'] },
-    },
-    {
-      path: '/:pathMatch(.*)*',
-      redirect: '/chat',
-    },
-  ],
+  routes,
 })
 
-router.beforeEach((to) => {
-  const auth = useAuthStore()
-
-  if (to.meta.public) {
-    if (auth.isLoggedIn && to.name === 'login') {
-      return auth.role === 'admin' ? '/admin' : '/chat'
-    }
-    return true
-  }
-
-  if (!auth.isLoggedIn) {
-    return { path: '/login', query: { redirect: to.fullPath } }
-  }
-
-  const roles = to.meta.roles as string[] | undefined
-  if (roles && auth.role && !roles.includes(auth.role)) {
-    return '/chat'
-  }
-
-  return true
-})
+router.beforeEach((to) => navigationGuard(to))
 
 router.afterEach((to) => {
   const title = (to.meta.title as string | undefined) ?? '智能问答'
   document.title = `${title} · 杏林大健康`
 })
+
+// 对外保留这些导出，避免调用方被迫改动；实现分别在 routes.ts / guard.ts
+export { ADMIN_ROLES, adminMeta, routes } from './routes'
+export { navigationGuard } from './guard'
 
 export default router

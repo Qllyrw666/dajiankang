@@ -38,6 +38,7 @@ from contexts.medical_qa.interfaces.schemas import (
     ERROR_MESSAGES,
     GENERIC_SERVER_MESSAGE,
     MAX_QUESTION_LENGTH,
+    PUBLIC_5XX_CODES,
     SERVER_ERROR_CODES,
     AskRequest,
     AskResponse,
@@ -58,7 +59,8 @@ _CONN = "neo4j://internal-host:7687"
 def test_error_code_enum_is_fully_mapped():
     assert set(ERROR_HTTP_STATUS) == set(ErrorCode)
     assert set(ERROR_MESSAGES) == set(ErrorCode)
-    assert len(ErrorCode) == 8
+    # A0：新增 UNAUTHORIZED / FORBIDDEN / CONFLICT / SERVICE_MAINTENANCE 四个码
+    assert len(ErrorCode) == 12
 
 
 def test_4xx_codes_are_client_errors_and_5xx_are_server_errors():
@@ -86,15 +88,27 @@ def test_error_messages_are_user_facing_and_5xx_generic():
         assert ERROR_MESSAGES[code]
         assert "Traceback" not in ERROR_MESSAGES[code]
         assert _SECRET not in ERROR_MESSAGES[code]
-    for code in SERVER_ERROR_CODES:
+    # A0：可公开的 5xx（维护态）用静态文案，其余 5xx 仍是通用文案
+    for code in SERVER_ERROR_CODES - PUBLIC_5XX_CODES:
         assert ERROR_MESSAGES[code] == GENERIC_SERVER_MESSAGE
+    for code in PUBLIC_5XX_CODES:
+        assert ERROR_MESSAGES[code] != GENERIC_SERVER_MESSAGE
 
 
 def test_build_error_forces_generic_message_for_all_5xx():
-    for code in SERVER_ERROR_CODES:
+    for code in SERVER_ERROR_CODES - PUBLIC_5XX_CODES:
         body = build_error(code, "rid-1", message="内部细节：" + _SECRET + _CONN)
         assert body.code is code
         assert body.message == GENERIC_SERVER_MESSAGE
+        assert _SECRET not in body.message and _CONN not in body.message
+
+
+def test_build_error_public_5xx_uses_static_text_and_ignores_caller_message():
+    """A0：可公开 5xx 只用 ERROR_MESSAGES 静态文案，不接受调用方覆盖。"""
+    for code in PUBLIC_5XX_CODES:
+        body = build_error(code, "rid-1", message="内部细节：" + _SECRET + _CONN)
+        assert body.code is code
+        assert body.message == ERROR_MESSAGES[code]
         assert _SECRET not in body.message and _CONN not in body.message
 
 

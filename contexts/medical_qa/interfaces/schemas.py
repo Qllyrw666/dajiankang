@@ -12,6 +12,9 @@
 - 4xx 表达客户端可归因错误，5xx 表达服务端 / 依赖错误；
 - 500 / 503（及所有 5xx）**只返回通用 message + request_id**，
   ``message`` 由 :func:`build_error` 强制覆写为固定文案，杜绝内部错误外泄；
+  唯一例外是 :data:`PUBLIC_5XX_CODES`（当前仅 ``SERVICE_MAINTENANCE``）：
+  它是**设计上可公开**的维护态文案，取 :data:`ERROR_MESSAGES` 里的静态常量，
+  同样不接受调用方传入的 message（不新增 5xx 文本通道）；
 - ``ErrorCode`` → HTTP 状态码的映射是本模块唯一真源，契约测试锁定分类。
 
 分层：本模块只依赖 ``pydantic`` 与 ``domain``（``Answer``），不 import 任何
@@ -35,6 +38,7 @@ __all__ = [
     "ERROR_HTTP_STATUS",
     "ERROR_MESSAGES",
     "GENERIC_SERVER_MESSAGE",
+    "PUBLIC_5XX_CODES",
     "CLIENT_ERROR_CODES",
     "SERVER_ERROR_CODES",
     "ErrorResponse",
@@ -70,9 +74,13 @@ class ErrorCode(str, Enum):
     RATE_LIMITED = "RATE_LIMITED"                # 轻量限流触发
     NOT_FOUND = "NOT_FOUND"                      # 路径不存在
     METHOD_NOT_ALLOWED = "METHOD_NOT_ALLOWED"    # 方法不允许
+    UNAUTHORIZED = "UNAUTHORIZED"                # 未认证（缺凭证 / 凭证无效 / 已过期）
+    FORBIDDEN = "FORBIDDEN"                      # 已认证但无权限（含 CSRF 校验失败）
+    CONFLICT = "CONFLICT"                        # 与当前状态冲突（幂等重放 / 破坏性阶段取消等）
 
     # --- 5xx：服务端 / 依赖错误 ---
     SERVICE_UNAVAILABLE = "SERVICE_UNAVAILABLE"  # 依赖故障 / 服务不可用
+    SERVICE_MAINTENANCE = "SERVICE_MAINTENANCE"  # 入库 / 重建维护期，问答暂时关闭
     GATEWAY_TIMEOUT = "GATEWAY_TIMEOUT"          # 处理超时
     INTERNAL_ERROR = "INTERNAL_ERROR"            # 未预期内部异常
 
@@ -84,7 +92,11 @@ ERROR_HTTP_STATUS: dict[ErrorCode, int] = {
     ErrorCode.RATE_LIMITED: 429,
     ErrorCode.NOT_FOUND: 404,
     ErrorCode.METHOD_NOT_ALLOWED: 405,
+    ErrorCode.UNAUTHORIZED: 401,
+    ErrorCode.FORBIDDEN: 403,
+    ErrorCode.CONFLICT: 409,
     ErrorCode.SERVICE_UNAVAILABLE: 503,
+    ErrorCode.SERVICE_MAINTENANCE: 503,
     ErrorCode.GATEWAY_TIMEOUT: 504,
     ErrorCode.INTERNAL_ERROR: 500,
 }
@@ -92,14 +104,25 @@ ERROR_HTTP_STATUS: dict[ErrorCode, int] = {
 #: 5xx 统一通用文案：只表达「服务暂时不可用」，不含任何内部错误细节。
 GENERIC_SERVER_MESSAGE = "服务暂时不可用，请稍后重试或联系系统维护人员。"
 
-#: 4xx 用户可理解提示；5xx 一律指向通用文案（build_error 会强制覆写）。
+#: 可公开的 5xx 错误码：文案是**设计内**的静态常量（维护态提示），
+#: 不含任何内部细节；除集合内成员外，所有 5xx 一律强制通用文案。
+PUBLIC_5XX_CODES: frozenset[ErrorCode] = frozenset({ErrorCode.SERVICE_MAINTENANCE})
+
+#: 4xx 用户可理解提示；5xx 一律指向通用文案（build_error 会强制覆写），
+#: 仅 :data:`PUBLIC_5XX_CODES` 成员使用本表里的静态文案。
 ERROR_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.INVALID_REQUEST: "请求内容不合法，请检查问题内容后重试。",
     ErrorCode.QUERY_REJECTED: "该问题包含不被允许的操作请求，系统已拒绝执行。",
     ErrorCode.RATE_LIMITED: "请求过于频繁，请稍后再试。",
     ErrorCode.NOT_FOUND: "请求的接口不存在，请检查地址。",
     ErrorCode.METHOD_NOT_ALLOWED: "该请求方法不被支持。",
+    ErrorCode.UNAUTHORIZED: "登录状态已失效，请重新登录后重试。",
+    ErrorCode.FORBIDDEN: "当前账号没有该操作权限。",
+    ErrorCode.CONFLICT: "当前状态不允许该操作，请刷新后重试。",
     ErrorCode.SERVICE_UNAVAILABLE: GENERIC_SERVER_MESSAGE,
+    ErrorCode.SERVICE_MAINTENANCE: (
+        "系统正在执行文献入库或索引重建，问答暂时关闭，请稍后重试。"
+    ),
     ErrorCode.GATEWAY_TIMEOUT: GENERIC_SERVER_MESSAGE,
     ErrorCode.INTERNAL_ERROR: GENERIC_SERVER_MESSAGE,
 }
@@ -328,9 +351,17 @@ def build_error(
     *,
     message: str | None = None,
 ) -> ErrorResponse:
-    """构造统一错误体；5xx 强制使用通用文案，忽略任何自定义 message。"""
+    """构造统一错误体。
+
+    - 5xx 强制使用通用文案，忽略任何自定义 message；
+    - :data:`PUBLIC_5XX_CODES` 成员改用 :data:`ERROR_MESSAGES` 的静态文案，
+      同样**忽略**调用方 message —— 不新增「调用方可覆盖 5xx 文案」的通道；
+    - 4xx 允许调用方给出更具体的用户可理解提示。
+    """
     status = ERROR_HTTP_STATUS[code]
-    if status >= 500 or code in SERVER_ERROR_CODES:
+    if code in PUBLIC_5XX_CODES:
+        effective = ERROR_MESSAGES[code]
+    elif status >= 500 or code in SERVER_ERROR_CODES:
         effective = GENERIC_SERVER_MESSAGE
     else:
         effective = message or ERROR_MESSAGES[code]

@@ -19,7 +19,9 @@ import hashlib
 __all__ = ["RETRIEVAL_VERSION", "GUARD_VERSION", "pipeline_version"]
 
 #: 检索策略版本：定向 facet 检索、关系可达性判定、反向查询等改动时 bump。
-RETRIEVAL_VERSION = "r1"
+#: r2（2026-12-05）：多症状改为严格交集（hit == 症状数）、口语症状同义词扩展、
+#: 相关依据闸门改按"证据是否指向主体"。检索语义变化，旧缓存必须失效。
+RETRIEVAL_VERSION = "r2"
 
 #: 证据守卫版本：面向闸门、数值守卫、定向名称守卫、句子剪除等改动时 bump。
 GUARD_VERSION = "g1"

@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import json
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -40,14 +41,54 @@ class Settings(BaseSettings):
     dict_dir: Path = PROJECT_ROOT / "dict"
     eval_dir: Path = PROJECT_ROOT / "eval"
 
+    # --- 运维控制台（A0）---
+    # 资料登记根目录：服务端路径登记（不做浏览器上传），register 时做前缀校验。
+    documents_root: Path = PROJECT_ROOT / "runtime" / "documents"
+    # 运维库（账号 / 会话 / 令牌 / 审计 / 任务 / 采样 / 指标 / 错误流水 / 配置申请）。
+    ops_db_path: Path = PROJECT_ROOT / "runtime" / "ops.db"
+    # 入库 / 重建互斥锁：CLI 与后台共用同一文件。
+    ingest_lock_path: Path = PROJECT_ROOT / "runtime" / "ingest.lock"
+    # 配置覆盖层：仅白名单 key，优先级高于 .env，**仅重启生效**。
+    config_override_path: Path = PROJECT_ROOT / "runtime" / "config_override.json"
+    # 会话 Cookie 是否加 Secure（生产 https 置 true）。
+    cookie_secure: bool = False
+    # 维护态（入库 / 重建期间）POST /ask 返回 503 时带的 Retry-After 秒数。
+    maintenance_retry_after_seconds: int = 60
+
+    # --- 鉴权（A1）---
+    # 员工端阶段③开关：true 时匿名 POST /ask 返回 401；默认 false（匿名照旧可用）。
+    require_auth_for_ask: bool = False
+    # 会话 Cookie 签名密钥（HMAC-SHA256）。留空时 dev/test 用进程内随机值
+    # （重启即失效），app_env=prod 留空会直接启动失败。**不得写入日志**。
+    ops_session_secret: SecretStr = SecretStr("")
+    # CSRF 额外允许的 Origin（逗号分隔）；同源 Origin 与 Sec-Fetch-Site: same-origin
+    # 始终放行，Cookie 认证的非 GET 缺失 Origin 一律 403。
+    csrf_allowed_origins: str = ""
+
+    @property
+    def csrf_origin_allowlist(self) -> tuple[str, ...]:
+        """CSRF 额外允许的 Origin 列表。"""
+        return tuple(
+            item.strip() for item in (self.csrf_allowed_origins or "").split(",") if item.strip()
+        )
+
     # --- LLM（OpenAI 兼容协议）---
     llm_api_base: str = "https://api.deepseek.com"
     llm_api_key: SecretStr = Field(default=SecretStr(""), repr=False)
     llm_model: str = "deepseek-flash"
-    llm_timeout_seconds: float = 30.0
+    # 生成链路超时：30s 是"等一个可能永远不回来的请求"，20s 足够长回答且更快失败
+    llm_timeout_seconds: float = 20.0
     llm_temperature: float = 0.1
-    # 600 字中文回答约 900~1200 token，1024 会在句中断开
-    llm_max_tokens: int = 1536
+    # 关思考后 450 字中文回答约 270~350 token，512 留足余量且能快速触顶截断
+    llm_max_tokens: int = 512
+    # 实测 deepseek-flash 默认产出 reasoning token（132~620 个/次，占 completion
+    # 的 30~50%），且计入 max_completion_tokens。关闭后同一 prompt 生成快 25~40%，
+    # 输出内容不变（见 docs/时延优化方案评审与修订_20261204.md §2.2）。
+    llm_enable_thinking: bool = False
+    # 意图分类只需要一行 JSON：关思考 + 64 token + 2s 超时，不能拖住整条问答链路
+    llm_intent_enable_thinking: bool = False
+    llm_intent_max_tokens: int = 64
+    llm_intent_timeout_seconds: float = 2.0
 
     # --- Neo4j 知识图谱（只读）---
     # 默认值必须是 IPv4 回环字面量：Windows 上 localhost 优先解析到 ::1，驱动要等
@@ -57,11 +98,14 @@ class Settings(BaseSettings):
     neo4j_username: str = "neo4j"
     neo4j_password: SecretStr = Field(default=SecretStr(""), repr=False)
     neo4j_database: str = "ai0923"
-    neo4j_query_timeout_seconds: float = 10.0
+    # 图谱查询实测 6ms 级；10s 只会让"偶发慢查询"变成用户侧 10s 长尾，收紧到 3s
+    neo4j_query_timeout_seconds: float = 3.0
 
     # --- Milvus Lite ---
     milvus_db_path: Path = PROJECT_ROOT / "milvus_medical.db"
     milvus_collection: str = "medical_documents"
+    # 向量检索源头超时：pymilvus 的 MilvusClient.search(timeout=...)
+    milvus_search_timeout_seconds: float = 2.0
 
     # --- 向量化模型 ---
     embedding_model_path: Path = PROJECT_ROOT / "models" / "bge-m3"
@@ -84,10 +128,12 @@ class Settings(BaseSettings):
     subgraph_candidate_limit: int = 5000
     subgraph_preselect_limit: int = 150
     subgraph_profile_top_n: int = 3
-    evidence_char_budget: int = 6000
-    evidence_max_item_chars: int = 600
+    evidence_char_budget: int = 3500
+    evidence_max_item_chars: int = 400
     evidence_max_items: int = 20
-    answer_max_chars: int = 600
+    # 回答字数硬上限：prompt 里写死同一口径，生成后再按句截断兜底。
+    # 实测每 100 字 ≈ 0.5~0.8s（开思考）/ 0.5s（关思考），600→450 省 0.8~1.2s。
+    answer_max_chars: int = 450
 
     # --- 缓存（S5：Redis 实现 CachePort，domain 层不依赖 redis、端口签名不变）---
     cache_ttl_seconds: int = 300
@@ -155,6 +201,10 @@ class Settings(BaseSettings):
     # 后台线程加载 BGE-M3 + 打开 Milvus + 构建 BM25（约 16s / +2.5GB），
     # 把"首个开放式问题 16s"变成"服务启动后 1.5s"。演示 / 频繁重启时值得开。
     warmup_on_startup: bool = False
+    # 就绪门控：预热未完成时 /ask 最多等这么久（秒），超时按"未就绪"继续回答。
+    # 只影响启动窗口内的前几个请求；配合"未就绪跳过文献"，1.5s 足够把首问
+    # 压到秒级，又不会让用户明显感知到"卡住等预热"。
+    warmup_wait_seconds: float = 1.5
 
     # --- 安全与业务边界 ---
     health_disclaimer: str = (
@@ -169,7 +219,7 @@ class Settings(BaseSettings):
     def secret_values(self) -> list[str]:
         """用于日志脱敏的明文列表（仅内部使用，不得输出到接口或日志）。"""
         values: list[str] = []
-        for item in (self.llm_api_key, self.neo4j_password, self.redis_password):
+        for item in (self.llm_api_key, self.neo4j_password, self.redis_password, self.ops_session_secret):
             raw = item.get_secret_value() if isinstance(item, SecretStr) else str(item)
             if raw and len(raw) >= 6 and not raw.startswith("<"):
                 values.append(raw)
@@ -186,3 +236,43 @@ class Settings(BaseSettings):
 def get_settings() -> Settings:
     """进程内单例配置；测试可用 get_settings.cache_clear() 重置。"""
     return Settings()
+
+
+#: 配置覆盖层白名单：只有这 5 个 key 允许被 ``runtime/config_override.json`` 覆盖。
+#: ``answer_max_chars`` / ``llm_max_tokens`` / ``evidence_char_budget`` 刻意**不入**白名单
+#: （它们直接决定回答质量与成本，变更必须走代码评审而不是运维开关）。
+CONFIG_OVERRIDE_WHITELIST: tuple[str, ...] = (
+    "retrieval_top_k",
+    "retrieval_budget_seconds",
+    "enable_subgraph",
+    "enable_doc_multi_query",
+    "warmup_on_startup",
+)
+
+
+def _read_override(path: Path) -> dict:
+    """读覆盖层 JSON；缺失 / 损坏 / 非对象一律返回 ``{}``（绝不因覆盖层启动失败）。"""
+    try:
+        if not path.is_file():
+            return {}
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def load_settings() -> Settings:
+    """启动期配置：``Settings()`` → 合并覆盖层（仅白名单）→ 返回**新对象**。
+
+    - 覆盖层优先级**高于** ``.env``（作为 ``Settings(**override)`` 的初始化参数传入，
+      pydantic-settings 中 init 参数优先级最高），且**仅重启生效**；
+    - 白名单之外的 key 一律忽略（不报错、不生效）；
+    - 与 :func:`get_settings` 的单例语义互不影响：``get_settings()`` 一字未改，
+      仍返回进程内单例；本函数每次返回新对象，供 ``create_app`` 使用。
+    """
+    base = Settings()
+    override = _read_override(base.config_override_path)
+    merged = {k: v for k, v in override.items() if k in CONFIG_OVERRIDE_WHITELIST}
+    if not merged:
+        return base
+    return Settings(**merged)

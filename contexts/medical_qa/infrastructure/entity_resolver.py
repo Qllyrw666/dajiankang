@@ -72,7 +72,43 @@ SYMPTOM_SYNONYMS: dict[str, tuple[str, ...]] = {
     "咽喉痛": ("咽痛", "喉咙痛"),
     "咽部疼痛": ("咽痛",),
     "咽部疼": ("咽痛",),
+    # 2026-12-05 映射审查（只读图谱核对过疾病面）：
+    # - 两眼干涩：11 病，top3 交感型颈椎病/产后目病/小儿疳眼，无急危重症；
+    # - 鼻出血：110 病（"反复鼻出血"只有 2 病、top 是脑出血，作为共同结论更危险，故不选）。
+    # - "眼干""流鼻血""心慌""发烧"本身就是图谱 Symptom 名，**不写映射**（否则同一问句
+    #   会产出两个同义实体，把单症状问题变成多症状问题）。
+    "眼睛发涩": ("两眼干涩",),
+    "眼睛干涩": ("两眼干涩",),
+    "眼涩": ("两眼干涩",),
+    "鼻子流血": ("鼻出血",),
+    "鼻子出血": ("鼻出血",),
 }
+
+#: 症状口语里的填充词：真实问句是「鼻子**还会**流血」「最近老是头疼」，
+#: 直接 ``surface in text`` 匹配不到。匹配前先把这些词从问句副本里抹掉。
+_FILLER_WORDS: tuple[str, ...] = (
+    "还会",
+    "总是",
+    "老是",
+    "经常",
+    "一直",
+    "最近",
+    "有时候",
+    "有时",
+    "偶尔",
+    "突然",
+    "而且",
+    "并且",
+    "还有",
+)
+
+
+def _strip_fillers(text: str) -> str:
+    """去掉症状表述里的填充词，只为同义词匹配服务（不改问题、不改图谱名）。"""
+    compact = text
+    for word in sorted(_FILLER_WORDS, key=len, reverse=True):
+        compact = compact.replace(word, "")
+    return compact
 
 _MIN_NAME_LENGTH = 2
 _DEFAULT_MAX_HITS = 5
@@ -165,20 +201,51 @@ class GraphEntityResolver:
         # Symptom 名称。目标名称必须确实存在于名称表，否则不产出实体（不凭空造名字）。
         symptom_names = {_nfkc(n): n for n in names.get("Symptom", ())}
         symptom_priority = LABEL_ENTITY_TYPES["Symptom"][1]
+        # surface 本身已是任一标签的图谱名（眼干/流鼻血/心慌/发烧）：直命中已足够，
+        # 再映射会产出第二个同义实体，把单症状问题变成多症状问题（评审 §4.1）。
+        known_surfaces = {
+            _nfkc(name) for label_names in names.values() for name in label_names
+        }
+        # 真实问句带填充词（「鼻子**还会**流血」），在去填充词的副本上兜底匹配
+        compact = _strip_fillers(text)
         for surface, canonicals in SYMPTOM_SYNONYMS.items():
-            if surface not in text:
+            if _nfkc(surface) in known_surfaces:
+                continue
+            index = text.find(surface)
+            if index < 0:
+                index = compact.find(surface)
+            if index < 0:
                 continue
             for canonical in canonicals:
                 graph_name = symptom_names.get(_nfkc(canonical))
                 if graph_name is None:
                     continue
-                index = text.find(surface)
                 hits.append(
                     (
                         len(surface), symptom_priority, graph_name, EntityType.SYMPTOM,
                         (surface,), (index, index + len(surface)),
                     )
                 )
+
+        # 同一 canonical 可能被「图谱名直命中」与「口语映射」同时产出（如文献/图谱含
+        # 「鼻出血」而用户说「鼻子流血」）：合并为一条并累积 aliases，避免重复实体。
+        merged: dict[tuple[str, EntityType], list] = {}
+        merged_order: list[tuple[str, EntityType]] = []
+        for item in hits:
+            key = (item[2], item[3])
+            slot = merged.get(key)
+            if slot is None:
+                merged[key] = list(item)
+                merged_order.append(key)
+                continue
+            if item[4]:
+                slot[4] = tuple(dict.fromkeys((*slot[4], *item[4])))
+            if item[5][0] < slot[5][0]:
+                slot[5] = item[5]
+        hits = [
+            (slot[0], slot[1], slot[2], slot[3], slot[4], slot[5])
+            for slot in (merged[key] for key in merged_order)
+        ]
 
         hits.sort(key=lambda item: (-item[0], item[1]))
         out: list[HealthEntity] = []

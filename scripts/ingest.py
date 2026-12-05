@@ -1,7 +1,9 @@
 """S3 文献入库命令行入口（PDF → 切分 → 向量化 → Milvus Lite）。
 
-本模块只保留**编排**职责（选文件 / 去重 / 组装服务 / 调 CLI）：
-manifest 的读写与版本计算已下沉到
+本模块只保留**编排**职责（选文件 / 去重 / 组装适配器 / 调用例 / 调 CLI）：
+入库编排已下沉到 ``contexts.medical_qa.application.ingest_usecase``（方案 A），
+``run()`` 是它的薄封装——**签名、返回值、异常语义与改造前完全一致**；
+manifest 的读写与版本计算在
 ``contexts.medical_qa.infrastructure.kb_manifest``（修复 7），
 此处的同名符号均为 **re-export**，既有 ``from scripts import ingest`` 用法不破。
 
@@ -21,11 +23,9 @@ manifest 的读写与版本计算已下沉到
 from __future__ import annotations
 
 import argparse
-import hashlib
 import sys
-from datetime import datetime
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any, Mapping, Sequence
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -33,6 +33,13 @@ if str(ROOT) not in sys.path:
 
 from config.logging_config import get_logger  # noqa: E402
 from config.settings import Settings, get_settings  # noqa: E402
+from contexts.medical_qa.application.ingest_usecase import (  # noqa: E402
+    IngestConsistencyError,
+    IngestMode,
+    IngestPlan,
+    run_ingest,
+    sha256_file,
+)
 from contexts.medical_qa.infrastructure.document_store import DocumentStore  # noqa: E402
 from contexts.medical_qa.infrastructure.embedding import BgeM3Embeddings  # noqa: E402
 from contexts.medical_qa.infrastructure.kb_manifest import (  # noqa: E402
@@ -58,19 +65,6 @@ SAMPLE_FILES: tuple[str, ...] = (
     "中国H型高血压患者自述睡眠质量及其影响因素分析_NormalPdf.pdf",
     "BMJ基于心肾事件预防与体质量管理的2型糖尿病治疗药物动态临床实践指南解读.pdf",
 )
-
-
-class IngestConsistencyError(RuntimeError):
-    """入库后一致性校验未通过；不写 manifest，由命令行入口以非 0 退出码结束。"""
-
-
-def sha256_file(path: Path) -> str:
-    """文件内容的 SHA256（用于内容去重与清单哈希）。"""
-    digest = hashlib.sha256()
-    with path.open("rb") as fh:
-        for block in iter(lambda: fh.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def select_files(data_dir: Path, *, all_files: bool = False, limit: int | None = None) -> list[Path]:
@@ -104,6 +98,47 @@ def dedupe_by_content(paths: Sequence[Path]) -> tuple[list[Path], list[str], dic
     return kept, duplicates, hashes
 
 
+class _DocumentStoreIngestAdapter:
+    """把在线 ``DocumentStore`` + ``MilvusLiteStore`` 适配为 application 层的 IngestPort。
+
+    适配器只做转发：ingest 模式**不传** ``dry_run``（兼容既有替身），
+    库状态反查与释放分别转发到 store / service。
+    """
+
+    def __init__(self, service: Any, store: Any) -> None:
+        self._service = service
+        self._store = store
+
+    def ingest(self, documents: Sequence[PdfDocument], *, dry_run: bool = False) -> Any:
+        if dry_run:
+            return self._service.ingest(documents, dry_run=True)
+        return self._service.ingest(documents)
+
+    def count(self) -> int:
+        return int(self._store.count())
+
+    def fetch_all(
+        self, output_fields: Sequence[str] | None = None, *, limit: int = 10_000
+    ) -> list[dict]:
+        return self._store.fetch_all(output_fields, limit=limit)
+
+    def close(self) -> None:
+        self._service.close()
+
+
+class _KbManifestAdapter:
+    """manifest 组装 / 原子写 / 库状态聚合的端口适配（保持模块级可 monkeypatch）。"""
+
+    def build(self, **kwargs: Any) -> dict[str, Any]:
+        return build_manifest(**kwargs)
+
+    def write(self, manifest: dict[str, Any], path: Path) -> None:
+        write_manifest(manifest, path)
+
+    def aggregate_store_state(self, rows: Sequence[Mapping[str, Any]]) -> dict[str, int]:
+        return aggregate_store_state(rows)
+
+
 def run(
     *,
     data_dir: Path | None = None,
@@ -118,7 +153,8 @@ def run(
     """执行一次入库；返回 manifest（供脚本与测试复用）。
 
     ``store`` / ``embeddings`` 可注入以便测试复用同一连接与模型实例；
-    注入的 store 由调用方负责关闭。
+    注入的 store 由调用方负责关闭。编排细节见
+    ``contexts.medical_qa.application.ingest_usecase.run_ingest``。
     """
     cfg = settings or get_settings()
     data = data_dir or cfg.data_dir
@@ -130,7 +166,6 @@ def run(
     kept, duplicates, hashes = dedupe_by_content(files)
 
     loader = PdfDocumentLoader(settings=cfg)
-    documents = loader.load_paths(kept)
 
     owns_store = store is None
     store = store or MilvusLiteStore(
@@ -144,62 +179,18 @@ def run(
         settings=cfg,
         kb_version=compute_kb_version(hashes, kb_version_inputs(cfg)),
     )
-    try:
-        result = service.ingest(documents)
-        # 修复 5（复核补强）：入库结束后、连接关闭前从库反查当前状态（含历史
-        # 批次遗留来源），manifest 描述「库当前状态」而非本次入参。
-        # - 反查上限随库内真实行数放宽，避免 fetch_all 默认 1 万条静默截断；
-        # - 聚合结果必须与库内总行数一致，否则说明反查不完整（截断 / 丢行 /
-        #   空 source_name 脏数据），绝不写出一个不完整的 manifest；
-        # - 读取失败统一包装为 IngestConsistencyError，不写 manifest、不泄露内部异常。
-        # mismatch 时不反查、不写 manifest（修复 6）。
-        store_state: dict[str, int] = {}
-        if not result.mismatch:
-            try:
-                total_rows = int(store.count())
-                store_rows = store.fetch_all(
-                    ["source_name", "chunk_id"],
-                    limit=max(10_000, total_rows + 1),
-                )
-                store_state = aggregate_store_state(store_rows)
-            except Exception as exc:
-                logger.error("入库后库状态读取失败: %s", type(exc).__name__)
-                raise IngestConsistencyError(
-                    "入库后库状态读取失败，manifest 未更新；请检查文献库后重试。"
-                ) from None
-            aggregated = sum(store_state.values())
-            if aggregated != total_rows:
-                logger.error(
-                    "入库后库状态不完整: 库内行数=%s 反查聚合=%s", total_rows, aggregated
-                )
-                raise IngestConsistencyError(
-                    "入库后库状态读取不完整，manifest 未更新；请检查文献库后重试。"
-                )
-    finally:
-        if owns_store:
-            service.close()
 
-    # 修复 6：库内实际行数与期望不一致时绝不写 manifest，
-    # 否则会产出一个与实际库内容不符的 kb_version（正是修复 1 要防的问题）。
-    if result.mismatch:
-        raise IngestConsistencyError(
-            "入库一致性校验未通过，manifest 未更新；请检查文献库后重试。"
-        )
-
-    now = datetime.now()
-    manifest = build_manifest(
-        files=kept,
-        hashes=hashes,
-        documents=documents,
-        chunk_count=result.chunks,
-        batch_id=now.strftime("%Y%m%d-%H%M%S"),
-        created_at=now.isoformat(timespec="seconds"),
+    outcome = run_ingest(
+        plan=IngestPlan(files=tuple(kept), duplicates=tuple(duplicates), hashes=dict(hashes)),
+        loader=loader,
+        mode=IngestMode.INGEST,
+        ingest_port=_DocumentStoreIngestAdapter(service, store),
+        manifest_port=_KbManifestAdapter(),
+        manifest_path=target_manifest,
         settings=cfg,
-        duplicates_skipped=duplicates,
-        store_state=store_state,
+        close_port=owns_store,
     )
-    write_manifest(manifest, target_manifest)
-    return manifest
+    return dict(outcome.manifest or {})
 
 
 def main(argv: Sequence[str] | None = None) -> int:

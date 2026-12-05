@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "recorded_at": "2026-12-05",
+  "commit": "f89387f6c9402381793ee06a6c9cc96b90d85b13",
+  "commit_subject": "feat(w1): 组合能力评测基础设施 + 调试 trace 白名单",
+  "python": "py -3.12 (3.12.10)",
+  "commands": {
+    "backend_full": "py -3.12 -m pytest --tb=line",
+    "backend_by_marker": "py -3.12 -m pytest -m unit|e2e|integration",
+    "frontend": "cd frontend; npm run typecheck; npm run test"
+  },
+  "gate_rule": "基线只增不减；新增失败 = 0；skip 需逐条说明",
+  "frozen_baseline_before_a0": {
+    "total_passed": 1156,
+    "failed": 0,
+    "skipped": 0,
+    "deselected": 0,
+    "by_marker": {
+      "unit": 963,
+      "e2e": 47,
+      "integration": 120,
+      "unmarked": 26
+    },
+    "unmarked_files": [
+      "tests/unit/test_s8a_chain.py (8)",
+      "tests/unit/test_s8a_chain_rules.py (13)",
+      "tests/unit/test_s8a_routing.py (5)"
+    ]
+  },
+  "after_a0": {
+    "total_passed": 1259,
+    "failed": 0,
+    "skipped": 0,
+    "deselected": 0,
+    "by_marker": {
+      "unit": 1066,
+      "e2e": 47,
+      "integration": 120,
+      "unmarked": 26
+    },
+    "delta": {
+      "total": 103,
+      "unit": 103,
+      "new_files": [
+        "tests/unit/test_error_contract_consistency.py",
+        "tests/unit/test_a0_ingest_usecase.py",
+        "tests/unit/test_a0_ops_sqlite.py",
+        "tests/unit/test_a0_settings_override.py",
+        "tests/unit/test_layer_guard_contexts.py"
+      ]
+    },
+    "frontend": {
+      "typecheck": "vue-tsc --noEmit 通过",
+      "vitest": "1 file / 30 tests passed"
+    }
+  },
+  "after_a1": {
+    "total_passed": 1371,
+    "failed": 0,
+    "skipped": 0,
+    "deselected": 0,
+    "by_marker": {
+      "unit": 1178,
+      "e2e": 47,
+      "integration": 120,
+      "unmarked": 26
+    },
+    "delta": {
+      "previous_total_passed": 1283,
+      "total": 88,
+      "unit": 88,
+      "new_files": [
+        "tests/unit/test_a1_auth_service.py",
+        "tests/unit/test_a1_auth_api.py",
+        "tests/unit/test_admin_frontend_contract.py"
+      ],
+      "note": "1283 = A0 后 1259 + D3 关闭（新增 tests/unit/test_ops_schema_contract.py 24 项）"
+    },
+    "frontend": {
+      "typecheck": "vue-tsc --noEmit 通过",
+      "vitest": "2 files / 40 tests passed（新增 src/stores/auth.test.ts 10 项）"
+    }
+  },
+  "notes": [
+    "全量运行前必须停掉问答服务（Milvus Lite 单进程独占 milvus_medical.db）。",
+    "integration / e2e 依赖真实 Neo4j / Milvus / BGE-M3；本机无 Redis，cache=false + degraded 属常态。",
+    "commit 只标识 HEAD：被测代码 = HEAD + 工作区未提交改动（A0 之前就存在历史未提交改动，非 A0 引入）。",
+    "README「六、测试与评估」中的 665 / 530 / 26 / 109 是更早时点的历史数字，以本文件为准。"
+  ]
+}

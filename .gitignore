@@ -38,3 +38,12 @@ _redteam_*
 # IDE
 .vscode/
 .idea/
+
+# 本地临时抽取/清洗产物（一次性脚本与中间文件，不入库）
+_doc_*.txt
+_tmp_*.py
+_extract_doc.ps1
+_normalize.ps1
+
+# Word 打开文档产生的临时锁文件
+~$*

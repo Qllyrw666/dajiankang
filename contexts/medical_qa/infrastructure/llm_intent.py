@@ -5,12 +5,21 @@
 - 只输出领域对象 ``Intent``，不执行任何查询、不生成用户回答；
 - 用户问题只作为 prompt 文本传入（不拼接 Cypher、不接触数据库）；
 - 反问句/破坏性输入由上层安全规则先拦截，本模块不重复安全职责。
+
+时延相关（P0-3）：
+- 走 ``chat_intent()`` 专用通道（关思考 / 64 token / 2s 超时），没有该方法的
+  替身自动回落到 ``chat()``；
+- 正/负结果都做进程内 TTL 缓存：同一问法（尤其开放式长句）重复提问不再多付一次
+  模型调用；负缓存 TTL 更短，模型短暂不可用恢复后能重新兜底。
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
+import threading
+import time
 
 from config.logging_config import get_logger
 
@@ -21,7 +30,13 @@ from contexts.medical_qa.domain.value_objects import HealthEntity, Intent, Quest
 
 logger = get_logger(__name__)
 
-__all__ = ["LlmIntentRecognizer", "LLM_INTENT_SYSTEM", "ALLOWED_LLM_QUERY_TYPES"]
+__all__ = [
+    "LlmIntentRecognizer",
+    "LLM_INTENT_SYSTEM",
+    "ALLOWED_LLM_QUERY_TYPES",
+    "INTENT_CACHE_TTL_SECONDS",
+    "INTENT_NEGATIVE_TTL_SECONDS",
+]
 
 LLM_INTENT_SYSTEM = """你是大健康问答系统的意图分类器。只输出一行 JSON，不要任何解释或代码块。
 JSON 格式：{"query_type":"<类型>","entity":"<对象名>","entity_type":"<对象类型>"}
@@ -51,6 +66,16 @@ _ENTITY_TYPES: dict[str, EntityType] = {
 
 _JSON_OBJECT = re.compile(r"\{[^{}]*\}")
 
+#: 意图缓存（P0-3）：正结果 10 分钟，负结果 1 分钟；LRU 上限防止无界增长。
+INTENT_CACHE_TTL_SECONDS = 600.0
+INTENT_NEGATIVE_TTL_SECONDS = 60.0
+INTENT_CACHE_MAX_ENTRIES = 512
+
+#: 缓存键带 prompt 指纹：意图 prompt 改动后旧判定自动失效
+_PROMPT_DIGEST = hashlib.sha256(LLM_INTENT_SYSTEM.encode("utf-8")).hexdigest()[:8]
+
+_MISS = object()
+
 # 「简单问题直答」的接受条件（FR-024）：与 domain 规则同口径——≤6 字且命中寒暄词。
 # 不加这条时，LLM 会把「低钙血症看什么科」判成 direct_answer，用户收到一句寒暄。
 _DIRECT_ANSWER_MAX_CHARS = 6
@@ -67,20 +92,75 @@ def _is_greeting(text: str) -> bool:
 class LlmIntentRecognizer:
     """规则识别失败时的 LLM 兜底；构造不发起任何网络请求。"""
 
-    def __init__(self, llm: LlmPort) -> None:
+    def __init__(
+        self,
+        llm: LlmPort,
+        *,
+        cache_ttl_seconds: float = INTENT_CACHE_TTL_SECONDS,
+        negative_ttl_seconds: float = INTENT_NEGATIVE_TTL_SECONDS,
+        cache_max_entries: int = INTENT_CACHE_MAX_ENTRIES,
+    ) -> None:
         self._llm = llm
+        self._ttl = max(0.0, float(cache_ttl_seconds))
+        self._negative_ttl = max(0.0, float(negative_ttl_seconds))
+        self._max_entries = max(1, int(cache_max_entries))
+        # key = prompt 指纹 + 归一化问题；value = (过期时刻 monotonic, Intent | None)
+        self._cache: dict[str, tuple[float, Intent | None]] = {}
+        self._lock = threading.Lock()
 
     def recognize(self, question: Question) -> Intent | None:
         """返回 ``Intent`` 或 ``None``；任何故障/不可解析结果都返回 ``None``。"""
+        key = f"{_PROMPT_DIGEST}:{hashlib.sha256(question.normalized.encode('utf-8')).hexdigest()}"
+        cached = self._cache_get(key)
+        if cached is not _MISS:
+            return cached  # type: ignore[return-value]
         try:
-            raw = self._llm.chat(
-                LLM_INTENT_SYSTEM,
-                f"用户问题：{question.normalized}\n请只输出一行 JSON。",
-            )
+            raw = self._invoke(question.normalized)
+            intent = self._parse(raw, question.normalized)
         except Exception as exc:
             logger.warning("LLM 意图兜底不可用，放弃兜底: %s", type(exc).__name__)
-            return None
-        return self._parse(raw, question.normalized)
+            intent = None
+        self._cache_put(key, intent)
+        return intent
+
+    def _invoke(self, normalized: str) -> str:
+        """优先走意图专用通道（关思考 / 短超时），替身自动回落到 ``chat``。"""
+        user = f"用户问题：{normalized}\n请只输出一行 JSON。"
+        intent_chat = getattr(type(self._llm), "chat_intent", None)
+        if callable(intent_chat):
+            return self._llm.chat_intent(  # type: ignore[attr-defined]
+                LLM_INTENT_SYSTEM, user
+            )
+        return self._llm.chat(LLM_INTENT_SYSTEM, user)
+
+    # ---------------- 进程内 TTL + LRU 缓存 ----------------
+
+    def _cache_get(self, key: str) -> object:
+        if self._ttl <= 0:
+            return _MISS
+        now = time.monotonic()
+        with self._lock:
+            item = self._cache.get(key)
+            if item is None:
+                return _MISS
+            expires, intent = item
+            if expires <= now:
+                self._cache.pop(key, None)
+                return _MISS
+            # 命中后移到末尾（dict 保序，首项即最久未用）
+            self._cache.pop(key, None)
+            self._cache[key] = (expires, intent)
+            return intent
+
+    def _cache_put(self, key: str, intent: Intent | None) -> None:
+        ttl = self._ttl if intent is not None else self._negative_ttl
+        if ttl <= 0:
+            return
+        with self._lock:
+            self._cache.pop(key, None)
+            self._cache[key] = (time.monotonic() + ttl, intent)
+            while len(self._cache) > self._max_entries:
+                self._cache.pop(next(iter(self._cache)), None)
 
     @staticmethod
     def _parse(raw: str, normalized_question: str) -> Intent | None:

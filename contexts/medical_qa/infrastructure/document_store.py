@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import re
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
@@ -115,6 +116,9 @@ class DocumentStore:
         self._bm25: Any | None = None
         self._bm25_ids: list[str] = []
         self._bm25_rows: dict[str, dict] = {}
+        # BM25 首次构建约 2s（全量取行 + jieba 分词）：预热线程与首问并发时必须
+        # 只构建一份，否则 CPU / 内存翻倍、两边的等待都更长（评审 §4.5）。
+        self._bm25_lock = threading.Lock()
         # manifest 探测节流：mtime_ns + size 指纹；指纹未变不读文件内容
         self._manifest_stamp: tuple[int, int] | None = None
         self._manifest_stamp_checked = False
@@ -302,29 +306,34 @@ class DocumentStore:
         return mismatch
 
     def _invalidate_bm25(self) -> None:
-        self._bm25 = None
-        self._bm25_ids = []
-        self._bm25_rows = {}
+        with self._bm25_lock:
+            self._bm25 = None
+            self._bm25_ids = []
+            self._bm25_rows = {}
 
     # ---------------- BM25 索引（应用层） ----------------
 
     def _ensure_bm25(self) -> None:
         if self._bm25 is not None:
             return
-        self.bm25_rebuilds += 1  # 供单测/运维观测实际重建次数（修复 3）
-        rows = self._store.fetch_all(["id", "content", "source_name", "page", "chunk_id"])
-        self._bm25_rows = {str(r["id"]): dict(r) for r in rows if r.get("id")}
-        corpus = [tokenize(str(r.get("content") or "")) for r in rows]
-        if corpus and any(corpus):
-            # BM25Plus：idf = ln(1 + (N-df+0.5)/(df+0.5)) 恒为正，
-            # 避免 BM25Okapi 在小语料 / 高频词上 idf<=0 导致稀疏侧整体失效。
-            from rank_bm25 import BM25Plus
+        with self._bm25_lock:
+            # 双检锁：预热线程与首问并发时只构建一份（构建约 2s）
+            if self._bm25 is not None:
+                return
+            self.bm25_rebuilds += 1  # 供单测/运维观测实际重建次数（修复 3）
+            rows = self._store.fetch_all(["id", "content", "source_name", "page", "chunk_id"])
+            self._bm25_rows = {str(r["id"]): dict(r) for r in rows if r.get("id")}
+            corpus = [tokenize(str(r.get("content") or "")) for r in rows]
+            if corpus and any(corpus):
+                # BM25Plus：idf = ln(1 + (N-df+0.5)/(df+0.5)) 恒为正，
+                # 避免 BM25Okapi 在小语料 / 高频词上 idf<=0 导致稀疏侧整体失效。
+                from rank_bm25 import BM25Plus
 
-            self._bm25 = BM25Plus(corpus)
-            self._bm25_ids = [str(r["id"]) for r in rows]
-        else:
-            self._bm25 = None
-            self._bm25_ids = []
+                self._bm25 = BM25Plus(corpus)
+                self._bm25_ids = [str(r["id"]) for r in rows]
+            else:
+                self._bm25 = None
+                self._bm25_ids = []
 
     # ---------------- 检索（S3-3，DocumentRetrievalPort） ----------------
 
@@ -342,7 +351,13 @@ class DocumentStore:
         # 稠密侧
         try:
             vector = self._embeddings.embed_query(query)
-            dense_hits = self._store.search(vector, candidate_k)
+            # P1：源头超时——Milvus 卡住时最多等 milvus_search_timeout_seconds，
+            # 不再把整条问答拖到接口 30s 超时。
+            dense_hits = self._store.search(
+                vector,
+                candidate_k,
+                timeout=self._settings.milvus_search_timeout_seconds,
+            )
         except ServiceUnavailableError:
             raise
         except Exception as exc:

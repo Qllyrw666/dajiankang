@@ -6,6 +6,7 @@ import { ElMessageBox } from 'element-plus'
 import { USE_MOCK } from '@/api/client'
 import type { HealthResponse } from '@/api/types'
 import BrandMark from '@/components/brand/BrandMark.vue'
+import { roleLabel } from '@/config/demoAccounts'
 import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
 import { useMetaStore } from '@/stores/meta'
@@ -78,7 +79,7 @@ const dependencyItems = computed(() => {
 
 async function handleLogout(): Promise<void> {
   try {
-    await ElMessageBox.confirm('退出后需要重新登录，本地会话记录也会被清除。', '退出登录', {
+    await ElMessageBox.confirm('退出后需要重新登录。', '退出登录', {
       confirmButtonText: '退出',
       cancelButtonText: '取消',
       type: 'warning',
@@ -87,8 +88,8 @@ async function handleLogout(): Promise<void> {
     return
   }
   chat.resetAll()
-  auth.logout()
-  void router.push('/login')
+  await auth.logout()
+  await router.push('/login')
 }
 </script>
 
@@ -136,14 +137,14 @@ async function handleLogout(): Promise<void> {
         </div>
       </el-popover>
 
-      <router-link v-if="auth.role === 'admin'" to="/admin" class="nav-link">管理后台</router-link>
+      <router-link v-if="auth.canAccessAdmin()" to="/admin" class="nav-link">管理后台</router-link>
 
       <el-dropdown trigger="click" @command="(cmd: string) => (cmd === 'logout' ? handleLogout() : null)">
         <button class="user-btn" type="button">
           <span class="avatar">{{ auth.displayName.slice(0, 1) || '员' }}</span>
           <span class="user-meta">
             <strong>{{ auth.displayName }}</strong>
-            <small>{{ auth.role === 'admin' ? '系统管理员' : '员工' }}</small>
+            <small>{{ roleLabel(auth.role) }}</small>
           </span>
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
             <path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
@@ -151,7 +152,7 @@ async function handleLogout(): Promise<void> {
         </button>
         <template #dropdown>
           <el-dropdown-menu>
-            <el-dropdown-item disabled>本地演示账号</el-dropdown-item>
+            <el-dropdown-item disabled>{{ auth.username || '未登录' }}</el-dropdown-item>
             <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
           </el-dropdown-menu>
         </template>

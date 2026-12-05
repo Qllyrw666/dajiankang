@@ -20,6 +20,7 @@
 from __future__ import annotations
 
 import re
+from typing import Sequence
 
 from contexts.medical_qa.domain.enums import EntityType
 from contexts.medical_qa.domain.relations import RELATION_CATALOG, RELATION_LABELS
@@ -27,8 +28,11 @@ from contexts.medical_qa.domain.relations import RELATION_CATALOG, RELATION_LABE
 __all__ = [
     "ASPECT_PREFIX",
     "ASPECT_DEPARTMENT",
+    "ASPECT_FACETS",
     "STRONG_ASPECTS",
     "detect_aspect",
+    "detect_aspects",
+    "strip_aspect_phrases",
     "aspect_flag",
     "aspect_of_flags",
     "aspect_label",
@@ -36,6 +40,7 @@ __all__ = [
     "aspect_allows_documents",
     "grouped_facts",
     "missing_aspect_text",
+    "missing_aspects_text",
     "evidence_covers_aspect",
 ]
 
@@ -65,6 +70,31 @@ _ASPECT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("complications", _COMPLICATION_PATTERN),
     ("manufacturer", _MANUFACTURER_PATTERN),
 )
+
+#: 依据闸门专用的**放宽版**用药问法：「并发症和用药」这种并列问法里没有「什么药」的
+#: 搭配，窄正则必然漏掉；放宽只作用于闸门（``detect_aspects``），**不进路由**，
+#: 所以不会把「感冒用药注意什么」的问题类型翻掉（黄金集零回归）。
+_GROUNDING_DRUG_PATTERN = re.compile(
+    r"(?:吃|服|用|买|开)什么药|什么药|常用药|推荐药|特效药|"
+    r"用药|服药|药物|药品|"
+    r"治什么病|治疗什么病|主治什么|适应证|适应症"
+)
+
+_GROUNDING_ASPECT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
+    (aspect, _GROUNDING_DRUG_PATTERN if aspect == "drugs" else pattern)
+    for aspect, pattern in _ASPECT_PATTERNS
+)
+
+#: 与 facet 同名的面向集合（``domain.facets`` 的 FACETS 去掉非面向项）。
+#: 只用于把"问题类型"翻译成"必须有依据的属性"，不做任何检索决策。
+ASPECT_FACETS: frozenset[str] = frozenset({
+    ASPECT_DEPARTMENT,
+    "drugs",
+    "checks",
+    "food",
+    "complications",
+    "symptoms",
+})
 
 #: 「强面向」：18 类里**没有**对应类型，识别到就无条件接管问题类型。
 #: 其余面向只在规则只能给出低置信度默认值时接管——否则「感冒吃什么药」这类
@@ -108,6 +138,46 @@ def detect_aspect(text: str, *, subject_type: EntityType | None = None) -> str:
         if pattern.search(normalized):
             return aspect
     return ""
+
+
+def detect_aspects(text: str, *, subject_type: EntityType | None = None) -> tuple[str, ...]:
+    """返回问题里**全部**被问到的面向（按在句中出现的位置排序），未识别返回空元组。
+
+    与 ``detect_aspect`` 的分工（**别混用**）：
+
+    - ``detect_aspect`` 只取第一个命中，服务于「面向夺权」（改问题类型/路由），
+      口径必须窄——放宽它会让黄金集 36 条的 query_type 集体翻转；
+    - 本函数服务于「依据逐项判定」：一问多属性（「并发症和用药」）时不能只认一个，
+      且要认「用药」这类没有「什么药」搭配的写法。
+
+    因此本函数**只**用于闸门，不参与任何路由 / 意图构造。
+    """
+    if subject_type is EntityType.DEPARTMENT:
+        return (ASPECT_DEPARTMENT,)
+    normalized = text or ""
+    if not normalized:
+        return ()
+    hits: list[tuple[int, str]] = []
+    seen: set[str] = set()
+    for aspect, pattern in _GROUNDING_ASPECT_PATTERNS:
+        match = pattern.search(normalized)
+        if match is None or aspect in seen:
+            continue
+        seen.add(aspect)
+        hits.append((match.start(), aspect))
+    return tuple(aspect for _, aspect in sorted(hits))
+
+
+def strip_aspect_phrases(text: str) -> str:
+    """把问句里的面向触发词抹掉，便于从问句反推「主体」的显示名。
+
+    例：「Brenneman 综合征的并发症和用药」→「Brenneman 综合征的 和 」
+    （后续由 ``extract_subject_candidate`` 去填充词）。
+    """
+    cleaned = text or ""
+    for _, pattern in _GROUNDING_ASPECT_PATTERNS:
+        cleaned = pattern.sub(" ", cleaned)
+    return cleaned
 
 
 def aspect_flag(aspect: str) -> str:
@@ -201,6 +271,20 @@ def missing_aspect_text(subject: str, aspect: str, *, note: str = "") -> str:
     """依据未覆盖该面向时的确定性话术（不含任何内部术语）。"""
     name = (subject or "该对象").strip() or "该对象"
     body = f"现有资料未收录「{name}」的{aspect_label(aspect)}信息。"
+    if note:
+        body += note
+    return body
+
+
+def missing_aspects_text(
+    subject: str, aspects: Sequence[str], *, note: str = ""
+) -> str:
+    """多属性一次性拒答的一句话话术（顺序即调用方传入顺序）。"""
+    name = (subject or "该对象").strip() or "该对象"
+    labels = "、".join(aspect_label(a) for a in aspects if a)
+    if not labels:
+        labels = "相关信息"
+    body = f"现有资料未收录「{name}」的{labels}信息。"
     if note:
         body += note
     return body

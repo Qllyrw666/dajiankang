@@ -557,6 +557,25 @@ class Neo4jKnowledgeGraphAdapter:
         if not candidates:
             return []
 
+        # 多症状必须取**严格交集**（2026-12-05 评审 §4.2）：
+        # CANDIDATE_CYPHER 是"命中任意一个症状"的并集，hit 只是排序权重；
+        # 没有共同疾病时 rank_candidates 会靠"常见病先验 + 条目完整度"把某个病顶上来
+        # （实测「反复鼻出血 + 两眼干涩」两症状无共同疾病，并集 top3 是「脑出血」）。
+        # 把并集 top3 当"可能疾病"是本项目最不能接受的失败形态，宁可能力变弱。
+        expected = len(dict.fromkeys(symptom_names))
+        if expected > 1:
+            before = len(candidates)
+            candidates = [c for c in candidates if c.hit >= expected]
+            logger.info(
+                "qa_multi_symptom symptoms=%s required_hit=%d candidates=%d kept=%d",
+                ",".join(dict.fromkeys(symptom_names)),
+                expected,
+                before,
+                len(candidates),
+            )
+            if not candidates:
+                return []
+
         preselected = preselect(candidates, COMMON_DISEASE_PRIOR, _PRESELECT_LIMIT)
         coverage: dict[str, int] = {}
         if not _expired(deadline_at):

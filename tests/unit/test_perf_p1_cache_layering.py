@@ -216,7 +216,9 @@ def test_breaker_recovers_after_cooldown():
 
     assert adapter.get("k") is None                       # 第一次失败
     assert adapter.breaker_is_open is True
-    time.sleep(0.06)
+    # Windows 的 time.monotonic() 精度约 15.6ms：睡 60ms 时"经过时间"可能只被量化到
+    # 46~62ms，贴着 50ms 冷却线会偶发仍处于熔断（实测偶发红）。留足余量再断言。
+    time.sleep(0.2)
     assert adapter.breaker_is_open is False
     adapter.set("k", Answer.success("恢复写入"))
     assert client.sets == 1

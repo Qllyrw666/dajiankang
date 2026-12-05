@@ -147,12 +147,18 @@ def test_all_18_fixed_types_route_to_knowledge_graph(qt, question):
 
 
 def test_fixed_query_with_empty_kg_falls_back_to_documents():
-    """12.6：结构化查询无结果时尝试其他可用信息来源。"""
+    """12.6：结构化查询无结果时尝试其他可用信息来源。
+
+    替身文献内容（「文献显示需密切监测」）与问题（「难产有哪些症状」）无任何交集，
+    2026-12-05 相关依据闸门会把它判为无关并走 no_result——契约看的是"仍然去查了"，
+    不是"必然拿到证据"。
+    """
     h = Harness()
     h.kg.query.return_value = []
     a = h.service().ask("难产有哪些症状")
     assert h.docs.search.call_count == 1
-    assert len(a.evidence) == 1
+    assert a.evidence.is_empty
+    assert a.status is AnswerStatus.NO_RESULT
 
 
 # ---------------- 开放式 / 多来源 / 多次查询 ----------------
@@ -179,8 +185,12 @@ def test_open_question_still_queries_documents_when_kg_empty():
     h = Harness()
     h.kg.query.return_value = []
     a = h.service().ask("请综合分析一下这个健康问题")
+    # 契约不变：kg 为空时仍必须尝试文献（12.6「可以尝试其他信息来源」）
     assert h.docs.search.call_count == 1
-    assert len(a.evidence) == 1
+    # 2026-12-05 相关依据闸门：该问句提不出主题词，替身召回与问题无关，
+    # 按「没查到相关依据」处理，不再把无关片段当依据展示。
+    assert a.evidence.is_empty
+    assert a.status is AnswerStatus.NO_RESULT
 
 
 # ---------------- 直答 / 拒绝 ----------------

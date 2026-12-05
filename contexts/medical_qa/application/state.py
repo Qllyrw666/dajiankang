@@ -95,6 +95,8 @@ class QAState(TypedDict, total=False):
     internal_flags: Required[list[str]]
     #: S8a 组合链：命中的链名（空串 = 未命中，走原有 18 类 / 开放路径）
     chain_key: str
+    #: P0-5 分段耗时（毫秒）：节点名 → 耗时。只用于日志 / Server-Timing，不参与决策。
+    stage_ms: dict[str, float]
 
 
 class QADependencies:
@@ -143,6 +145,13 @@ class QADependencies:
         chain_hop1_limit: int = 6,
         chain_per_mid: int = 5,
         chain_evidence_max: int = 12,
+        # --- 回答长度 / 证据预算（P0-2：由组合根从 settings 注入）---
+        answer_max_chars: int = 450,
+        evidence_char_budget: int = 3500,
+        evidence_max_item_chars: int = 400,
+        evidence_max_items: int = 20,
+        # --- 预热就绪探针（P0-4）：None = 未知/未启用，视为已就绪 ---
+        warmup_done: Callable[[], bool] | None = None,
     ) -> None:
         self.kg = kg
         self.documents = documents
@@ -177,6 +186,14 @@ class QADependencies:
         self.chain_hop1_limit = max(1, int(chain_hop1_limit))
         self.chain_per_mid = max(1, int(chain_per_mid))
         self.chain_evidence_max = max(1, int(chain_evidence_max))
+        # 回答长度 / 证据预算（P0-2）：组合根从 settings 注入，应用层只消费
+        self.answer_max_chars = max(120, int(answer_max_chars))
+        self.evidence_char_budget = max(500, int(evidence_char_budget))
+        self.evidence_max_item_chars = max(80, int(evidence_max_item_chars))
+        self.evidence_max_items = max(1, int(evidence_max_items))
+        # 预热就绪探针：返回 False 时检索节点跳过文献（只答图谱），避免首问
+        # 与 BGE-M3 冷加载抢同一份权重（实测首问 9.7s → 秒级）。
+        self.warmup_done = warmup_done
         self._resources: list[object] = []
         self._close_lock = threading.Lock()
         self._closed = False

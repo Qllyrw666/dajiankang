@@ -118,14 +118,18 @@ class Answer:
 
     @classmethod
     def no_result(cls, query_type: QueryType | None = None) -> "Answer":
-        answer = cls(
+        """空结果：正文已明确"未检索到直接相关信息"，不再叠一条同义提示。
+
+        ``NO_RESULT_TEXT`` 与 ``INSUFFICIENT_EVIDENCE_NOTICE`` 说的是同一件事，
+        两句都出现会让用户看到"未检索到…"+"现有资料中未找到充分依据…"的重复话术。
+        安全边界仍由 ``disclaimer`` 保留。
+        """
+        return cls(
             text=NO_RESULT_TEXT,
             status=AnswerStatus.NO_RESULT,
             reliability=ReliabilityLevel.UNSUPPORTED,
             query_type=query_type,
         )
-        answer.add_notice(INSUFFICIENT_EVIDENCE_NOTICE)
-        return answer
 
     @classmethod
     def fallback(

@@ -1,7 +1,7 @@
 """S5：LangGraph 状态图编排（开发计划第 55 行 / 需求第 11 章流程）。
 
-节点链（P0 多轮会话记忆后）：
-``guard → recall → rewrite → cache_lookup → understand → inherit → route → retrieve
+节点链（P1 缓存前移后）：
+``guard → cache_lookup → recall → rewrite → understand → inherit → route → retrieve
 → generate → reliability → finalize → remember``
 
 记忆只用于「理解问题」：``rewrite`` 产出独立问题、``inherit`` 继承上一轮的固定类意图，
@@ -61,6 +61,13 @@ from contexts.medical_qa.application.evidence_gate import (
     chain_partial_text,
     refused_by_gate,
 )
+from contexts.medical_qa.application.grounding import (
+    ASPECT_PARTIAL_FLAG,
+    NO_GROUNDING_FLAG,
+    judge_grounding,
+    partial_text,
+    refusal_text,
+)
 from contexts.medical_qa.application.conversation import (
     ConversationContext,
     ConversationTurn,
@@ -80,6 +87,11 @@ from contexts.medical_qa.domain.enums import (
     ReliabilityLevel,
 )
 from contexts.medical_qa.domain.entities import Answer
+from contexts.medical_qa.domain.evidence_relevance import (
+    VERDICT_NONE,
+    judge_evidence_relevance,
+    subject_is_placeholder,
+)
 from contexts.medical_qa.domain.evidence_rules import evidence_targets_subject
 from contexts.medical_qa.domain.facets import facets_for_intent, is_cross_type
 from contexts.medical_qa.domain.value_objects import (
@@ -162,6 +174,16 @@ def _guard_text(
     )
 
 
+def _append_partial(text: str, tail: str) -> str:
+    """把「某属性未收录」独立成句追加到已生成回答末尾（不并入、不删已有句子）。"""
+    body = (text or "").strip()
+    if not body:
+        return tail
+    if body[-1] not in "。！？!?；;":
+        body += "。"
+    return f"{body}{tail}"
+
+
 def _fact_block(bundle: EvidenceBundle, aspect: str) -> str:
     """把该面向的证据按口径分组，产出 prompt 用的结构化事实块（无面向返回空串）。"""
     if not aspect:
@@ -192,24 +214,42 @@ def _subgraph_entities(state: QAState) -> tuple[HealthEntity, ...]:
 
     主体优先的原因：``entity_hints`` 按名称长度排序，长名字（如"上消化道出血"）
     可能只是句中修饰，不能反过来盖过真正被问的对象。
+
+    **别名归并**（2026-12-05）：规则识别的 subject 有时取自问句原文（「眼睛发涩」），
+    而实体解析给的是图谱真名（「两眼干涩」）+ 别名。两者是同一个症状，若不归并，
+    多症状分支会拿到 ``["眼睛发涩", "两眼干涩"]`` 去求 ``hit == 2`` 的交集——
+    库里当然没有同时包含这两个名字的疾病，结果永远是"无共同疾病"。
     """
     intent = state["intent"]
     subject = intent.subject
+    hints = tuple(state.get("entity_hints") or ())
+    canonical_by_alias = {
+        alias: hint
+        for hint in hints
+        for alias in (hint.aliases or ())
+        if alias and hint.name
+    }
+
     ordered: list[HealthEntity] = []
     seen: set[tuple[str, EntityType]] = set()
-    if subject.is_identified and subject.name:
-        ordered.append(subject)
-        seen.add((subject.name, subject.type))
-    for hint in state.get("entity_hints") or ():
-        if not hint.is_identified or not hint.name:
-            continue
-        key = (hint.name, hint.type)
+
+    def _push(entity: HealthEntity) -> None:
+        if not entity.is_identified or not entity.name:
+            return
+        mapped = canonical_by_alias.get(entity.name)
+        if mapped is not None:
+            entity = mapped
+        key = (entity.name, entity.type)
         if key in seen:
-            continue
+            return
         seen.add(key)
-        ordered.append(hint)
+        ordered.append(entity)
+
+    _push(subject)
+    for hint in hints:
         if len(ordered) >= 3:
             break
+        _push(hint)
     return tuple(ordered)
 
 
@@ -231,6 +271,35 @@ def make_cache_key(
     return f"{prefix}{tail}"
 
 
+def _build_generator(deps: QADependencies) -> GroundedAnswerGenerator:
+    """按依赖里的预算构造生成器（P0-2：字数 / 证据预算由组合根注入）。"""
+    return GroundedAnswerGenerator(
+        deps.llm,
+        max_chars=deps.answer_max_chars,
+        evidence_char_budget=deps.evidence_char_budget,
+        max_item_chars=deps.evidence_max_item_chars,
+        max_items=deps.evidence_max_items,
+    )
+
+
+def _with_stage(name: str, fn: Any) -> Any:
+    """把节点包一层计时（P0-5）：结果里带累计 ``stage_ms``，不改变返回结构语义。"""
+
+    def node(state: QAState) -> dict:
+        started = time.perf_counter()
+        out = fn(state) or {}
+        elapsed = round((time.perf_counter() - started) * 1000.0, 1)
+        merged = dict(state.get("stage_ms") or {})
+        merged[name] = elapsed
+        result = dict(out)
+        # 直接写合并后的完整字典：即使 state schema 对 dict 字段是覆盖语义，
+        # 每次写入的也是"历史 + 本次"，累计不会丢。
+        result["stage_ms"] = merged
+        return result
+
+    return node
+
+
 class QAService:
     """应用层用例入口：``ask(raw_question) -> Answer``。"""
 
@@ -246,7 +315,7 @@ class QAService:
             health_disclaimer=deps.health_disclaimer,
             insufficient_notice=deps.insufficient_notice,
         )
-        self._generator = generator or GroundedAnswerGenerator(deps.llm)
+        self._generator = generator or _build_generator(deps)
         self._graph = build_graph(deps, fallback=self._fallback, generator=self._generator)
 
     @property
@@ -321,6 +390,8 @@ class QAService:
                     "rewrite_method": "none",
                     "new_subject": False,
                     "bare_new_subject": False,
+                    # P0-5：分段耗时（节点名 → 毫秒），仅用于日志 / Server-Timing
+                    "stage_ms": {},
                 }
             )
             answer = result.get("answer")
@@ -328,6 +399,7 @@ class QAService:
                 out["session_id"] = effective_session
                 out["standalone_question"] = str(result.get("standalone_question") or "")
                 out["rewrite_applied"] = bool(result.get("rewrite_applied"))
+                out["stage_ms"] = dict(result.get("stage_ms") or {})
                 # 调试视图（白名单 5 键）：只写输出字典，不参与决策、不进缓存键
                 out["debug"] = debug_view(result)
                 return answer
@@ -371,7 +443,7 @@ def build_graph(
         health_disclaimer=deps.health_disclaimer,
         insufficient_notice=deps.insufficient_notice,
     )
-    gen = generator or GroundedAnswerGenerator(deps.llm)
+    gen = generator or _build_generator(deps)
 
     # ---------------- 节点 ----------------
 
@@ -584,8 +656,22 @@ def build_graph(
             )
             flags = flags + [aspect_flag(aspect)]
 
+        # P0-3：文献 / 开放信号前置到兜底**之前**。
+        # 命中后无论如何都会在下面改判 open_question，再花 1.7s 让 LLM 兜底纯属浪费；
+        # 主体已由 hints 给出，也不需要兜底补实体。**不能**改用「无实体才兜底」——
+        # 关键词命中时 confidence 已是 0.75/0.9，那个条件会把"已识别主体、只是没命中
+        # 关键词"的问题全部踢回默认类型（评审 §4.2 / graph.py 文献覆盖 63% 靠兜底）。
+        lowered = question.normalized.lower()
+        is_doc_question = any(sig in lowered for sig in _DOC_QUESTION_SIGNALS)
+        # 「综合分析 / 结合资料 / 详细分析」是用户的**显式指令**，与规则置信度无关：
+        # 高置信度命中固定类（如「…是什么原因？综合分析一下」0.75）也必须改判开放，
+        # 否则"用户明确要求综合"却被单源固定类吃掉（审计 E05）。
+        is_open_signal = any(sig in question.normalized for sig in _OPEN_QUESTION_SIGNALS)
+        signal_hit = is_doc_question or is_open_signal
+
         if (
             not aspect
+            and not signal_hit
             and intent.query_type is not QueryType.DIRECT_ANSWER
             and intent.confidence < deps.llm_confidence_threshold
         ):
@@ -611,7 +697,7 @@ def build_graph(
             except Exception as exc:
                 logger.warning("LLM 意图兜底异常，保留规则结果: %s", type(exc).__name__)
 
-        # FR-021/022：开放式信号词命中且是低置信度默认结果时，改为多来源综合。
+        # FR-021/022：开放式信号词命中时改为多来源综合。
         # 只影响「规则未命中关键词」的问题，不改 domain 规则、不影响 18 类固定问答。
         #
         # P0-4：文献型问题（研究/指南/机制/预后/疗效…）不受置信度限制——
@@ -620,17 +706,12 @@ def build_graph(
         # 两个分支都产出**真正的 OPEN_QUESTION 意图**，让 query_type / facets /
         # 检索计划三者一致；只往 plan 里加 "document" 会留下 fixed 的 facets，
         # 属于"指标变绿但没改对"。
-        lowered = question.normalized.lower()
-        is_doc_question = any(sig in lowered for sig in _DOC_QUESTION_SIGNALS)
-        # 「综合分析 / 结合资料 / 详细分析」是用户的**显式指令**，与规则置信度无关：
-        # 高置信度命中固定类（如「…是什么原因？综合分析一下」0.75）也必须改判开放，
-        # 否则"用户明确要求综合"却被单源固定类吃掉（审计 E05）。
-        is_open_signal = any(sig in question.normalized for sig in _OPEN_QUESTION_SIGNALS)
+        #
         # v3.2：信号标记**与意图类型无关**地打上。原因：LLM 意图兜底可能已经给出
         # open_question（此时不需要再改判），但 ``inherit`` 仍必须知道「本轮自带信息面」，
         # 否则「那糖尿病的研究进展呢」会被上一轮的 disease_drugs 覆盖（真机实测 24 条
         # 证据全来自图谱、文献检索整轮消失）。
-        if is_doc_question or is_open_signal:
+        if signal_hit:
             if intent.query_type.is_fixed:
                 intent = Intent(
                     query_type=QueryType.OPEN_QUESTION,
@@ -763,29 +844,6 @@ def build_graph(
                 logger.warning("知识图谱查询失败，尝试其他来源: %s", type(exc).__name__)
                 reasons.append(DegradeReason.KG_UNAVAILABLE)
 
-        # 子图增强：开放问题、跨类型问题都能拿到实体周围的事实
-        entities = _subgraph_entities(state)
-        if (
-            deps.kg_subgraph is not None
-            and entities
-            and not deadline.expired()
-        ):
-            try:
-                kg_bundle.extend(
-                    deps.kg_subgraph.query_subgraph(
-                        entities=entities,
-                        facets=(aspect,) if aspect else facets_for_intent(intent),
-                        # 面向问题只需一跳：二跳是"药品→疾病→画像"，与所问方面无关
-                        hops=1 if aspect else 2,
-                        limit=deps.subgraph_limit,
-                        deadline_at=deadline.at_value,
-                    )
-                )
-            except Exception as exc:
-                logger.warning("子图召回失败，使用已有证据: %s", type(exc).__name__)
-                if DegradeReason.KG_UNAVAILABLE not in reasons:
-                    reasons.append(DegradeReason.KG_UNAVAILABLE)
-
         # FR-025 多次连续查询：图谱命中后，用图谱结论增强文献检索词
         doc_query = question.normalized
         if "document" in plan and kg_bundle.items:
@@ -801,29 +859,142 @@ def build_graph(
             or (intent.query_type.is_fixed and kg_bundle.is_empty)
             or (bool(aspect) and aspect_allows_documents(aspect) and not deadline.expired())
         )
-        if need_document and not deadline.expired():
+        # P0-4：启动预热尚未结束时**跳过文献**，只答图谱。
+        # 原因：文献侧要 BGE-M3 权重（16s），与预热线程抢同一份加载，首问会被拖到 10s；
+        # 预热完成后（无论成功失败）自动恢复完整链路；不记降级原因，避免把
+        # "启动窗口"污染成 degraded。
+        if need_document and deps.warmup_done is not None:
             try:
-                if deps.documents_multi is not None:
-                    doc_bundle.extend(
-                        deps.documents_multi.search_many(
-                            [doc_query],
-                            top_k=deps.document_multi_top_k,
-                            deadline_at=deadline.at_value,
-                        )
-                    )
-                else:
-                    doc_bundle.extend(
-                        deps.documents.search(doc_query, top_k=deps.document_top_k)
-                    )
-            except Exception as exc:
-                logger.warning("文献检索失败，使用已有信息: %s", type(exc).__name__)
-                reasons.append(DegradeReason.DOCUMENT_UNAVAILABLE)
+                if not deps.warmup_done():
+                    logger.info("预热未完成，本次跳过文献检索（只答图谱）")
+                    need_document = False
+            except Exception as exc:  # noqa: BLE001 - 就绪探针失败按已就绪处理
+                logger.debug("预热探针异常，按已就绪处理: %s", type(exc).__name__)
+
+        # 子图增强：开放问题、跨类型问题都能拿到实体周围的事实
+        entities = _subgraph_entities(state)
+        want_subgraph = bool(deps.kg_subgraph is not None and entities and not deadline.expired())
+
+        def _run_subgraph() -> list:
+            return deps.kg_subgraph.query_subgraph(  # type: ignore[union-attr]
+                entities=entities,
+                facets=(aspect,) if aspect else facets_for_intent(intent),
+                # 面向问题只需一跳：二跳是"药品→疾病→画像"，与所问方面无关
+                hops=1 if aspect else 2,
+                limit=deps.subgraph_limit,
+                deadline_at=deadline.at_value,
+            )
+
+        def _run_documents() -> list:
+            if deps.documents_multi is not None:
+                return deps.documents_multi.search_many(
+                    [doc_query],
+                    top_k=deps.document_multi_top_k,
+                    deadline_at=deadline.at_value,
+                )
+            return deps.documents.search(doc_query, top_k=deps.document_top_k)
+
+        want_document = bool(need_document and not deadline.expired())
+        # P1：子图与文献互不依赖，并行起来；总耗时从"两次相加"变成"取较大者"。
+        # 仍用线程池而不是 daemon 线程：池退出会等两个任务完成，语义与串行一致，
+        # 只是把等待重叠（超时由各自的 deadline / Milvus timeout 负责，不在这里中断）。
+        sub_result: list = []
+        doc_result: list = []
+        sub_error = doc_error = False
+        if want_subgraph or want_document:
+            from concurrent.futures import ThreadPoolExecutor
+
+            with ThreadPoolExecutor(max_workers=2, thread_name_prefix="qa-retrieve") as pool:
+                sub_future = pool.submit(_run_subgraph) if want_subgraph else None
+                doc_future = pool.submit(_run_documents) if want_document else None
+                if sub_future is not None:
+                    try:
+                        sub_result = sub_future.result()
+                    except Exception as exc:  # noqa: BLE001 - 单依赖故障不阻断检索
+                        logger.warning("子图召回失败，使用已有证据: %s", type(exc).__name__)
+                        sub_error = True
+                if doc_future is not None:
+                    try:
+                        doc_result = doc_future.result()
+                    except Exception as exc:  # noqa: BLE001
+                        logger.warning("文献检索失败，使用已有信息: %s", type(exc).__name__)
+                        doc_error = True
+        # 合并顺序固定（子图 → 文献），降级原因顺序因此与串行版一致，便于比对
+        kg_bundle.extend(sub_result)
+        doc_bundle.extend(doc_result)
+        if sub_error and DegradeReason.KG_UNAVAILABLE not in reasons:
+            reasons.append(DegradeReason.KG_UNAVAILABLE)
+        if doc_error:
+            reasons.append(DegradeReason.DOCUMENT_UNAVAILABLE)
 
         # 多路合并去重；单路返回空不算异常，只有整体为空才记空结果（不伪造、不降阈值）
         bundle = _merge_unique(kg_bundle, doc_bundle)
-        if bundle.is_empty:
+
+        # 相关依据闸门（2026-12-05）：混合检索永远会返回 top_k，即使库里根本没有
+        # 相关文档（BM25 靠"药/什么/怎么"也能拉到一篇糖尿病文献）。若把无关片段
+        # 当依据交给模型，模型就会写"现有依据讲的是…"的清单——用户以为查到了。
+        # 判 none 时**清空证据**并置 ``no_relevant_evidence``，走 no_result 固定文案；
+        # 判 relevant 时只保留命中的条目，未命中条目不再展示。
+        # 不写 EMPTY_RESULT：那是"检索失败/没检索到"，会让回答被标成 degraded。
+        no_relevant = False
+        # 多症状 + 图谱无共同疾病（严格交集为空）：用户问的是"组合的原因"，
+        # 文献只是各症状的碎片，拼不出组合结论；把它当依据就会输出
+        # "现有资料未收录头晕伴恶心…"+ 一堆糖尿病文献（评审 §4.2 选项 1）。
+        # 仅在图谱**可用且确实返回空**时启用：子图未装配或图谱故障时保留文献兜底。
+        symptom_roots = {
+            entity.name
+            for entity in _subgraph_entities(state)
+            if entity.type is EntityType.SYMPTOM
+        }
+        if (
+            len(symptom_roots) >= 2
+            and deps.kg_subgraph is not None
+            and kg_bundle.is_empty
+            and DegradeReason.KG_UNAVAILABLE not in reasons
+        ):
+            no_relevant = True
+            flags = flags + ["no_relevant_evidence"]
+            logger.info(
+                "qa_relevance multi_symptom_no_intersection symptoms=%s docs=%d -> 判无共同依据",
+                ",".join(sorted(symptom_roots)),
+                len(doc_bundle),
+            )
+            bundle = EvidenceBundle()
+
+        # 相关依据闸门（2026-12-05 评审 §4.3）：触发条件从"主体是问句占位符"换成
+        # "证据不指向主体"。占位符规则只能识别 ≥8 字的长问句片段，漏掉「头疼」这类
+        # 2~4 字短主体（实测「头疼怎么办」会输出一段"资料与头疼无关"的长解释）。
+        # ``evidence_targets_subject`` 对图谱证据有保护：metadata.entity 命中主体即 True，
+        # 旧适配器不写 entity 时也按 True 处理，不会把结构化答案误清。
+        # 内部仍要求 ``verdict == NONE``（文献零命中）——否则"证据不指向主体但文献
+        # 确实相关"的正常回答会被误杀。
+        # 另外只在**没有降级原因**时启用：KG/文献不可用时无法断言"库里真的没有"，
+        # 那种情况应保留 F1 的「依据不足」语义（仍能尝试回答、只是标 unsupported）。
+        has_degrade = any(r is not DegradeReason.NONE for r in reasons)
+        if (
+            not bundle.is_empty
+            and not has_degrade
+            and not evidence_targets_subject(bundle, intent.subject)
+        ):
+            relevance = judge_evidence_relevance(
+                bundle,
+                question.normalized,
+                hints=tuple(state.get("entity_hints") or ()),
+            )
+            if relevance.verdict == VERDICT_NONE:
+                no_relevant = True
+                flags = flags + ["no_relevant_evidence"]
+                logger.info(
+                    "qa_relevance subject=%s placeholder=%s items=%d matched=0 verdict=none",
+                    intent.subject.display,
+                    subject_is_placeholder(intent.subject, question.normalized),
+                    len(bundle),
+                )
+                bundle = EvidenceBundle()
+
+        if bundle.is_empty and not no_relevant:
             reasons.append(DegradeReason.EMPTY_RESULT)
-        return {"evidence": bundle, "degrade_reasons": reasons}
+        return {"evidence": bundle, "degrade_reasons": reasons, "internal_flags": flags}
 
     def chain(state: QAState) -> dict:
         """S8a 组合链：串行两次 18 类模板（或一次子图），**只产证据不产答案**。
@@ -918,6 +1089,34 @@ def build_graph(
 
         if bundle.is_empty:
             return {"answer_text": ""}
+
+        # 无依据硬闸门（2026-12-05）：主体没落地、或所问属性一个都没落地时**不调 LLM**。
+        # 前三道闸门都只判"证据整体是否沾边"，测不出"主体根本没出现在证据里"
+        # （「Brenneman 综合征的并发症和用药」+ 两条糖尿病文献就是从这里漏过去的）。
+        # 判定是确定性的、逐属性的：缺的属性只拒该项，不连带、不合并。
+        ground = judge_grounding(
+            question=state["question"].normalized,
+            intent=intent,
+            bundle=bundle,
+        )
+        if ground.refused:
+            flags = flags + [NO_GROUNDING_FLAG]
+            logger.info(
+                "qa_grounding subject=%s expected=%s missing=%s subject_missing=%s -> 判无依据",
+                intent.subject.display,
+                ",".join(ground.expected) or "-",
+                ",".join(ground.missing_aspects) or "-",
+                ground.subject_missing,
+            )
+            # 只给一句话，证据仍然保留在 Answer 里（用户可自行核对召回内容），
+            # 由 reliability 判 UNSUPPORTED → assemble 走 insufficient_evidence（I5）。
+            return {
+                "answer_text": refusal_text(
+                    state["question"].normalized, intent, ground
+                ),
+                "internal_flags": flags,
+            }
+
         reasons = list(state.get("degrade_reasons") or [])
         # T1/T2：只放历史**问题**、不放答案，因此不引入任何新事实（D10/D11）；
         # 无历史（单轮 / 记忆未启用）时 history 为空，prompt 与改动前逐字节一致。
@@ -956,6 +1155,19 @@ def build_graph(
             text = f"关于「{intent.subject.display}」的{aspect_label(aspect)}：" + "；".join(facts) + "。"
         else:
             text = guarded.text
+        if ground.missing_aspects:
+            # I3：一问两属性、只有一个有依据 → 有依据的照常作答，缺的那项单独一句拒答，
+            # 两段互不连带（不合并成"部分未收录"的糊段，也不连带否掉已答部分）。
+            flags = flags + [ASPECT_PARTIAL_FLAG]
+            logger.info(
+                "qa_grounding subject=%s partial_missing=%s -> 逐项拒答",
+                intent.subject.display,
+                ",".join(ground.missing_aspects),
+            )
+            return {
+                "answer_text": _append_partial(text, partial_text(intent, ground.missing_aspects)),
+                "internal_flags": flags,
+            }
         return {"answer_text": text}
 
     def reliability_check(state: QAState) -> dict:
@@ -967,7 +1179,14 @@ def build_graph(
         flags = list(state.get("internal_flags") or [])
         # 面向闸门拦下的回答只有一句"未收录"，本质上没有依据可校验；
         # 判 UNSUPPORTED 让它走 insufficient（assemble 的既有语义），不再伪装成"有依据"。
-        if "aspect_missing" in flags or refused_by_gate(flags):
+        # 相关依据闸门同理：证据已判为与问题无关并清空，不能声称有依据。
+        if (
+            "aspect_missing" in flags
+            or "no_relevant_evidence" in flags
+            or NO_GROUNDING_FLAG in flags
+            or ASPECT_PARTIAL_FLAG in flags
+            or refused_by_gate(flags)
+        ):
             return {"reliability": ReliabilityLevel.UNSUPPORTED}
         if "direct" in flags or "rejected" in flags:
             return {"reliability": ReliabilityLevel.SUPPORTED}
@@ -1068,35 +1287,39 @@ def build_graph(
 
     # ---------------- 图结构 ----------------
     builder: StateGraph = StateGraph(QAState)
-    builder.add_node("guard", guard)
-    builder.add_node("recall", recall)
-    builder.add_node("rewrite", rewrite)
-    builder.add_node("cache_lookup", cache_lookup)
-    builder.add_node("understand", understand)
-    builder.add_node("inherit", inherit)
-    builder.add_node("route", route)
-    builder.add_node("retrieve", retrieve)
-    builder.add_node("chain", chain)
-    builder.add_node("generate", generate)
-    builder.add_node("reliability", reliability_check)
-    builder.add_node("finalize", finalize)
-    builder.add_node("remember", remember)
+    # P0-5：每个节点外包一层计时，stage_ms 累计进 state（只用于观测，不参与决策）
+    builder.add_node("guard", _with_stage("guard", guard))
+    builder.add_node("cache_lookup", _with_stage("cache_lookup", cache_lookup))
+    builder.add_node("recall", _with_stage("recall", recall))
+    builder.add_node("rewrite", _with_stage("rewrite", rewrite))
+    builder.add_node("understand", _with_stage("understand", understand))
+    builder.add_node("inherit", _with_stage("inherit", inherit))
+    builder.add_node("route", _with_stage("route", route))
+    builder.add_node("retrieve", _with_stage("retrieve", retrieve))
+    builder.add_node("chain", _with_stage("chain", chain))
+    builder.add_node("generate", _with_stage("generate", generate))
+    builder.add_node("reliability", _with_stage("reliability", reliability_check))
+    builder.add_node("finalize", _with_stage("finalize", finalize))
+    builder.add_node("remember", _with_stage("remember", remember))
 
     builder.add_edge(START, "guard")
     builder.add_conditional_edges(
         "guard",
         lambda s: "rejected" if "rejected" in (s.get("internal_flags") or []) else "ok",
-        {"rejected": "generate", "ok": "recall"},
+        # 拒绝路径直接生成拒答，不必查缓存（缓存不写拒绝结果）
+        {"rejected": "generate", "ok": "cache_lookup"},
     )
-    builder.add_edge("recall", "rewrite")
-    builder.add_edge("rewrite", "cache_lookup")
+    # P1：缓存前移——命中时连实体识别（冷进程首次 5.16s）都不用付。
+    # 有会话时 cache_lookup 内部直接返回 miss（同一句话在不同上下文不能共用答案）。
     builder.add_conditional_edges(
         "cache_lookup",
         lambda s: "hit" if s.get("cache_hit") else "miss",
         # B6：命中也要经过 remember（无会话时它是空操作），避免将来放开会话缓存后
         # 记忆静默不写入。
-        {"hit": "remember", "miss": "understand"},
+        {"hit": "remember", "miss": "recall"},
     )
+    builder.add_edge("recall", "rewrite")
+    builder.add_edge("rewrite", "understand")
     builder.add_edge("understand", "inherit")
     builder.add_edge("inherit", "route")
     def _route_branch(state: QAState) -> str:

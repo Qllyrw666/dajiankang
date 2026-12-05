@@ -46,7 +46,11 @@ from contexts.medical_qa.domain.enums import (
     SourceType,
 )
 from contexts.medical_qa.infrastructure.errors import InfrastructureError
-from contexts.medical_qa.interfaces.dependencies import get_ask_timeout, get_qa_service
+from contexts.medical_qa.interfaces.dependencies import (
+    get_ask_timeout,
+    get_qa_service,
+    wait_warmup,
+)
 from contexts.medical_qa.interfaces.errors import ApiError, get_request_id
 from contexts.medical_qa.interfaces.schemas import (
     AskRequest,
@@ -69,6 +73,19 @@ def _memory_of(service) -> object | None:
     """取出已装配的会话记忆端口（未启用 / 替身服务时为 None）。"""
     deps = getattr(service, "dependencies", None)
     return getattr(deps, "memory", None)
+
+
+def _stages_text(stages: object) -> str:
+    """把 stage_ms 渲染成 ``name=1.2`` 的紧凑日志字段（缺失时返回 ``-``）。"""
+    if not isinstance(stages, dict) or not stages:
+        return "-"
+    parts: list[str] = []
+    for name, value in stages.items():
+        try:
+            parts.append(f"{name}={float(value):.1f}")
+        except (TypeError, ValueError):
+            continue
+    return ",".join(parts) if parts else "-"
 
 
 def _ask_service(service, question: str, session_id: str | None):
@@ -112,6 +129,8 @@ async def ask(
     """
     started = time.perf_counter()
     try:
+        # P0-4：预热未完成时最多等 warmup_wait_seconds，避免首问与模型加载抢资源
+        await asyncio.to_thread(wait_warmup, request)
         # N-3：懒装配失败（配置/依赖不可用）也必须在 try 内，否则会落到 500
         service = get_qa_service(request)
         answer, trace = await asyncio.wait_for(
@@ -134,15 +153,20 @@ async def ask(
     if answer.status is AnswerStatus.SERVICE_UNAVAILABLE:
         raise ApiError(ErrorCode.SERVICE_UNAVAILABLE)
 
-    # 排障入口：页面上复制的 request_id 必须能在日志里 grep 到这行
+    # 排障入口：页面上复制的 request_id 必须能在日志里 grep 到这行。
+    # P0-5：带上阶段耗时与答案字数，后续任何优化都能直接归因，不用再猜。
+    stages = trace.get("stage_ms") if isinstance(trace, dict) else None
     logger.info(
-        "问答完成 status=%s query_type=%s evidence=%d reliability=%s degraded=%s elapsed=%.2fs",
+        "问答完成 status=%s query_type=%s evidence=%d reliability=%s degraded=%s "
+        "elapsed=%.2fs chars=%d stages=%s",
         answer.status.value,
         answer.query_type.value if answer.query_type else "-",
         len(answer.evidence),
         answer.reliability.value,
         answer.degraded,
         time.perf_counter() - started,
+        len(answer.text or ""),
+        _stages_text(stages),
     )
 
     # A-3：只有「记忆端口已装配」时 trace 才带回 session_id；未启用时一律不回显。
@@ -159,6 +183,17 @@ async def ask(
     trace_visible = bool(
         include_trace and cfg.enable_trace_expose and cfg.app_env in {"dev", "test"}
     )
+    # P0-5：调试模式下同时给出 Server-Timing（浏览器 DevTools 直接可视化各阶段耗时）。
+    # 与 trace 同一门控：prod 或不带 include_trace 时不下发，避免暴露内部结构。
+    if trace_visible and isinstance(stages, dict) and stages:
+        timings: list[str] = []
+        for name, value in stages.items():
+            try:
+                timings.append(f"{name};dur={float(value):.1f}")
+            except (TypeError, ValueError):
+                continue
+        if timings:
+            response.headers["Server-Timing"] = ", ".join(timings)
     debug = trace.get("debug") if trace_visible else None
     return AskResponse.from_answer(
         answer,
