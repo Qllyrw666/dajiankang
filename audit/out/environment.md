@@ -64,7 +64,7 @@ BGE-M3 本地模型目录 `models/bge-m3` 存在（pytorch_model.bin 2.27GB）�
 ```json
 {
   "status": "degraded",
-  "service": "杏林大健康 AI 问答系统",
+  "service": "智能问答系统",
   "env": "dev",
   "dependencies": {
     "knowledge_graph": true,

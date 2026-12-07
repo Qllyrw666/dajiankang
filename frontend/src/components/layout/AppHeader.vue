@@ -98,7 +98,7 @@ async function handleLogout(): Promise<void> {
     <div class="brand">
       <BrandMark :size="32" />
       <div class="brand-text">
-        <strong>杏林大健康</strong>
+        <strong>智能问答系统</strong>
         <span>智能问答 · 员工端</span>
       </div>
     </div>

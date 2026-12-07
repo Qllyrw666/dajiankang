@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "杏林大健康 AI 问答系统 - 员工端前端（Vue 3 + Element Plus）",
+  "description": "智能问答系统 - 员工端前端（Vue 3 + Element Plus）",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

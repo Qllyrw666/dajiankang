@@ -279,7 +279,7 @@ class ObservabilityService:
             ),
         }
         return {
-            "app_name": str(getattr(self._settings, "app_name", "杏林大健康")),
+            "app_name": str(getattr(self._settings, "app_name", "智能问答系统")),
             "app_env": str(getattr(self._settings, "app_env", "dev")),
             "app_version": self._app_version,
             "python_version": platform.python_version(),

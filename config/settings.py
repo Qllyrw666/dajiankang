@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     )
 
     # --- 应用 ---
-    app_name: str = "杏林大健康 AI 问答系统"
+    app_name: str = "智能问答系统"
     app_env: Literal["dev", "test", "prod"] = "dev"
     app_debug: bool = False
     log_level: str = "INFO"

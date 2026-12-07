@@ -241,7 +241,7 @@ def main() -> None:
     gen_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     L: list[str] = []
     a = L.append
-    a("# 杏林大健康 · 问答链路多路召回验证报告")
+    a("# 智能问答系统 · 问答链路多路召回验证报告")
     a("")
     a(f"生成时间：{gen_at}　执行机：Windows / `py -3.12`　项目根：`{PROJECT_ROOT}`")
     a("")

@@ -1,4 +1,4 @@
-# 杏林大健康 AI 问答系统 — 直接依赖（Python 3.12）
+# 智能问答系统 — 直接依赖（Python 3.12）
 # 运行解释器：py -3.12 / C:\Users\Windows\AppData\Local\Programs\Python\Python312\python.exe
 # 安装：py -3.12 -m pip install -r requirements.txt
 

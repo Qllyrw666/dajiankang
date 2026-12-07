@@ -235,7 +235,7 @@ export async function mockHealth(): Promise<HealthResponse> {
   await delay(260)
   return {
     status: 'degraded',
-    service: '杏林大健康 AI 问答系统',
+    service: '智能问答系统',
     env: 'dev',
     dependencies: {
       knowledge_graph: true,

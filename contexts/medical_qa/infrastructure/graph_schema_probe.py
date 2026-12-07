@@ -190,7 +190,7 @@ class GraphSchemaProbe:
 
 def render_schema_markdown(report: GraphSchemaReport) -> str:
     lines: list[str] = [
-        "# 杏林大健康知识图谱 — Schema 探查报告（S2-1）",
+        "# 智能问答系统知识图谱 — Schema 探查报告（S2-1）",
         "",
         "> 来源：Neo4j `ai0923` 库，**只读探查**；样例值已截断，每个标签最多 2 条。",
         "> 本报告用于 S4 编写 18 类 Cypher 模板，请确认后再定稿。",

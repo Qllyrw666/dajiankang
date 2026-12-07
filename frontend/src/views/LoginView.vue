@@ -50,7 +50,7 @@ async function submit(): Promise<void> {
         <div class="brand-top">
           <BrandMark :size="38" variant="light" />
           <div>
-            <strong>杏林大健康</strong>
+            <strong>智能问答系统</strong>
             <span>AI 问答系统 · 内网版</span>
           </div>
         </div>

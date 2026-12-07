@@ -1,4 +1,4 @@
-# 杏林大健康 AI 问答系统
+# 智能问答系统
 
 面向大健康领域的智能问答服务：自然语言提问 → 意图识别 → 知识图谱 / 医学文献检索 →
 有依据的中文回答，并在依赖故障、空结果、非法输入等情况下给出可识别的状态与提示。
@@ -189,7 +189,7 @@ curl -s -X POST http://127.0.0.1:8000/api/v1/ask \
 
 ```bash
 curl -s http://127.0.0.1:8000/api/v1/health
-# {"status":"degraded","service":"杏林大健康 AI 问答系统","env":"dev",
+# {"status":"degraded","service":"智能问答系统","env":"dev",
 #  "dependencies":{"knowledge_graph":true,"documents":true,"llm":true,"cache":false},
 #  "request_id":"..."}
 ```

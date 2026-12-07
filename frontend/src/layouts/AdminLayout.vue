@@ -45,7 +45,7 @@ onUnmounted(() => {
   <div class="admin-shell">
     <aside class="admin-aside">
       <div class="brand">
-        <strong>杏林大健康</strong>
+        <strong>智能问答系统</strong>
         <span>运维控制台</span>
       </div>
       <nav>

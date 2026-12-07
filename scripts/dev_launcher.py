@@ -429,7 +429,7 @@ def run_dev(
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="main.py",
-        description="杏林大健康 AI 问答系统后端；加 --dev 同时启动前端（Vite）。",
+        description="智能问答系统后端；加 --dev 同时启动前端（Vite）。",
     )
     parser.add_argument("--dev", action="store_true", help="同时启动前端开发服务器（真实后端模式）")
     parser.add_argument("--mock", action="store_true", help="配合 --dev：前端使用内置 Mock 数据")
